@@ -273,8 +273,20 @@ jobs:
             exit 0
           fi
           name=$(basename "$RULESET_FILE" .json)
-          ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/rulesets?includes_parents=false" \
-            --jq ".[] | select(.name == \"$name\") | .id")
+          # A private repository on GitHub Free has no rulesets API: GitHub answers 403
+          # "Upgrade to GitHub Pro or make this repository public". There is no live ruleset
+          # to drift, so skip with a notice. Any other API error still fails the job.
+          if ! ids=$(gh api --paginate "repos/$GITHUB_REPOSITORY/rulesets?includes_parents=false" \
+            --jq ".[] | select(.name == \"$name\") | .id" 2> "$RUNNER_TEMP/rulesets.err"); then
+            if grep -q "Upgrade to GitHub Pro" "$RUNNER_TEMP/rulesets.err"; then
+              echo "::notice::rulesets are not available for this repository on its current plan" \
+                "(private repository on GitHub Free); nothing to compare"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            cat "$RUNNER_TEMP/rulesets.err" >&2
+            exit 1
+          fi
           if [ -z "$ids" ]; then
             echo "::notice::no live ruleset named '$name' is applied; apply it with" \
               "gh api --method POST repos/$GITHUB_REPOSITORY/rulesets --input $RULESET_FILE"
