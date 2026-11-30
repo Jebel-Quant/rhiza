@@ -5,6 +5,21 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.14.3] - 2026-11-30
+
+### Bug Fixes
+- *(ci)* Guard pytest floors required by strict config (#1840)
+- *(weekly)* Skip ruleset drift on private repos without rulesets (#1841)
+
+### Documentation
+- *(github)* Name the PAT secret GH_PAT in CONFIG.md, as the workflows read it (#1838)
+
+### Dependencies
+- *(deps)* Lock file maintenance (#1839)
+- *(deps)* Update dependency pytest-rhiza to v0.7.1 (#1842)
+- *(deps)* Update renovate/renovate docker tag to v45.5.1 (#1844)
+- *(deps)* Update pre-commit hook python-jsonschema/check-jsonschema to v0.40.0 (#1843)
+
 ## [1.14.2] - 2026-11-27
 
 ### Bug Fixes
