@@ -473,6 +473,50 @@ jobs:
           # one thing this job exists to report.
           lfs: true
 
+      - name: Check the pytest floor required by the synced configuration
+        run: |
+          python - <<'PY'
+          import configparser
+          import re
+          import tomllib
+          from pathlib import Path
+
+          ini = configparser.ConfigParser(interpolation=None)
+          if not ini.read("pytest.ini") or not ini.getboolean("pytest", "strict_config", fallback=False):
+              raise SystemExit(0)
+
+          project = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+
+          def requirements(value):
+              if isinstance(value, str):
+                  yield value
+              elif isinstance(value, dict):
+                  for item in value.values():
+                      yield from requirements(item)
+              elif isinstance(value, (list, tuple)):
+                  for item in value:
+                      yield from requirements(item)
+
+          declarations = (
+              project.get("project", {}).get("dependencies", []),
+              project.get("project", {}).get("optional-dependencies", {}),
+              project.get("dependency-groups", {}),
+          )
+          for declaration in requirements(declarations):
+              match = re.match(r"^pytest(?=\s|[<>=!~;\[]|$)(?:\[[^]]+\])?\s*(.*)$", declaration, re.I)
+              if not match:
+                  continue
+              specifiers = match.group(1).partition(";")[0]
+              lower_bounds = re.findall(r"(?:>=|>|==|~=)\s*(\d+)", specifiers)
+              if any(int(major) >= 9 for major in lower_bounds):
+                  break
+          else:
+              raise SystemExit(
+                  "Rhiza's strict pytest.ini requires a declared pytest>=9 floor. "
+                  "Update pyproject.toml before running lowest-direct compatibility tests."
+              )
+          PY
+
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
