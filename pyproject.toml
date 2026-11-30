@@ -214,7 +214,7 @@ typechecker = "both"
 # doctests every ```pycon fence, which is the shape the README moved to in #1711. Under 0.6.0
 # the pycon fences pass `rhiza-test` without being run, because 0.6.0 only knows the legacy
 # ```python + ```result pair and finds none of them left.
-pytest-rhiza = "pytest-rhiza==0.7.0"
+pytest-rhiza = "pytest-rhiza==0.7.1"
 
 # Restores this repo's own book override, which the migration to the shim dropped. The old root
 # Makefile carried `MKDOCS_EXTRA_PACKAGES = --with 'mkdocstrings[python]'` above the include, and
