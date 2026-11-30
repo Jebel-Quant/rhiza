@@ -162,7 +162,7 @@ script:
 |---------|----------------|-----------|
 | Template sync | ✅ `/rhiza:update` (run locally) | ✅ `/rhiza:update` (run locally) |
 | PR/MR creation | ✅ Automatic | ⚠️ Manual (API call needed) |
-| Token requirement | PAT_TOKEN | PAT_TOKEN |
+| Token requirement | `GH_PAT` secret (daily `rhiza_sync.yml`) | `PAT_TOKEN` |
 | Scheduling | ✅ Cron syntax | ✅ Pipeline schedules |
 
 ## Platform-Specific Features
