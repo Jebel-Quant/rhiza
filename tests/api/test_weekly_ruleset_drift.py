@@ -71,7 +71,14 @@ class TestFetchStep:
     """The fetch step skips only when there is nothing to compare, and fails on anything else."""
 
     @staticmethod
-    def _run(tmp_path: Path, *, with_file: bool, ids: str = "", gh_fails: bool = False) -> subprocess.CompletedProcess:
+    def _run(
+        tmp_path: Path,
+        *,
+        with_file: bool,
+        ids: str = "",
+        gh_fails: bool = False,
+        gh_error: str = "HTTP 403",
+    ) -> subprocess.CompletedProcess:
         """Run the fetch script in a scratch repository with a fake ``gh``."""
         repo = tmp_path / "repo"
         repo.mkdir()
@@ -86,7 +93,7 @@ class TestFetchStep:
         fake_gh = bin_dir / "gh"
         fake_gh.write_text(
             "#!/usr/bin/env bash\n"
-            f'if [ "{int(gh_fails)}" = 1 ]; then echo "HTTP 403" >&2; exit 1; fi\n'
+            f'if [ "{int(gh_fails)}" = 1 ]; then echo "{gh_error}" >&2; exit 1; fi\n'
             'case "$*" in\n'
             f"  *--paginate*) printf '%s' '{ids}' ;;\n"
             f'  *) cat "{live}" ;;\n'
@@ -150,6 +157,19 @@ class TestFetchStep:
         result = self._run(tmp_path, with_file=True, gh_fails=True)
         assert result.returncode != 0
         assert _outputs(tmp_path / "output").get("skip") != "true"
+        assert "HTTP 403" in result.stderr
+
+    def test_a_private_repository_without_rulesets_skips_with_a_notice(self, tmp_path: Path) -> None:
+        """GitHub Free has no rulesets for private repositories; there is nothing to drift."""
+        result = self._run(
+            tmp_path,
+            with_file=True,
+            gh_fails=True,
+            gh_error="gh: Upgrade to GitHub Pro or make this repository public to enable this feature. (HTTP 403)",
+        )
+        assert result.returncode == 0, result.stderr
+        assert "::notice::" in result.stdout
+        assert _outputs(tmp_path / "output")["skip"] == "true"
 
 
 class TestCompareStep:
