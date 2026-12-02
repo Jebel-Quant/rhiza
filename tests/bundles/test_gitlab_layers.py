@@ -189,7 +189,9 @@ def fakes(tmp_path: Path) -> dict[str, Path]:
         tool.chmod(0o755)
     # Only the system tools the script needs, so a real rustup or go on the developer's
     # PATH cannot stand in for the one the script is supposed to install.
-    tools = ("sha256sum", "awk", "python3", "tar", "uname", "cut", "mkdir", "mktemp", "chmod", "cp", "cat")
+    # gzip: GNU tar (Linux) execs it for `-z`; bsdtar (macOS) has it built in, which is how
+    # its absence once passed locally and failed on every Ubuntu runner.
+    tools = ("sha256sum", "awk", "python3", "tar", "gzip", "uname", "cut", "mkdir", "mktemp", "chmod", "cp", "cat")
     for tool in (*tools, "basename", "touch"):
         found = shutil.which(tool)
         if found is None:
