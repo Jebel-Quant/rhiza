@@ -38,7 +38,7 @@ import argparse
 import json
 import re
 import shutil
-import subprocess  # nosec B404 - read-only git queries on a local repository
+import subprocess  # nosec B404  # read-only git queries on a local repository
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
