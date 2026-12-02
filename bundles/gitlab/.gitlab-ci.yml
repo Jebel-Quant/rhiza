@@ -47,6 +47,12 @@ default:
     paths:
       - .cache/uv
       - .cache/uv-python
+      # The Rust and Go toolchains .gitlab/scripts/rhiza_toolchain.sh installs (#1856).
+      - .cache/rustup
+      - .cache/cargo
+      - .cache/go-*
+      - .cache/gopath
+      - .cache/gomod
 
 # Include individual workflow files
 # These files are organised by purpose and mirror the GitHub Actions structure

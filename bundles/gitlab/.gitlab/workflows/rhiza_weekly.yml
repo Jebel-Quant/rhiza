@@ -47,8 +47,11 @@ weekly:advisories:
   script:
     - uv export --frozen --all-extras --all-groups --no-emit-project --format requirements-txt -o "${CI_PROJECT_DIR}/.advisories-requirements.txt"
     - uvx pip-audit --disable-pip -r "${CI_PROJECT_DIR}/.advisories-requirements.txt"
+  # pip-audit reads uv.lock: there is nothing to audit without a pyproject.toml (#1856).
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
+      exists: [pyproject.toml]
     - if: $CI_PIPELINE_SOURCE == "web"
+      exists: [pyproject.toml]
       when: manual
       allow_failure: true
