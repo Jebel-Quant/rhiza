@@ -135,6 +135,35 @@ jobs:
         with:
           version: "0.13.10"
 
+      # `book` runs zensical through uvx and needs no project environment, but its `test`
+      # prerequisite runs the layer's own engine: pytest in the synced venv, cargo nextest,
+      # or `go test`. On a Rust or Go project `uv sync` fails outright -- there is no
+      # pyproject.toml -- so the layer decides what to install (#1857).
+      - name: Detect the language layer
+        id: layer
+        run: echo "layer=$(uvx "$RHIZA_TASK" print layers)" >> "$GITHUB_OUTPUT"
+
+      - name: Install the Rust toolchain
+        if: steps.layer.outputs.layer == 'rust'
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
+        with:
+          cache: false
+
+      # rhiza-task's `cargo-tools` bootstraps cargo-binstall from source whenever it is
+      # absent; `test` needs nextest, and prebuilt binaries take seconds.
+      - name: Install the cargo subcommands
+        if: steps.layer.outputs.layer == 'rust'
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
+        with:
+          tool: cargo-binstall,cargo-nextest,cargo-llvm-cov
+
+      - name: Install Go
+        if: steps.layer.outputs.layer == 'go'
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
       - name: Validate consumer dependency setup
         id: consumer_setup
         if: ${{ vars.RHIZA_SETUP_ENABLED == 'true' || inputs.book-setup }}
@@ -182,6 +211,7 @@ jobs:
           token: ${{ secrets.GH_PAT }}
 
       - name: "Sync the virtual environment for ${{ github.repository }}"
+        if: steps.layer.outputs.layer == 'python'
         shell: bash
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
