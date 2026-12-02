@@ -271,12 +271,35 @@ class TestRateLimit:
         fleet.patient(gh, waits.append)(["api"])
         assert waits == [65.0]
 
-    def test_gives_up_after_the_last_retry(self, fleet: ModuleType) -> None:
+    def test_gives_up_when_the_budget_is_spent(self, fleet: ModuleType) -> None:
         """A limit that never lifts fails the run rather than looping."""
         gh, calls = self._flaky(fleet, failures=99)
         with pytest.raises(fleet.RateLimitedError):
-            fleet.patient(gh, lambda _: None, retries=2)(["api"])
-        assert len(calls) == 3
+            fleet.patient(gh, lambda _: None, budget=100.0)(["api"])
+        assert len(calls) == 3  # two 35s waits fit in 100s; a third would not
+
+    def test_many_short_waits_are_not_cut_off_by_a_count(self, fleet: ModuleType) -> None:
+        """#1871: four short back-offs in a row exhausted three retries; time is the limit now."""
+        gh, calls = self._flaky(fleet, failures=6, retry_after=10.0)
+        assert fleet.patient(gh, lambda _: None)(["api"]) == "ok"
+        assert len(calls) == 7
+
+    def test_the_budget_is_shared_by_every_call(self, fleet: ModuleType) -> None:
+        """The job timeout bounds the run, not one call, so neither may the budget."""
+        calls: list[Sequence[str]] = []
+
+        def gh(args: Sequence[str]) -> str:
+            """Rate limit the first attempt of every call."""
+            calls.append(args)
+            if len(calls) % 2:
+                message = "HTTP 429"
+                raise fleet.RateLimitedError(message, 30.0)
+            return "ok"
+
+        wrapped = fleet.patient(gh, lambda _: None, budget=50.0)
+        assert wrapped(["api", "first"]) == "ok"  # one 35s wait; 15s left
+        with pytest.raises(fleet.RateLimitedError):
+            wrapped(["api", "second"])
 
     def test_a_wait_longer_than_the_cap_fails_at_once(self, fleet: ModuleType) -> None:
         """An hour-long reset would outlive the job's timeout; fail now and say why."""
