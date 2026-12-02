@@ -95,8 +95,13 @@ def test_the_github_release_builds_through_dist_check(path: Path) -> None:
     build = _step_index(steps, lambda s: s.get("run", "").strip() == _STRICT)
     verify = _step_index(steps, lambda s: s.get("name") == "Verify built distribution matches the tag")
     upload = _step_index(steps, lambda s: s.get("name") == "Upload dist artifact")
+    crates = _step_index(steps, lambda s: s.get("name") == "Verify built crates match the tag")
     assert build < verify < upload
-    assert steps[build]["if"] == "steps.buildable.outputs.buildable == 'true'"
+    assert build < crates < upload
+    # One build step for every layer (#1847): it runs whenever the layer has something to
+    # build, and the Python-only filename check runs on the narrower `buildable`.
+    assert steps[build]["if"] == "steps.buildable.outputs.builds == 'true'"
+    assert steps[verify]["if"] == "steps.buildable.outputs.buildable == 'true'"
 
     rebuilt = [s.get("name") for s in steps if _BARE_BUILD.search(s.get("run", ""))]
     assert not rebuilt, f"{rebuilt} build outside dist-check, so what is uploaded was not validated"
