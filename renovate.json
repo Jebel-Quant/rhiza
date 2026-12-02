@@ -47,12 +47,22 @@
       "enabled": false
     },
     {
-      "description": "The `python` base image in `bundles/docker/docker/Dockerfile` is `python:${PYTHON_VERSION}-slim`, and `ARG PYTHON_VERSION=3.12` is only a fallback. Every real build passes `--build-arg PYTHON_VERSION=$(cat .python-version)`, so `.python-version` is the single source of truth, as the Dockerfile's own header says. Renovate reads the fallback as the image tag and proposes bumping it (3.12 -> 3.15), which would make the fallback disagree with `.python-version` here and in python-core while changing nothing a build uses. Moving Python is a `.python-version` decision, not an image bump. Only the `python` image is disabled: the uv builder image's `-python3.12-` part is a tag suffix Renovate keeps as-is, so uv updates still arrive.",
+      "description": "The `python` base image in `bundles/docker/docker/Dockerfile` is `python:${PYTHON_VERSION}-slim`, and `ARG PYTHON_VERSION=3.12` is only a fallback. Every real build passes `--build-arg PYTHON_VERSION=$(cat .python-version)`, so `.python-version` is the single source of truth, as the Dockerfile's own header says. Renovate reads the fallback as the image tag and proposes bumping it (3.12 -> 3.15), which would make the fallback disagree with `.python-version` here and in python-core while changing nothing a build uses. Moving Python is a `.python-version` decision, not an image bump. Only the `python` image is disabled: the uv builder image's `-python3.12-` part is a tag suffix Renovate keeps as-is, so it is not caught by this rule. That tag's uv version is the custom `uv` manager's, by the rule below.",
       "matchManagers": [
         "dockerfile"
       ],
       "matchPackageNames": [
         "python"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The uv builder image's tag in bundles/docker/docker/Dockerfile belongs to the custom `uv` manager, which moves it together with every other uv pin. Left to the dockerfile manager it sat on 0.11.16 while the rest moved to 0.13.10. Disabled here so the same bump does not also arrive as a second PR, possibly to a different version.",
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "matchPackageNames": [
+        "ghcr.io/astral-sh/uv"
       ],
       "enabled": false
     }
@@ -101,17 +111,19 @@
     },
     {
       "customType": "regex",
-      "description": "The `UV_VERSION` pin in `bundles/core/Makefile`: the uv the shim's bootstrap installs (`astral.sh/uv/$(UV_VERSION)/install.sh`) on a runner with no uv on PATH. Before #1797 the URL was unversioned, so a fresh runner got whatever uv astral released last -- the one unpinned step in a toolchain that pins everything else, inherited by every consumer. Root renovate.json only, for the same reason as the RHIZA_TASK manager: in a consumer the shim is template-owned and the next sync would overwrite the bump. The root `Makefile` is not matched because it is the dogfood symlink. The same manager also owns every `astral-sh/setup-uv` `version:` in the live and bundled GitHub workflows and the GitLab `UV_IMAGE` tag (#1818): with only the shim watched, the shim moved to 0.13.x while CI and every GitLab consumer sat on 0.11.16 -- the drift #1383 had already fixed once. One manager, one dep name, so Renovate moves them in one PR. The Dockerfile builder image is the dockerfile manager's, and the uv-pre-commit hook is a separate dependency, so both arrive as separate PRs. tests/api/test_renovate_managers.py holds these claims.",
+      "description": "The `UV_VERSION` pin in `bundles/core/Makefile`: the uv the shim's bootstrap installs (`astral.sh/uv/$(UV_VERSION)/install.sh`) on a runner with no uv on PATH. Before #1797 the URL was unversioned, so a fresh runner got whatever uv astral released last -- the one unpinned step in a toolchain that pins everything else, inherited by every consumer. Root renovate.json only, for the same reason as the RHIZA_TASK manager: in a consumer the shim is template-owned and the next sync would overwrite the bump. The root `Makefile` is not matched because it is the dogfood symlink. The same manager also owns every `astral-sh/setup-uv` `version:` in the live and bundled GitHub workflows and the GitLab `UV_IMAGE` tag (#1818): with only the shim watched, the shim moved to 0.13.x while CI and every GitLab consumer sat on 0.11.16 -- the drift #1383 had already fixed once. One manager, one dep name, so Renovate moves them in one PR. The Dockerfile builder image's uv tag (`ghcr.io/astral-sh/uv:X.Y.Z-python...`) belongs here too: left to the dockerfile manager it sat on 0.11.16 while everything else moved to 0.13.10, so the dockerfile manager is disabled for that image below. The uv-pre-commit hook is a separate dependency and still arrives as its own PR. tests/api/test_renovate_managers.py holds these claims.",
       "managerFilePatterns": [
         "/^bundles/core/Makefile$/",
         "/^\\.github/workflows/[^/]+\\.ya?ml$/",
         "/^bundles/[^/]+/\\.github/workflows/[^/]+\\.ya?ml$/",
-        "/^bundles/gitlab/\\.gitlab-ci\\.yml$/"
+        "/^bundles/gitlab/\\.gitlab-ci\\.yml$/",
+        "/^bundles/docker/docker/Dockerfile$/"
       ],
       "matchStrings": [
         "UV_VERSION \\?= (?<currentValue>\\d+\\.\\d+\\.\\d+)",
         "astral-sh/setup-uv@[^\\n]*\\n(?:[^\\n]*\\n){0,6}?\\s+version: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"",
-        "UV_IMAGE: \"ghcr\\.io/astral-sh/uv:(?<currentValue>\\d+\\.\\d+\\.\\d+)-"
+        "UV_IMAGE: \"ghcr\\.io/astral-sh/uv:(?<currentValue>\\d+\\.\\d+\\.\\d+)-",
+        "FROM ghcr\\.io/astral-sh/uv:(?<currentValue>\\d+\\.\\d+\\.\\d+)-python"
       ],
       "depNameTemplate": "uv",
       "datasourceTemplate": "pypi"

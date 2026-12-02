@@ -294,6 +294,16 @@ class TestTheTectonicPin:
             f"{path} carries {len(occurrences)} tectonic pin(s) but no matchStrings entry captures all of them."
         )
 
+    def test_the_dockerfile_manager_leaves_the_uv_image_alone(self) -> None:
+        """Two managers on one tag would open two PRs, possibly to different versions."""
+        config = json.loads(_RENOVATE.read_text(encoding="utf-8"))
+        assert any(
+            rule.get("matchManagers") == ["dockerfile"]
+            and rule.get("matchPackageNames") == ["ghcr.io/astral-sh/uv"]
+            and rule.get("enabled") is False
+            for rule in config.get("packageRules", [])
+        ), "the dockerfile manager would also bump the uv builder image"
+
     def test_every_pin_names_the_same_version(self) -> None:
         """Two engines across the workflows is a difference nothing would report.
 
@@ -379,13 +389,17 @@ def _gitlab_files_with_literal_images() -> list[str]:
 # astral-sh/setup-uv step, and the GitLab `UV_IMAGE` tag. Both shapes, as written.
 _SETUP_UV = re.compile(r"astral-sh/setup-uv@[^\n]*\n(?:[^\n]*\n){0,6}?\s+version: \"(\d+\.\d+\.\d+)\"")
 _UV_IMAGE = re.compile(r"UV_IMAGE: \"ghcr\.io/astral-sh/uv:(\d+\.\d+\.\d+)-")
+# The Docker bundle's builder stage: `FROM ghcr.io/astral-sh/uv:X.Y.Z-python${PYTHON_VERSION}-...`.
+_UV_BUILDER = re.compile(r"FROM ghcr\.io/astral-sh/uv:(\d+\.\d+\.\d+)-python")
+_DOCKERFILE = "bundles/docker/docker/Dockerfile"
 
 
 def _uv_pins() -> dict[str, list[str]]:
     """Return every uv version pin in the tree, by file.
 
-    Prose (docs, tests) is skipped: it quotes pins rather than carrying them. The
-    Dockerfile builder image is deliberately absent -- the dockerfile manager owns it.
+    Prose (docs, tests) is skipped: it quotes pins rather than carrying them. The Docker
+    bundle's builder image is included: left to the dockerfile manager, it sat on 0.11.16
+    after every other pin moved to 0.13.10.
 
     Returns:
         Repo-relative path to the versions it pins, in file order.
@@ -394,10 +408,12 @@ def _uv_pins() -> dict[str, list[str]]:
     for path in _tracked_files():
         if path.startswith(_PROSE_PREFIXES) or path in _NOT_THE_MANAGER_S_JOB:
             continue
-        if not path.endswith((".yml", ".yaml", "Makefile")):
+        if not path.endswith((".yml", ".yaml", "Makefile", "Dockerfile")):
             continue
         text = (_ROOT / path).read_text(encoding="utf-8")
-        found = _UV_VERSION.findall(text) + _SETUP_UV.findall(text) + _UV_IMAGE.findall(text)
+        found = (
+            _UV_VERSION.findall(text) + _SETUP_UV.findall(text) + _UV_IMAGE.findall(text) + _UV_BUILDER.findall(text)
+        )
         if found:
             pins[path] = found
     return pins
@@ -415,7 +431,9 @@ class TestEveryUvPinMovesTogether:
     def test_the_scan_finds_the_pins_at_all(self) -> None:
         """Positive control: the shim, the CI workflow and the GitLab image all carry a pin."""
         pins = _uv_pins()
-        assert {_SHIM, ".github/workflows/rhiza_ci.yml", "bundles/gitlab/.gitlab-ci.yml"} <= set(pins), sorted(pins)
+        assert {_SHIM, ".github/workflows/rhiza_ci.yml", "bundles/gitlab/.gitlab-ci.yml", _DOCKERFILE} <= set(pins), (
+            sorted(pins)
+        )
         assert sum(len(v) for v in pins.values()) >= 20, "fewer setup-uv pins than the workflows carry"
 
     @pytest.mark.parametrize("path", sorted(_uv_pins()))
@@ -432,6 +450,16 @@ class TestEveryUvPinMovesTogether:
             m.group("currentValue") for s in _manager("uv")["matchStrings"] for m in _match_string(s).finditer(text)
         )
         assert captured == sorted(_uv_pins()[path]), f"the uv manager captured {captured} from {path}"
+
+    def test_the_dockerfile_manager_leaves_the_uv_image_alone(self) -> None:
+        """Two managers on one tag would open two PRs, possibly to different versions."""
+        config = json.loads(_RENOVATE.read_text(encoding="utf-8"))
+        assert any(
+            rule.get("matchManagers") == ["dockerfile"]
+            and rule.get("matchPackageNames") == ["ghcr.io/astral-sh/uv"]
+            and rule.get("enabled") is False
+            for rule in config.get("packageRules", [])
+        ), "the dockerfile manager would also bump the uv builder image"
 
     def test_every_pin_names_the_same_version(self) -> None:
         """Two uv releases across the toolchain is a difference nothing would report."""
