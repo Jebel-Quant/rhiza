@@ -41,7 +41,10 @@ variables:
   # other pipelines' RHIZA_TASK and moved with them by the same Renovate rule.
   RHIZA_TASK: "rhiza-task@1.14.0"
 
-.release_validate_tag:
+# Was `.release_validate_tag`: a leading dot makes a GitLab job a hidden template that never
+# runs, and `optional: true` on the need below kept the pipeline green without it. None of
+# these guards ran on GitLab until #1864.
+release:validate-tag:
   stage: .pre
   image: alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
   script:
@@ -50,15 +53,27 @@ variables:
       TAG="$CI_COMMIT_TAG"
       echo "Validating tag: $TAG"
 
-      # Check if release already exists (using GitLab API)
-      RELEASE_EXISTS=$(curl --header "PRIVATE-TOKEN: $CI_JOB_TOKEN" \
+      # Does the release already exist? The job token goes in JOB-TOKEN: the Releases API
+      # reads PRIVATE-TOKEN as a personal access token and answers 404 to a job token
+      # there, which this check used to read as "no such release" (#1864). So only the two
+      # answers that mean something are accepted; anything else stops the release.
+      RELEASE_STATUS=$(curl --header "JOB-TOKEN: $CI_JOB_TOKEN" \
         "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases/${TAG}" \
-        -s -o /dev/null -w "%{http_code}")
+        -s -o /dev/null -w "%{http_code}") || RELEASE_STATUS="curl failed"
 
-      if [ "$RELEASE_EXISTS" = "200" ]; then
-        echo "❌ Release '$TAG' already exists. Please use a new tag."
-        exit 1
-      fi
+      case "$RELEASE_STATUS" in
+        200)
+          echo "❌ Release '$TAG' already exists. Please use a new tag."
+          exit 1
+          ;;
+        404)
+          echo "✅ No release '$TAG' exists yet"
+          ;;
+        *)
+          echo "❌ Could not tell whether release '$TAG' exists: the Releases API answered '$RELEASE_STATUS'."
+          exit 1
+          ;;
+      esac
 
       # Backstop for issue #1126: refuse a tag that is not strictly newer than the
       # highest version already released. A diverged branch with a stale pyproject.toml
@@ -130,15 +145,12 @@ variables:
       fi
 
       echo "✅ Tag validation passed"
-  artifacts:
-    reports:
-      dotenv: release.env
 
 release:build:
   stage: build
   needs:
-    - job: .release_validate_tag
-      optional: true
+    # Not optional: a release whose tag was never validated must not build.
+    - job: release:validate-tag
   image: $UV_IMAGE
   before_script:
     - git fetch --tags
@@ -169,8 +181,10 @@ release:draft:
       # Create draft release using GitLab API
       RELEASE_NOTES="Release $TAG"
 
-      curl --request POST \
-        --header "PRIVATE-TOKEN: $CI_JOB_TOKEN" \
+      # JOB-TOKEN, and --fail-with-body: with PRIVATE-TOKEN the API answered 404 and,
+      # without --fail, curl exited 0 -- the job went green and no release existed (#1864).
+      curl --fail-with-body --silent --show-error --request POST \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" \
         --data "tag_name=$TAG" \
         --data "name=$TAG" \
         --data "description=$RELEASE_NOTES" \
@@ -253,8 +267,8 @@ release:finalize:
       fi
 
       # Update release with additional information
-      curl --request PUT \
-        --header "PRIVATE-TOKEN: $CI_JOB_TOKEN" \
+      curl --fail-with-body --silent --show-error --request PUT \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" \
         --data "description=Release $TAG$RELEASE_BODY" \
         "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases/${TAG}"
 
