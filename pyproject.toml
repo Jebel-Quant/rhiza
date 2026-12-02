@@ -214,7 +214,12 @@ typechecker = "both"
 # doctests every ```pycon fence, which is the shape the README moved to in #1711. Under 0.6.0
 # the pycon fences pass `rhiza-test` without being run, because 0.6.0 only knows the legacy
 # ```python + ```result pair and finds none of them left.
-pytest-rhiza = "pytest-rhiza==0.7.1"
+#
+# 0.7.2 registers each loose script in `sys.modules` before running it. Up to 0.7.1,
+# `test_doctests` could not import `utils/bundle_changes.py` or `utils/fleet_report.py`
+# (dataclasses under string annotations look their module up there), warned, and skipped
+# 26 of the 55 examples while still passing (#1879). From 0.7.2 it runs all four modules.
+pytest-rhiza = "pytest-rhiza==0.7.2"
 
 # Restores this repo's own book override, which the migration to the shim dropped. The old root
 # Makefile carried `MKDOCS_EXTRA_PACKAGES = --with 'mkdocstrings[python]'` above the include, and

@@ -10,8 +10,8 @@ only *packages*, while ``utils/`` holds loose scripts with no ``__init__.py``.
 Both reasons have since gone. ``[tool.rhiza-task] source-folder = "utils"`` points
 ``make rhiza-test`` at ``utils/``, and pytest-rhiza now collects loose modules too. This
 runner stays because it is still the stricter of the two: it fails on a module that
-cannot be imported, where pytest-rhiza 0.7.1 only warns and skips it — which is what
-happens to the two dataclass-bearing modules here (#1879).
+cannot be imported, where pytest-rhiza only warns and skips it. Up to pytest-rhiza 0.7.1
+that skip silently covered the two dataclass-bearing modules here (#1879).
 
 The second assertion is the load-bearing one. ``doctest.testmod`` reports success on a
 module with no examples, so a runner that only checked for failures would have passed
