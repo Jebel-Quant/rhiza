@@ -423,10 +423,14 @@ def test_publisher_guards_run_the_pinned_helper(workflow, name, command):
 
 
 def test_draft_release_download_is_required_when_buildable(workflow):
-    """A buildable project cannot draft a release without its distributions."""
+    """A project that built artifacts cannot draft a release without them.
+
+    ``artifacts`` rather than ``buildable``: a Rust crate is attested and attached too, but
+    only a Python distribution goes to the publish job (#1847).
+    """
     draft_download = _step(workflow, "draft-release", "Download dist artifact")
     assert not draft_download.get("continue-on-error")
-    assert draft_download["if"] == "needs.build.outputs.buildable == 'true'"
+    assert draft_download["if"] == "needs.build.outputs.artifacts == 'true'"
 
 
 def test_repository_action_receives_the_downloaded_artifacts(workflow):

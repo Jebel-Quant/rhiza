@@ -162,6 +162,10 @@ bump-my-version reads only `.bumpversion.toml`, `.bumpversion.cfg`, `setup.cfg` 
 - `rhiza_release.yml` verifies a release in two steps: the declared version (skipped when
   dynamic), then the version of what `dist-check --strict` actually built in `dist/`.
   `tests/api/test_release_version_verification.py` runs both against fixture projects.
+- The release build job serves every layer: it asks `rhiza-task print layers`, then runs
+  `dist-check --strict` and `sbom --strict` whatever the language. Rust checks each packaged
+  `.crate` against the tag, Go checks `internal/version/version.go`. Only a Python
+  distribution reaches the publish job (`tests/api/test_release_layers.py`).
 
 ### The Makefile is a shim over a pinned CLI
 

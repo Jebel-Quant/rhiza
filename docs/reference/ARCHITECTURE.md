@@ -403,7 +403,7 @@ and [repository permissions](https://docs.aws.amazon.com/codeartifact/latest/ug/
 | Marimo | Notebook execution and its script environment |
 | Benchmark | Benchmark task |
 | Weekly compatibility / Semgrep | Fresh dependency resolution / task invocation |
-| Release build | Package build and frozen SBOM sync in the same job |
+| Release build | `dist-check` and `sbom`, each through its layer's `install`, in the same job |
 | CI pre-commit | No hook: installs public tooling only |
 | Docker / devcontainer | Generic setup unsupported inside isolated builds; deferred under [#1745](https://github.com/Jebel-Quant/rhiza/issues/1745) |
 

@@ -2,15 +2,12 @@
 
 These tests live in the mother repo's own tests/ and do not sync downstream.
 
-Two git-repo fixtures are provided:
+One git-repo fixture is provided:
 
 * ``git_repo`` — a *rich* sandbox: a bare remote + local clone carrying the files the
   bundles below contribute (``core``'s ``Makefile`` among them), the ``book/`` tree, and
   mock ``uv``/``make`` executables on ``PATH``. Makefile-target integration tests (book,
   docs, virtual-env, marimo, benchmark) drive real ``make`` against it.
-* ``minimal_git_repo`` — a bare git repo with only a ``pyproject.toml`` and the
-  developer's real ``PATH``. Used by tests that must invoke the *real* ``uv``
-  (e.g. SBOM generation), where the mock ``uv`` would get in the way.
 
 Security Notes:
 - S603 (subprocess without shell=True): subprocess calls use command lists, not user input
@@ -210,18 +207,3 @@ def git_repo(root, tmp_path, monkeypatch) -> Path:
     subprocess.run([GIT, "push", "origin", "main"], check=True)  # nosec B603
 
     return local_dir
-
-
-@pytest.fixture
-def minimal_git_repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Provide a temporary directory with a minimal git repo and pyproject.toml.
-
-    Unlike ``git_repo`` this does not shadow the real ``uv`` on ``PATH``, so tests
-    that must run the actual toolchain (e.g. SBOM generation) use this fixture.
-    """
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "pyproject.toml").write_text('[project]\nname = "test-project"\nversion = "0.1.0"\n')
-    subprocess.run([GIT, "init"], cwd=tmp_path, check=True, capture_output=True)  # nosec B603
-    subprocess.run([GIT, "config", "user.email", "test@example.com"], cwd=tmp_path, check=True, capture_output=True)  # nosec B603
-    subprocess.run([GIT, "config", "user.name", "Test User"], cwd=tmp_path, check=True, capture_output=True)  # nosec B603
-    return tmp_path

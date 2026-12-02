@@ -205,15 +205,16 @@ class TestBothChecksAreWiredIntoBothWorkflows:
 
     @pytest.mark.parametrize("workflow", [_LIVE_WORKFLOW, _BUNDLE_WORKFLOW])
     def test_the_built_distribution_check_is_gated_on_a_buildable_project(self, workflow: Path) -> None:
-        """It shares the Build step's condition: a virtual project produces no dist/.
+        """It runs exactly when a Python distribution was built: a virtual project has no dist/.
+
+        The Build step itself runs on the wider ``builds``, which also covers Rust and Go
+        (#1847); ``tests/api/test_release_layers.py`` runs the detection that sets both.
 
         Args:
             workflow: The release workflow to read.
         """
-        condition = _step(workflow, _BUILT_STEP)["if"]
-        assert condition == _step(workflow, _BUILD_STEP)["if"], (
-            f"{workflow.relative_to(_ROOT)}: '{_BUILT_STEP}' must run exactly when '{_BUILD_STEP}' does"
-        )
+        assert _step(workflow, _BUILT_STEP)["if"] == "steps.buildable.outputs.buildable == 'true'"
+        assert _step(workflow, _BUILD_STEP)["if"] == "steps.buildable.outputs.builds == 'true'"
 
 
 def test_this_repo_declares_its_version_in_exactly_one_place() -> None:
