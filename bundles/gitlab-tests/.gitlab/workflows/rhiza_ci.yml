@@ -38,7 +38,7 @@ ci:test:
     # `make test` bootstraps its own environment via the `install` target, which
     # creates the venv with PYTHON_VERSION (a `?=` default the matrix env var
     # overrides) and provisions test tooling on the fly — no explicit `uv venv`.
-    - uvx "$RHIZA_TASK" test
+    - uvx "$RHIZA_TASK" test --strict
 
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -51,7 +51,7 @@ ci:docs-coverage:
   image: $UV_IMAGE
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
-    - uvx "$RHIZA_TASK" docs-coverage
+    - uvx "$RHIZA_TASK" docs-coverage --strict
 
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -65,7 +65,7 @@ ci:typecheck:
   image: $UV_IMAGE
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
-    - uvx "$RHIZA_TASK" typecheck
+    - uvx "$RHIZA_TASK" typecheck --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
@@ -77,7 +77,7 @@ ci:deptry:
   needs: []
   image: $UV_IMAGE
   script:
-    - uvx "$RHIZA_TASK" deps
+    - uvx "$RHIZA_TASK" deps --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
@@ -89,7 +89,7 @@ ci:pre-commit:
   needs: []
   image: $UV_IMAGE
   script:
-    - uvx "$RHIZA_TASK" fmt
+    - uvx "$RHIZA_TASK" fmt --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
@@ -102,7 +102,7 @@ ci:security:
   image: $UV_IMAGE
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
-    - uvx "$RHIZA_TASK" security
+    - uvx "$RHIZA_TASK" security --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
@@ -115,7 +115,7 @@ ci:license:
   image: $UV_IMAGE
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
-    - uvx "$RHIZA_TASK" license
+    - uvx "$RHIZA_TASK" license --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH

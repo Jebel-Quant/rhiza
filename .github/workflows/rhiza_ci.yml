@@ -484,7 +484,7 @@ jobs:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
         shell: bash
         run: |
-          uvx "$RHIZA_TASK" test
+          uvx "$RHIZA_TASK" test --strict
 
       - name: Verify clean working tree
         if: matrix.python-version == needs.generate-matrix.outputs.primary && matrix.os == 'ubuntu-latest'
@@ -605,7 +605,7 @@ jobs:
         # ran single-process while `test` ran under xdist.
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" test-lowest
+        run: uvx "$RHIZA_TASK" test-lowest --strict
 
   typecheck:
     if: needs.generate-matrix.outputs.consolidated != 'true' && needs.generate-matrix.outputs.run_tests == 'true'
@@ -659,7 +659,7 @@ jobs:
         # TYPECHECKER=mypy to run only one of the two checkers.
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" typecheck
+        run: uvx "$RHIZA_TASK" typecheck --strict
 
   deptry:
     needs: generate-matrix
@@ -703,7 +703,7 @@ jobs:
           token: ${{ secrets.GH_PAT }}
 
       - name: Run deptry
-        run: uvx "$RHIZA_TASK" deps
+        run: uvx "$RHIZA_TASK" deps --strict
 
   rhiza-test:
     needs: generate-matrix
@@ -764,7 +764,7 @@ jobs:
       - name: Run the rhiza repository checks
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" rhiza-test
+        run: uvx "$RHIZA_TASK" rhiza-test --strict
 
   pre-commit:
     needs: generate-matrix
@@ -817,7 +817,7 @@ jobs:
 
       - name: Run prek
         run: |
-          uvx "$RHIZA_TASK" fmt
+          uvx "$RHIZA_TASK" fmt --strict
 
   docs-coverage:
     needs: generate-matrix
@@ -863,7 +863,7 @@ jobs:
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
         run: |
-          uvx "$RHIZA_TASK" docs-coverage
+          uvx "$RHIZA_TASK" docs-coverage --strict
 
   security:
     needs: generate-matrix
@@ -909,7 +909,7 @@ jobs:
       - name: Run security scans
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" security
+        run: uvx "$RHIZA_TASK" security --strict
 
   dist-check:
     needs: generate-matrix
@@ -959,7 +959,9 @@ jobs:
       # The same check the release runs before publishing (#1743), on every PR, so a declared
       # licence file that is not packaged -- or a version a rebuild from the sdist cannot
       # reproduce -- fails here rather than on release day. A project with no [build-system]
-      # builds nothing and the task skips.
+      # builds nothing and the task skips -- which is why this is the one gate without
+      # `--strict` (#1848): an application, or this repository, has nothing to package. The
+      # release runs it with `--strict`, gated on there being something to build.
       - name: Validate built distributions
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
@@ -1009,7 +1011,7 @@ jobs:
       - name: Run license check
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" license
+        run: uvx "$RHIZA_TASK" license --strict
 
       # pip-licenses reads a Python environment; the other layers' `license` task already
       # checked every dependency, and there is no Python environment to list.
@@ -1074,38 +1076,39 @@ jobs:
       - name: Run fmt
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" fmt
+        run: uvx "$RHIZA_TASK" fmt --strict
 
       - name: Run deps
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" deps
+        run: uvx "$RHIZA_TASK" deps --strict
 
       - name: Run typecheck
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" typecheck
+        run: uvx "$RHIZA_TASK" typecheck --strict
 
       - name: Run rhiza-test
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" rhiza-test
+        run: uvx "$RHIZA_TASK" rhiza-test --strict
 
       - name: Run docs-coverage
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" docs-coverage
+        run: uvx "$RHIZA_TASK" docs-coverage --strict
 
       - name: Run security
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" security
+        run: uvx "$RHIZA_TASK" security --strict
 
       - name: Run license
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" license
+        run: uvx "$RHIZA_TASK" license --strict
 
+      # No `--strict`, for the reason the dist-check job gives.
       - name: Run dist-check
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}

@@ -237,7 +237,7 @@ def test_ci_typecheck_job_documents_ty_and_mypy(root):
         workflow = yaml.safe_load(fh)
 
     typecheck_steps = workflow["jobs"]["typecheck"]["steps"]
-    typecheck_step = next(step for step in typecheck_steps if step.get("run") == 'uvx "$RHIZA_TASK" typecheck')
+    typecheck_step = next(step for step in typecheck_steps if step.get("run") == 'uvx "$RHIZA_TASK" typecheck --strict')
     assert "ty and mypy" in typecheck_step["name"]
 
 
