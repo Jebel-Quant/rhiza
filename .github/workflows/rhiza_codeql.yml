@@ -3,7 +3,8 @@
 #
 # Workflow: CodeQL
 #
-# Purpose: Automated code scanning for Python and GitHub Actions using
+# Purpose: Automated code scanning for GitHub Actions and the project's own
+#          language -- Python, Rust or Go, whichever layer it syncs -- using
 #          GitHub's CodeQL engine. Free for public repositories; requires
 #          GitHub Advanced Security for private repositories.
 #          Set the CODEQL_ENABLED repository variable to 'true' to force-enable
@@ -37,6 +38,11 @@ concurrency:
 permissions:
   contents: read
 
+# The rhiza-task pin the profile job asks for the language layer. Pinned like every other
+# workflow's RHIZA_TASK, and moved with them by the same Renovate rule.
+env:
+  RHIZA_TASK: rhiza-task@1.14.0
+
 jobs:
   # The CI profile gate (#1744). `on:` triggers cannot read pyproject.toml, so this
   # cheap job resolves `[tool.rhiza.ci].profile` and every expensive job below needs
@@ -61,6 +67,7 @@ jobs:
     outputs:
       profile: ${{ steps.profile.outputs.profile }}
       run: ${{ steps.profile.outputs.run }}
+      languages: ${{ steps.profile.outputs.languages }}
     steps:
     - name: Harden the runner (Audit all outbound calls)
       uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
@@ -71,8 +78,22 @@ jobs:
       with:
         persist-credentials: false
 
+    - name: Install uv
+      uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      with:
+        version: "0.13.10"
+
+    # The language to analyse is the layer's, asked of the same rhiza-task pin rhiza_ci.yml
+    # plans with (#1847). Until then this was always `python`, which on a Rust or Go
+    # project analysed nothing and reported no findings.
+    - name: Detect the language layer
+      id: layer
+      run: echo "layer=$(uvx "$RHIZA_TASK" print layers)" >> "$GITHUB_OUTPUT"
+
     - name: Resolve CI profile
       id: profile
+      env:
+        LAYER: ${{ steps.layer.outputs.layer }}
       shell: python
       run: |
         import json
@@ -83,8 +104,10 @@ jobs:
         # BEGIN ci-profile resolution. Copied verbatim into the profile gates of
         # rhiza_codeql.yml and rhiza_marimo.yml; tests/api/test_ci_profiles.py
         # fails if any copy differs from this one.
-        with Path("pyproject.toml").open("rb") as stream:
-            project = tomllib.load(stream)
+        # pyproject.toml, or rhiza.toml for a Rust or Go project. pyproject.toml wins
+        # where both exist, as it does for rhiza-task; neither means the defaults.
+        manifest = next((Path(n) for n in ("pyproject.toml", "rhiza.toml") if Path(n).is_file()), None)
+        project = tomllib.loads(manifest.read_text()) if manifest else {}
         config = project.get("tool", {}).get("rhiza", {}).get("ci", {})
         if not isinstance(config, dict) or set(config) - {"profile"}:
             raise SystemExit("[tool.rhiza.ci] accepts only profile")
@@ -94,9 +117,19 @@ jobs:
         # END ci-profile resolution
         event_name = os.environ["GITHUB_EVENT_NAME"]
         run = profile == "comprehensive" or event_name not in ("pull_request", "pull_request_target")
+        # CodeQL's build modes: Python and Rust are extracted from source; Go must be built,
+        # and autobuild does that with the toolchain the analyze job installs from go.mod.
+        build_modes = {"python": "none", "rust": "none", "go": "autobuild"}
+        layer = os.environ["LAYER"]
+        if layer not in build_modes:
+            raise SystemExit(f"Expected exactly one language layer (python, rust or go), got {layer!r}")
+        languages = [
+            {"language": "actions", "build-mode": "none"},
+            {"language": layer, "build-mode": build_modes[layer]},
+        ]
         with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
-            output.write(f"profile={profile}\nrun={json.dumps(run)}\n")
-        print(json.dumps({"profile": profile, "event": event_name, "run": run}))
+            output.write(f"profile={profile}\nrun={json.dumps(run)}\nlanguages={json.dumps(languages)}\n")
+        print(json.dumps({"profile": profile, "event": event_name, "run": run, "languages": languages}))
 
   analyze:
     name: Analyze (${{ matrix.language }})
@@ -130,11 +163,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-        - language: actions
-          build-mode: none
-        - language: python
-          build-mode: none
+        # GitHub Actions plus the layer's language, from the profile job above.
+        include: ${{ fromJSON(needs.profile.outputs.languages) }}
         # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
         # Use `c-cpp` to analyze code written in C, C++ or both
         # Use 'java-kotlin' to analyze code written in Java, Kotlin or both
@@ -159,11 +189,13 @@ jobs:
       with:
         token: ${{ secrets.GH_PAT }}
 
-    # Add any setup steps before running the `github/codeql-action/init` action.
-    # This includes steps like installing compilers or runtimes (`actions/setup-node`
-    # or others). This is typically only required for manual builds.
-    # - name: Setup runtime (example)
-    #   uses: actions/setup-example@v1
+    # Go's autobuild compiles the module, so it needs the version go.mod pins.
+    - name: Install Go
+      if: matrix.language == 'go'
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+        cache: false
 
     # Initializes the CodeQL tools for scanning.
     - name: Initialize CodeQL

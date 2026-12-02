@@ -18,6 +18,10 @@ Add this consumer-owned setting to `pyproject.toml`:
 profile = "lean"
 ```
 
+A Rust or Go project without a `pyproject.toml` puts the same table in
+`rhiza.toml`, where its rhiza-task settings live. Where both files exist,
+`pyproject.toml` wins.
+
 Supported values are `lean`, `standard` and `comprehensive`. Omitting the setting
 selects `comprehensive`, preserving the existing set of CI checks. Unknown profiles
 or unknown keys in this table fail CI planning — and the profile gate of each
