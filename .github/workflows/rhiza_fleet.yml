@@ -64,10 +64,13 @@ jobs:
       # search and the contents, pulls and check-runs endpoints of a public repository need
       # no permission beyond being authenticated. A private consumer is invisible to search
       # with this token and is simply not counted.
+      #
+      # pyyaml is the report's one import beyond the standard library. It comes from the
+      # `test` group, so the locked version is used and nothing else is installed.
       - name: Build the fleet report
         env:
           GH_TOKEN: ${{ github.token }}
-        run: uv run --frozen python utils/fleet_report.py --json "$RUNNER_TEMP/fleet.json"
+        run: uv run --frozen --only-group test python utils/fleet_report.py --json "$RUNNER_TEMP/fleet.json"
 
       - name: Upload the rows
         if: always()
