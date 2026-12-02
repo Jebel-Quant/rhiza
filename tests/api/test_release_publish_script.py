@@ -362,11 +362,6 @@ def test_script_is_not_excluded_from_ruff():
     assert not any(_SCRIPT.match(pattern) for pattern in ruff["exclude"])
 
 
-def test_codeql_analyzes_python(codeql_job):
-    """CodeQL's matrix includes Python with no build."""
-    assert {"language": "python", "build-mode": "none"} in codeql_job["strategy"]["matrix"]["include"]
-
-
 def test_codeql_uses_the_default_configuration(codeql_job):
     """CodeQL is initialised per matrix language with no config that could narrow its paths."""
     initialization = next(step for step in codeql_job["steps"] if step.get("name") == "Initialize CodeQL")

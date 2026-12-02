@@ -68,8 +68,12 @@ def consumer(tmp_path):
     return project
 
 
-def _gate(name, consumer, profile=None, event_name="pull_request", raw=None):
-    """Run a workflow's gate script in ``consumer``, returning the process and its outputs."""
+def _gate(name, consumer, profile=None, event_name="pull_request", raw=None, layer="python"):
+    """Run a workflow's gate script in ``consumer``, returning the process and its outputs.
+
+    ``LAYER`` is what CodeQL's gate reads from rhiza-task in the step before; marimo's
+    ignores it.
+    """
     if raw is not None or profile is not None:
         body = raw if raw is not None else f"profile = {json.dumps(profile)}"
         with (consumer / "pyproject.toml").open("a") as stream:
@@ -79,7 +83,7 @@ def _gate(name, consumer, profile=None, event_name="pull_request", raw=None):
     result = subprocess.run(  # nosec B603 - fixed interpreter running a checked-in script
         [sys.executable, "-c", _gate_script(name)],
         cwd=consumer,
-        env={**os.environ, "GITHUB_EVENT_NAME": event_name, "GITHUB_OUTPUT": str(output)},
+        env={**os.environ, "GITHUB_EVENT_NAME": event_name, "GITHUB_OUTPUT": str(output), "LAYER": layer},
         capture_output=True,
         text=True,
         check=False,
@@ -148,14 +152,75 @@ def test_every_expensive_job_waits_on_the_gate(name):
 
 @pytest.mark.parametrize("name", sorted(_GATED))
 def test_gate_job_is_cheap_and_hardened(name):
-    """The gate checks out, reads one file and exits: no uv, no matrix, a short budget."""
+    """The gate checks out, reads one file and exits: no install, no matrix, a short budget.
+
+    CodeQL's gate installs uv for one call, ``rhiza-task print layers``, because the
+    language it analyses is the layer's (#1847). Nothing is synced or installed.
+    """
     job = _load(_WORKFLOWS / name)["jobs"]["profile"]
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] <= 5
     assert job["permissions"] == {"contents": "read"}
     assert "strategy" not in job
     assert job["steps"][0]["uses"].startswith("step-security/harden-runner@")
-    assert not any("setup-uv" in step.get("uses", "") for step in job["steps"])
+    runs = [step["run"] for step in job["steps"] if "run" in step and step.get("id") != "profile"]
+    if name == "rhiza_codeql.yml":
+        assert runs == ['echo "layer=$(uvx "$RHIZA_TASK" print layers)" >> "$GITHUB_OUTPUT"']
+    else:
+        assert not runs
+        assert not any("setup-uv" in step.get("uses", "") for step in job["steps"])
+
+
+@pytest.mark.parametrize(
+    ("layer", "expected"),
+    [("python", ("python", "none")), ("rust", ("rust", "none")), ("go", ("go", "autobuild"))],
+)
+def test_codeql_analyzes_the_layer_language(consumer, layer, expected):
+    """Actions plus the layer's own language; a Rust or Go project used to get Python."""
+    result, outputs = _gate("rhiza_codeql.yml", consumer, layer=layer)
+    assert result.returncode == 0, result.stderr
+    language, mode = expected
+    assert json.loads(outputs["languages"]) == [
+        {"language": "actions", "build-mode": "none"},
+        {"language": language, "build-mode": mode},
+    ]
+
+
+@pytest.mark.parametrize("layer", ["", "python rust", "java"])
+def test_codeql_gate_refuses_anything_but_one_layer(consumer, layer):
+    """Guessing a language would analyse the wrong code and report it clean."""
+    result, _ = _gate("rhiza_codeql.yml", consumer, layer=layer)
+    assert result.returncode != 0
+    assert "Expected exactly one language layer" in result.stderr
+
+
+def test_codeql_matrix_and_go_toolchain_follow_the_gate():
+    """The matrix is the gate's output, and Go's autobuild gets the go.mod toolchain."""
+    analyze = _load(_WORKFLOWS / "rhiza_codeql.yml")["jobs"]["analyze"]
+    assert analyze["strategy"]["matrix"]["include"] == "${{ fromJSON(needs.profile.outputs.languages) }}"
+    go = next(step for step in analyze["steps"] if step.get("name") == "Install Go")
+    assert go["if"] == "matrix.language == 'go'"
+    assert go["with"]["go-version-file"] == "go.mod"
+
+
+def test_a_rust_or_go_project_resolves_its_profile_from_rhiza_toml(tmp_path):
+    """No pyproject.toml: the profile comes from rhiza.toml, where rhiza-task's settings live."""
+    project = tmp_path / "consumer"
+    project.mkdir()
+    (project / "rhiza.toml").write_text('[tool.rhiza.ci]\nprofile = "lean"\n')
+    result, outputs = _gate("rhiza_codeql.yml", project, event_name="pull_request", layer="rust")
+    assert result.returncode == 0, result.stderr
+    assert outputs["profile"] == "lean"
+    assert outputs["run"] == "false"
+
+
+def test_no_settings_file_means_the_default_profile(tmp_path):
+    """A project with neither file is ``comprehensive``, not a crash on a missing pyproject."""
+    project = tmp_path / "consumer"
+    project.mkdir()
+    result, outputs = _gate("rhiza_codeql.yml", project, layer="go")
+    assert result.returncode == 0, result.stderr
+    assert outputs["profile"] == "comprehensive"
 
 
 def test_codeql_switch_moved_onto_the_gate():

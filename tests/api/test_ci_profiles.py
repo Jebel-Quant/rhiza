@@ -55,6 +55,7 @@ def _plan(
     versions=None,
     platforms=None,
     runners=None,
+    layer="python",
 ):
     """Execute the actual workflow Python step, returning its machine-readable outputs."""
     if profile is not None:
@@ -74,6 +75,7 @@ def _plan(
             "GITHUB_EVENT_NAME": event_name,
             "GITHUB_OUTPUT": str(output_file),
             "FULL_VALIDATION": str(full).lower(),
+            "LAYER": layer,
             "VERSIONS": json.dumps(_VERSIONS if versions is None else versions),
             "PLATFORMS": json.dumps(_PLATFORMS if platforms is None else platforms),
             "TEST_RUNNER": "",

@@ -82,8 +82,10 @@ jobs:
           # BEGIN ci-profile resolution. Copied verbatim into the profile gates of
           # rhiza_codeql.yml and rhiza_marimo.yml; tests/api/test_ci_profiles.py
           # fails if any copy differs from this one.
-          with Path("pyproject.toml").open("rb") as stream:
-              project = tomllib.load(stream)
+          # pyproject.toml, or rhiza.toml for a Rust or Go project. pyproject.toml wins
+          # where both exist, as it does for rhiza-task; neither means the defaults.
+          manifest = next((Path(n) for n in ("pyproject.toml", "rhiza.toml") if Path(n).is_file()), None)
+          project = tomllib.loads(manifest.read_text()) if manifest else {}
           config = project.get("tool", {}).get("rhiza", {}).get("ci", {})
           if not isinstance(config, dict) or set(config) - {"profile"}:
               raise SystemExit("[tool.rhiza.ci] accepts only profile")

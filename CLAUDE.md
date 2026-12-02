@@ -243,7 +243,12 @@ validated by `tests/bundles/test_gitlab_ci.py` without a GitLab host.
 
 - `rhiza_ci.yml` runs every gate, plus `dist-check` and `license`, and rolls them into one
   `CI gate` job — a required check.
-- `rhiza_e2e.yml` is the only place the Rust and Go layers execute. Its `E2E gate` job is
+- `rhiza_ci.yml`, `rhiza_codeql.yml` and `rhiza_weekly.yml` serve every layer: each asks
+  `rhiza-task print layers`. CI plans one toolchain entry instead of a Python matrix, with
+  no `lowest-deps`, and installs the Rust or Go toolchain in every gate job. CodeQL analyses
+  the layer's language. The weekly `dep-compat-test` and `advisories` jobs run for Python only
+  (`tests/api/test_ci_layers.py`). A non-Python project sets its CI profile in `rhiza.toml`.
+- `rhiza_e2e.yml` is the only place the Rust and Go layers execute in this repo. Its `E2E gate` job is
   the mother repo's second required check, passing only when every layer succeeded.
 - Python dependency advisories are audited **weekly**, not gated: `rhiza_weekly.yml`'s
   `advisories` job (and GitLab's `weekly:advisories`) runs `pip-audit` over the committed
