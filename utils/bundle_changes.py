@@ -42,6 +42,7 @@ import subprocess  # nosec B404 - read-only git queries on a local repository
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import yaml  # type: ignore[import-untyped]
 
@@ -108,7 +109,7 @@ def _show(repo: Path, ref: str, path: str) -> str | None:
         return None
 
 
-def resolve(config: dict, selected: list[str]) -> list[str]:
+def resolve(config: dict[str, Any], selected: list[str]) -> list[str]:
     """Expand profiles and follow ``requires``, as a sync does.
 
     Args:
