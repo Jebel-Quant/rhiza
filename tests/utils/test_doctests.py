@@ -2,19 +2,16 @@
 
 The mother repo had 100% docstring coverage and zero executable examples (#1512).
 ``make docs-coverage`` asks whether a docstring *exists*; nothing asked whether what it
-claims is still true. The gate that would — pytest-rhiza's ``test_docstrings`` check
-— cannot reach this repo's Python for two independent reasons, and fixing either alone
-would not help:
+claims is still true. When this runner was written, the gate that would — the rhiza
+checks' ``test_docstrings`` — could not reach this repo's Python: it resolved its search
+root from ``SOURCE_FOLDER`` (default ``src``), which does not exist here, and it walked
+only *packages*, while ``utils/`` holds loose scripts with no ``__init__.py``.
 
-* it resolves its search root from ``SOURCE_FOLDER`` (default ``src``), and rhiza ships
-  configuration rather than a runtime library, so no such directory exists; and
-* it walks *packages*, discovering them by ``__init__.py``. ``utils/`` is a flat pair of
-  scripts with no ``__init__.py``, so it would be skipped even if pointed at directly.
-
-Rather than widen the shipped test — which every downstream consumer syncs, and whose
-skip-on-no-``src/`` behaviour is correct for them — the mother repo brings its own
-runner, exactly as ``.rhiza/make.d/bundles.mk`` brings its own gate-scope accumulators
-for the same underlying reason.
+Both reasons have since gone. ``[tool.rhiza-task] source-folder = "utils"`` points
+``make rhiza-test`` at ``utils/``, and pytest-rhiza now collects loose modules too. This
+runner stays because it is still the stricter of the two: it fails on a module that
+cannot be imported, where pytest-rhiza 0.7.1 only warns and skips it — which is what
+happens to the two dataclass-bearing modules here (#1879).
 
 The second assertion is the load-bearing one. ``doctest.testmod`` reports success on a
 module with no examples, so a runner that only checked for failures would have passed
