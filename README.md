@@ -147,8 +147,8 @@ Rhiza provides **profiles** — named presets that select a sensible set of bund
 | `rust-local` | Local-first Rust development, no hosted CI/CD | `core`, `rust-core`, `book` |
 | `go-local` | Local-first Go development, no hosted CI/CD | `core`, `go-core`, `book` |
 | `github-project` | GitHub-hosted project with CI/CD and release automation | `core`, `python-core`, `github`, `github-python`, `book`, `github-book`, `github-marimo`, `github-tests` |
-| `rust-github-project` | GitHub-hosted Rust project: CI, CodeQL, crate release (crates.io opt-in) | `core`, `rust-core`, `github`, `github-rust`, `book`, `github-tests` |
-| `go-github-project` | GitHub-hosted Go project: CI, CodeQL, tag-and-source release | `core`, `go-core`, `github`, `github-go`, `book`, `github-tests` |
+| `rust-github-project` | GitHub-hosted Rust project: CI, CodeQL, crate release (crates.io opt-in) | `core`, `rust-core`, `github`, `github-rust`, `book`, `github-book`, `github-tests` |
+| `go-github-project` | GitHub-hosted Go project: CI, CodeQL, tag-and-source release | `core`, `go-core`, `github`, `github-go`, `book`, `github-book`, `github-tests` |
 | `gitlab-project` | GitLab-hosted project with GitLab CI/CD pipelines | `core`, `python-core`, `gitlab`, `book`, `gitlab-book`, `gitlab-marimo`, `gitlab-tests` |
 
 Declare a profile in `.rhiza/template.yml`:

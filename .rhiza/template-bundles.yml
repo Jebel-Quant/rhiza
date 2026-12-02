@@ -509,15 +509,15 @@ profiles:
       CodeQL analyses Rust, and a release packages and checks every crate,
       attaches a CycloneDX SBOM and provenance, and publishes to crates.io when
       RELEASE_PUBLISHER=crates. Dependabot updates the cargo ecosystem.
-      No marimo, because notebooks are Python. No `github-book` yet: its
-      workflow still syncs a Python environment, so the book builds locally
-      (`make book`) until that workflow learns the layer.
+      The book workflow builds and deploys the docs site, running the Rust
+      tests it folds in (#1857). No marimo, because notebooks are Python.
     bundles:
       - core
       - rust-core
       - github
       - github-rust
       - book
+      - github-book
       - github-tests
 
   # ============================================================================
@@ -530,14 +530,15 @@ profiles:
       and a release verifies the module, checks `internal/version` against the
       tag and attaches a CycloneDX SBOM. A Go module is served from its tag, so
       nothing is uploaded to a registry. Dependabot updates the gomod ecosystem.
-      No marimo and no `github-book` yet, for the reasons `rust-github-project`
-      gives.
+      The book workflow builds and deploys the docs site, running the Go tests
+      it folds in. No marimo, because notebooks are Python.
     bundles:
       - core
       - go-core
       - github
       - github-go
       - book
+      - github-book
       - github-tests
 
   # ============================================================================

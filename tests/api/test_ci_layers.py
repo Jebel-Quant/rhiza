@@ -26,6 +26,7 @@ import yaml
 _ROOT = Path(__file__).resolve().parents[2]
 _CI = yaml.safe_load((_ROOT / ".github/workflows/rhiza_ci.yml").read_text(encoding="utf-8"))
 _WEEKLY = yaml.safe_load((_ROOT / ".github/workflows/rhiza_weekly.yml").read_text(encoding="utf-8"))
+_BOOK = yaml.safe_load((_ROOT / ".github/workflows/rhiza_book.yml").read_text(encoding="utf-8"))
 _JOBS = _CI["jobs"]
 _PLAN = next(s for s in _JOBS["generate-matrix"]["steps"] if s.get("id") == "plan")
 
@@ -279,3 +280,52 @@ class TestWeekly:
             job: A language-neutral job.
         """
         assert "layer" not in str(_WEEKLY["jobs"][job].get("needs", ""))
+
+
+class TestBook:
+    """The book build installs the layer's toolchain instead of syncing a venv (#1857)."""
+
+    _STEPS = _BOOK["jobs"]["build"]["steps"]
+    _NAMES = [step.get("name") for step in _STEPS]
+    _BOOK_LAYER = "steps.layer.outputs.layer"
+
+    def _named(self, name: str) -> dict:
+        """Return the build job's step called ``name``.
+
+        Args:
+            name: The step's ``name:``.
+
+        Returns:
+            The step.
+        """
+        return self._STEPS[self._NAMES.index(name)]
+
+    def test_the_layer_is_asked_of_the_pinned_cli(self):
+        """Same question, same pin as CI."""
+        detect = next(s for s in self._STEPS if s.get("id") == "layer")
+        assert detect["run"] == 'echo "layer=$(uvx "$RHIZA_TASK" print layers)" >> "$GITHUB_OUTPUT"'
+
+    def test_the_venv_is_synced_only_for_python(self):
+        """``uv sync --frozen`` fails outright on a project with no pyproject.toml."""
+        sync = next(s for s in self._STEPS if "uv sync" in s.get("run", ""))
+        assert sync["if"] == f"{self._BOOK_LAYER} == 'python'"
+
+    @pytest.mark.parametrize(
+        ("name", "layer"),
+        [("Install the Rust toolchain", "rust"), ("Install the cargo subcommands", "rust"), ("Install Go", "go")],
+    )
+    def test_the_toolchain_is_installed_for_its_layer_before_the_build(self, name, layer):
+        """``book`` runs ``test`` first, which needs cargo nextest or go.
+
+        Args:
+            name: The toolchain step.
+            layer: The layer it belongs to.
+        """
+        step = self._named(name)
+        assert step["if"] == f"{self._BOOK_LAYER} == '{layer}'"
+        assert self._NAMES.index("Detect the language layer") < self._NAMES.index(name)
+        assert self._NAMES.index(name) < self._NAMES.index("Make the book")
+
+    def test_nextest_is_among_the_cargo_subcommands(self):
+        """Rust's ``test`` is ``cargo nextest``; without it the prerequisite fails."""
+        assert "cargo-nextest" in self._named("Install the cargo subcommands")["with"]["tool"].split(",")

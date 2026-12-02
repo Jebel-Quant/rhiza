@@ -32,6 +32,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.timeout(GATE_TIMEOUT_SECONDS)]
 
 _ROOT = Path(__file__).resolve().parents[2]
 _RELEASE = yaml.safe_load((_ROOT / ".github" / "workflows" / "rhiza_release.yml").read_text(encoding="utf-8"))
+_BOOK = yaml.safe_load((_ROOT / ".github" / "workflows" / "rhiza_book.yml").read_text(encoding="utf-8"))
 _CI = yaml.safe_load((_ROOT / ".github" / "workflows" / "rhiza_ci.yml").read_text(encoding="utf-8"))
 _BUNDLES = yaml.safe_load((_ROOT / ".rhiza" / "template-bundles.yml").read_text(encoding="utf-8"))
 
@@ -98,7 +99,13 @@ def _run_step(project: Project, step: dict, **env: str) -> tuple[subprocess.Comp
     result = subprocess.run(  # nosec B603 - bash running a checked-in step
         [shutil.which("bash") or "bash", "-e", "-o", "pipefail", "-c", step["run"]],
         cwd=project.path,
-        env={**gate_env(), "RHIZA_TASK": _RELEASE["env"]["RHIZA_TASK"], "GITHUB_OUTPUT": str(output), **env},
+        env={
+            **gate_env(),
+            "RHIZA_TASK": _RELEASE["env"]["RHIZA_TASK"],
+            "GITHUB_OUTPUT": str(output),
+            "GITHUB_STEP_SUMMARY": str(project.path.parent / f"{project.layer.name}-summary.md"),
+            **env,
+        },
         capture_output=True,
         text=True,
         check=False,
@@ -245,3 +252,23 @@ def test_the_ci_planner_plans_the_layer(project):
     plan = dict(line.split("=", 1) for line in output.read_text().splitlines())
     assert json.loads(plan["test_matrix"]) == [_language(project)]
     assert "lowest-deps" not in json.loads(plan["required_jobs"])
+
+
+def test_the_book_builds_and_its_nav_resolves(project):
+    """The book workflow's own build and nav-check steps, with no venv synced (#1857).
+
+    ``book`` runs ``test`` first, in the layer's engine, then zensical through uvx. The
+    root ``mkdocs.yml`` is the consumer's; this is the minimal one the workflow's own
+    error message tells a consumer to write.
+    """
+    (project.path / "mkdocs.yml").write_text(
+        "INHERIT: docs/mkdocs-base.yml\nsite_name: Demo\nnav:\n  - Home: index.md\n", encoding="utf-8"
+    )
+    detect, outputs = _run_step(project, _step(_BOOK, "build", "Detect the language layer"))
+    assert detect.returncode == 0, _report(detect)
+    assert outputs["layer"] == _language(project)
+    build, _ = _run_step(project, _step(_BOOK, "build", "Make the book"))
+    assert build.returncode == 0, _report(build)
+    assert (project.path / "_book" / "index.html").is_file()
+    nav, _ = _run_step(project, _step(_BOOK, "build", "Check every nav entry resolves in the built book"))
+    assert nav.returncode == 0, _report(nav)

@@ -130,7 +130,9 @@ class TestProfiles:
 
     @pytest.mark.parametrize(("profile", "overlay"), _NEW_PROFILES.items())
     def test_the_new_profiles_carry_no_python(self, profile, overlay):
-        """No python-core, and none of the overlays whose workflows still assume it.
+        """No python-core, and no marimo: notebooks are Python.
+
+        ``github-book`` is in: its workflow installs the layer's toolchain (#1857).
 
         Args:
             profile: The Rust or Go GitHub profile.
@@ -138,8 +140,8 @@ class TestProfiles:
         """
         closure = _closure(_PROFILES[profile]["bundles"])
         assert overlay in closure
-        assert {"github", "github-tests"} <= closure
-        assert not closure & {"python-core", "github-python", "github-marimo", "github-book"}
+        assert {"github", "github-tests", "github-book"} <= closure
+        assert not closure & {"python-core", "github-python", "github-marimo"}
 
     @pytest.mark.parametrize(("profile", "overlay"), _NEW_PROFILES.items())
     def test_a_synced_profile_gets_the_ci_stubs_and_its_dependabot(self, tmp_path, profile, overlay):
