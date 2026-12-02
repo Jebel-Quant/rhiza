@@ -98,7 +98,9 @@ _TRY_AGAIN = re.compile(r"try again in ([\d.]+)s")
 #: workflow token's code-search quota is small and shared, so the very first search of a
 #: run can be told to wait a few minutes (#1851); a longer wait than this fails instead.
 RETRIES = 3
-MAX_WAIT = 600.0
+# The workflow token's code-search back-off has been answered as 731s, twice in a row,
+# nine minutes apart (#1871): a fixed window, not a countdown, so the cap must exceed it.
+MAX_WAIT = 900.0
 
 
 def classify(message: str) -> GhError:
