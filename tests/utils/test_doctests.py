@@ -31,9 +31,10 @@ from pathlib import Path
 
 import pytest
 
-# The modules to run doctests over. Listed rather than globbed so that adding a module to
-# utils/ without examples is a deliberate choice made here, not a silent omission.
-_MODULES = ("link_dogfood", "explain_bundles", "fleet_report")
+# Every module in utils/, globbed rather than listed: a hand-kept list silently left
+# bundle_changes.py's examples unrun (#1867). A new module without examples still fails
+# `test_module_carries_examples`, so adding one remains a deliberate choice.
+_MODULES = tuple(sorted(p.stem for p in (Path(__file__).resolve().parents[2] / "utils").glob("*.py")))
 
 
 def _load(root: Path, name: str):  # type: ignore[no-untyped-def]

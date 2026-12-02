@@ -16,6 +16,7 @@ import pytest
 import yaml
 
 from tests.util import sync_bundles
+from utils.bundle_changes import resolve
 
 _ROOT = Path(__file__).resolve().parents[2]
 _DATA = yaml.safe_load((_ROOT / ".rhiza" / "template-bundles.yml").read_text(encoding="utf-8"))
@@ -29,25 +30,6 @@ _OVERLAYS = {
     "github-go": ("go-core", "gomod"),
 }
 _NEW_PROFILES = {"rust-github-project": "github-rust", "go-github-project": "github-go"}
-
-
-def _closure(seeds: list[str]) -> set[str]:
-    """Return the transitive ``requires`` closure of some bundles.
-
-    Args:
-        seeds: The bundles a profile lists.
-
-    Returns:
-        Every bundle a sync of them delivers.
-    """
-    seen: set[str] = set()
-    queue = list(seeds)
-    while queue:
-        name = queue.pop()
-        if name not in seen:
-            seen.add(name)
-            queue.extend(_BUNDLES[name].get("requires", []))
-    return seen
 
 
 def _dependabot(bundle: str) -> dict:
@@ -122,7 +104,7 @@ class TestProfiles:
         Args:
             profile: A GitHub-hosted profile.
         """
-        closure = _closure(_PROFILES[profile]["bundles"])
+        closure = set(resolve(_DATA, [profile]))
         overlays = closure & set(_OVERLAYS)
         assert len(overlays) == 1, f"{profile} carries {sorted(overlays)}"
         (overlay,) = overlays
@@ -138,7 +120,7 @@ class TestProfiles:
             profile: The Rust or Go GitHub profile.
             overlay: Its language overlay.
         """
-        closure = _closure(_PROFILES[profile]["bundles"])
+        closure = set(resolve(_DATA, [profile]))
         assert overlay in closure
         assert {"github", "github-tests", "github-book"} <= closure
         assert not closure & {"python-core", "github-python", "github-marimo"}
@@ -152,7 +134,7 @@ class TestProfiles:
             profile: The Rust or Go GitHub profile.
             overlay: Its language overlay.
         """
-        sync_bundles(_ROOT, sorted(_closure(_PROFILES[profile]["bundles"])), tmp_path)
+        sync_bundles(_ROOT, resolve(_DATA, [profile]), tmp_path)
         workflows = {p.name for p in (tmp_path / ".github" / "workflows").glob("*.yml")}
         assert {"rhiza_ci.yml", "rhiza_codeql.yml", "rhiza_release.yml", "rhiza_weekly.yml"} <= workflows
         config = yaml.safe_load((tmp_path / ".github" / "dependabot.yml").read_text(encoding="utf-8"))

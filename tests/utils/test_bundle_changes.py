@@ -159,6 +159,19 @@ class TestResolve:
         with pytest.raises(SelectionError, match="neither a profile nor a bundle"):
             resolve(_CONFIG, ["no-such-profile"])
 
+    @pytest.mark.parametrize(
+        "config",
+        [
+            {"bundles": {"a": {"requires": ["ghost"]}}},
+            {"bundles": {"a": {}}, "profiles": {"p": {"bundles": ["a", "ghost"]}}},
+        ],
+        ids=["requires", "profile"],
+    )
+    def test_a_dangling_reference_is_an_error(self, config):
+        """A closure that dropped an unknown name would deliver less than it claims."""
+        with pytest.raises(SelectionError, match="'ghost' is required but is not a bundle"):
+            resolve(config, ["p" if "profiles" in config else "a"])
+
 
 class TestRender:
     """The markdown body names only the bundles the consumer selected."""
