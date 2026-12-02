@@ -280,6 +280,9 @@ validated by `tests/bundles/test_gitlab_ci.py` without a GitLab host.
   its reason (`tests/api/test_zizmor_gate.py`). Mother repo only, not shipped. The hook runs
   `--offline`; `rhiza_weekly.yml`'s `zizmor-online` job adds the audits that need the GitHub
   API, with the hook's version and file set (`tests/api/test_weekly_zizmor.py`).
+- Every CI gate (GitHub and GitLab) runs with `--strict`, so a skipped gate fails `CI gate`.
+  The only exemptions are `dist-check`, since an unpackaged project builds nothing, and
+  `print`. `tests/api/test_ci_strict.py` holds the list, with a reason for each.
 - When adding a gate, make sure it cannot pass by skipping: a green run that measured
   nothing is the failure this repo has hit most often (see
   [`docs/development/HISTORY.md`](docs/development/HISTORY.md)).

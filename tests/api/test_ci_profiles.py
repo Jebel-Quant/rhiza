@@ -309,7 +309,10 @@ def test_gate_covers_every_job():
 def test_consolidated_quality_runs_the_existing_security_gates():
     """Lean runs the same pinned checks as the split jobs, after authenticated setup, and none may fail open."""
     quality = _JOBS["quality"]
-    assert _run_commands(quality) == [f'uvx "$RHIZA_TASK" {task}' for task in _QUALITY_TASKS]
+    # Every gate fails closed on a skip, except dist-check: an unpackaged project builds nothing (#1848).
+    assert _run_commands(quality) == [
+        f'uvx "$RHIZA_TASK" {task}' + ("" if task == "dist-check" else " --strict") for task in _QUALITY_TASKS
+    ]
     assert not any(s.get("continue-on-error") for s in quality["steps"])
 
 
