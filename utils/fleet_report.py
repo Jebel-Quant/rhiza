@@ -94,13 +94,13 @@ class RateLimitedError(GhError):
 
 _TRY_AGAIN = re.compile(r"try again in ([\d.]+)s")
 
-#: How often a rate-limited call is retried, and the longest single wait honoured. The
-#: workflow token's code-search quota is small and shared, so the very first search of a
-#: run can be told to wait a few minutes (#1851); a longer wait than this fails instead.
-RETRIES = 3
-# The workflow token's code-search back-off has been answered as 731s, twice in a row,
-# nine minutes apart (#1871): a fixed window, not a countdown, so the cap must exceed it.
+#: The longest single wait honoured, and the total a run may spend waiting. The workflow
+#: token's code-search quota is small and shared, so the very first search of a run can be
+#: told to wait (#1851). GitHub has answered both one fixed 731s back-off, twice in a row
+#: (#1871), and a string of short ones that a count of three retries ran out on: so the
+#: limit is time, not attempts. A longer single wait than the cap fails at once.
 MAX_WAIT = 900.0
+BUDGET = 1800.0
 
 
 def classify(message: str) -> GhError:
@@ -125,31 +125,33 @@ def classify(message: str) -> GhError:
     return GhError(message)
 
 
-def patient(gh: Gh, sleep: Callable[[float], None], retries: int = RETRIES, max_wait: float = MAX_WAIT) -> Gh:
+def patient(gh: Gh, sleep: Callable[[float], None], budget: float = BUDGET, max_wait: float = MAX_WAIT) -> Gh:
     """Wrap *gh* so a rate-limited call waits as GitHub asks and tries again.
 
     Args:
         gh: The ``gh`` runner to wrap.
         sleep: Called with the seconds to wait; ``time.sleep`` in production.
-        retries: Retries per call before the rate limit is raised.
-        max_wait: The longest wait honoured; a longer one is raised at once.
+        budget: Seconds of waiting the wrapper may spend, over all its calls together;
+            a wait that would overspend it is raised instead.
+        max_wait: The longest single wait honoured; a longer one is raised at once.
 
     Returns:
         A ``gh`` runner with the same contract.
     """
+    left = [budget]
 
     def call(args: Sequence[str]) -> str:
-        """Run one call, retrying while it is rate limited."""
-        for attempt in range(retries + 1):
+        """Run one call, retrying while it is rate limited and the budget lasts."""
+        while True:
             try:
                 return gh(args)
             except RateLimitedError as error:
-                wait = 60.0 if error.retry_after is None else error.retry_after
-                if attempt == retries or wait > max_wait:
+                wait = (60.0 if error.retry_after is None else error.retry_after) + 5
+                if wait > max_wait + 5 or wait > left[0]:
                     raise
-                print(f"rate limited; waiting {wait + 5:.0f}s before retry {attempt + 1} of {retries}")
-                sleep(wait + 5)
-        raise AssertionError  # pragma: no cover - the loop always returns or raises
+                left[0] -= wait
+                print(f"rate limited; waiting {wait:.0f}s ({left[0]:.0f}s of waiting left)")
+                sleep(wait)
 
     return call
 

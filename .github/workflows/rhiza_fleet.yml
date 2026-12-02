@@ -67,8 +67,8 @@ jobs:
       #
       # The token's code-search quota is small and shared, so the run's first search can be
       # answered 429 "try again in Ns" (#1851). The report waits that out and retries, up to
-      # three times and fifteen minutes a wait, which is why the timeout is 60 minutes.
-      # GitHub has asked for 731s (#1871), so the cap cannot be ten minutes.
+      # fifteen minutes a wait and thirty minutes in all, which is why the timeout is 60
+      # minutes. GitHub has asked for 731s at once and for a string of short waits (#1871).
       #
       # pyyaml is the report's one import beyond the standard library. It comes from the
       # `test` group, so the locked version is used and nothing else is installed.
