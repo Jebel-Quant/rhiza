@@ -109,6 +109,28 @@ def _show(repo: Path, ref: str, path: str) -> str | None:
         return None
 
 
+def _expand(bundles: dict[str, Any], profiles: dict[str, Any], name: str) -> list[str]:
+    """Return the bundles one selected name stands for.
+
+    Args:
+        bundles: The ``bundles`` table.
+        profiles: The ``profiles`` table.
+        name: A profile or bundle name.
+
+    Returns:
+        A profile's bundles, or the bundle itself.
+
+    Raises:
+        SelectionError: When *name* is neither a profile nor a bundle.
+    """
+    if name in profiles:
+        return list(profiles[name].get("bundles") or [])
+    if name in bundles:
+        return [name]
+    message = f"'{name}' is neither a profile nor a bundle in this release"
+    raise SelectionError(message)
+
+
 def resolve(config: dict[str, Any], selected: list[str]) -> list[str]:
     """Expand profiles and follow ``requires``, as a sync does.
 
@@ -129,15 +151,7 @@ def resolve(config: dict[str, Any], selected: list[str]) -> list[str]:
         ['a', 'b', 'c']
     """
     bundles, profiles = config.get("bundles") or {}, config.get("profiles") or {}
-    queue: list[str] = []
-    for name in selected:
-        if name in profiles:
-            queue.extend(profiles[name].get("bundles") or [])
-        elif name in bundles:
-            queue.append(name)
-        else:
-            message = f"'{name}' is neither a profile nor a bundle in this release"
-            raise SelectionError(message)
+    queue = [bundle for name in selected for bundle in _expand(bundles, profiles, name)]
     seen: set[str] = set()
     while queue:
         name = queue.pop()

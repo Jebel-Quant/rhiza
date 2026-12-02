@@ -348,6 +348,39 @@ def _ci_state(runs: Sequence[dict[str, Any]]) -> str:
     return str(gate.get("conclusion"))
 
 
+def _read_selection(gh: Gh, consumer: Consumer, known: Sequence[tuple[int, int, int]]) -> None:
+    """Fill in a consumer's synced ref, its distance behind, and what it selects.
+
+    Args:
+        gh: The ``gh`` runner.
+        consumer: The row to fill in; ``consumer.repo`` names the repository.
+        known: Every rhiza release, for :func:`releases_behind`.
+    """
+    repo = consumer.repo
+    declared = yaml.safe_load(_raw_file(gh, repo, TEMPLATE_YML) or "") or {}
+    lock_text = _raw_file(gh, repo, TEMPLATE_LOCK)
+    locked = yaml.safe_load(lock_text) if lock_text else {}
+    consumer.ref = str(locked.get("ref") or declared.get("ref") or "") or None
+    consumer.behind = releases_behind(consumer.ref, known)
+    consumer.profiles = list(declared.get("profiles") or [])
+    consumer.templates = list(declared.get("templates") or [])
+
+
+def _read_sync_pr(gh: Gh, consumer: Consumer) -> None:
+    """Record a consumer's oldest open sync pull request, if it has one.
+
+    Args:
+        gh: The ``gh`` runner.
+        consumer: The row to fill in; ``consumer.repo`` names the repository.
+    """
+    pages = _json(gh, f"repos/{consumer.repo}/pulls", paginate=True, state="open", per_page="100")
+    sync = [pr for page in pages for pr in page if str(pr.get("title", "")).startswith(SYNC_PR_PREFIX)]
+    if sync:
+        oldest = min(sync, key=lambda pr: str(pr["created_at"]))
+        consumer.sync_pr = f"#{oldest['number']}"
+        consumer.sync_pr_opened = str(oldest["created_at"])[:10]
+
+
 def inspect(gh: Gh, repo: str, known: Sequence[tuple[int, int, int]]) -> Consumer:
     """Collect one consumer's state.
 
@@ -362,23 +395,8 @@ def inspect(gh: Gh, repo: str, known: Sequence[tuple[int, int, int]]) -> Consume
     """
     consumer = Consumer(repo)
     try:
-        declared = yaml.safe_load(_raw_file(gh, repo, TEMPLATE_YML) or "") or {}
-        lock_text = _raw_file(gh, repo, TEMPLATE_LOCK)
-        locked = yaml.safe_load(lock_text) if lock_text else {}
-        consumer.ref = str(locked.get("ref") or declared.get("ref") or "") or None
-        consumer.behind = releases_behind(consumer.ref, known)
-        consumer.profiles = list(declared.get("profiles") or [])
-        consumer.templates = list(declared.get("templates") or [])
-
-        pulls = [
-            pr for page in _json(gh, f"repos/{repo}/pulls", paginate=True, state="open", per_page="100") for pr in page
-        ]
-        sync = [pr for pr in pulls if str(pr.get("title", "")).startswith(SYNC_PR_PREFIX)]
-        if sync:
-            oldest = min(sync, key=lambda pr: str(pr["created_at"]))
-            consumer.sync_pr = f"#{oldest['number']}"
-            consumer.sync_pr_opened = str(oldest["created_at"])[:10]
-
+        _read_selection(gh, consumer, known)
+        _read_sync_pr(gh, consumer)
         branch = _json(gh, f"repos/{repo}")["default_branch"]
         runs = _json(gh, f"repos/{repo}/commits/{branch}/check-runs", per_page="100")["check_runs"]
         consumer.ci = _ci_state(runs)
@@ -397,6 +415,23 @@ def bundle_usage(consumers: Sequence[Consumer]) -> Counter[str]:
         [('github-project', 2), ('legal', 1)]
     """
     return Counter(name for c in consumers for name in {*c.profiles, *c.templates})
+
+
+def _row(c: Consumer) -> str:
+    """Render one consumer as a row of the report's table.
+
+    Args:
+        c: The consumer.
+
+    Returns:
+        The Markdown table row.
+    """
+    if c.error:
+        return f"| {c.repo} | error | | | | {c.error} |"
+    behind = "?" if c.behind is None else str(c.behind)
+    sync = f"{c.sync_pr} (since {c.sync_pr_opened})" if c.sync_pr else ""
+    selected = ", ".join([*c.profiles, *c.templates])
+    return f"| {c.repo} | {c.ref or 'unpinned'} | {behind} | {sync} | {c.ci} | {selected} |"
 
 
 def render(consumers: Sequence[Consumer], latest: tuple[int, int, int] | None, today: str) -> str:
@@ -420,14 +455,7 @@ def render(consumers: Sequence[Consumer], latest: tuple[int, int, int] | None, t
         "| repository | ref | behind | open sync PR | CI gate | profiles / bundles |",
         "| --- | --- | ---: | --- | --- | --- |",
     ]
-    for c in sorted(consumers, key=lambda c: (c.behind is None, -(c.behind or 0), c.repo.lower())):
-        if c.error:
-            lines.append(f"| {c.repo} | error | | | | {c.error} |")
-            continue
-        behind = "?" if c.behind is None else str(c.behind)
-        sync = f"{c.sync_pr} (since {c.sync_pr_opened})" if c.sync_pr else ""
-        selected = ", ".join([*c.profiles, *c.templates])
-        lines.append(f"| {c.repo} | {c.ref or 'unpinned'} | {behind} | {sync} | {c.ci} | {selected} |")
+    lines += [_row(c) for c in sorted(consumers, key=lambda c: (c.behind is None, -(c.behind or 0), c.repo.lower()))]
     lines += ["", "## Bundle usage", "", "| profile / bundle | consumers |", "| --- | ---: |"]
     lines += [
         f"| {name} | {count} |"
