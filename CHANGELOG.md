@@ -5,6 +5,43 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.15.0] - 2026-12-02
+
+### New Features
+- Weekly fleet report of every downstream consumer (#1851)
+- *(release)* Build and SBOM every language layer through rhiza-task (#1847) (#1852)
+- *(release)* Publish Rust crates to crates.io, opt-in (#1847) (#1854)
+- *(ci)* Run CI, CodeQL and weekly in every language layer (#1847) (#1853)
+- Rust-github-project and go-github-project profiles (#1847) (#1855)
+- *(ci)* Run every CI gate with --strict (#1848) (#1859)
+- *(book)* Build the book in every language layer (#1857) (#1858)
+- List the changes between two releases that reach a bundle selection (#1850) (#1863)
+- *(gitlab)* Run the GitLab pipeline in every language layer (#1856) (#1862)
+- *(gitlab)* Layer-aware release and rust-/go-gitlab-project profiles (#1856) (#1865)
+
+### Bug Fixes
+- *(gitlab)* Run the quality gates with --strict too (#1848) (#1861)
+- *(docker)* Move the uv builder image onto the shared uv pin (#1860)
+- *(gitlab)* Run the release tag guard, and authenticate its API calls (#1864) (#1866)
+- Run the doctests of every module in utils/ (#1867) (#1870)
+- Use the # nosec B404  # reason form so bandit stops warning (#1878) (#1881)
+
+### Documentation
+- Describe the rhiza-task setup in two stale test docstrings (#1880) (#1882)
+
+### Dependencies
+- *(deps)* Update dependency uv to v0.13.12 (#1873)
+- *(deps)* Update node.js to v26.14.0 (#1875)
+- *(deps)* Update pre-commit hook crate-ci/typos to v1.53.0 (#1876)
+- *(deps)* Update renovate/renovate docker tag to v45.12.0 (#1877)
+- *(deps)* Update pre-commit hook astral-sh/uv-pre-commit to v0.13.12 (#1874)
+- *(deps)* Pin pytest-rhiza 0.7.2 so test_doctests measures every utils/ module (#1879) (#1883)
+
+### Maintenance
+- Chore(deps)(deps): bump the github-actions group with 2 updates (#1846)
+- Resolve every requires closure through bundle_changes.resolve (#1868) (#1872)
+- Bring every utils/ block below cyclomatic complexity 11 (#1869) (#1871)
+
 ## [1.14.3] - 2026-11-30
 
 ### Bug Fixes
