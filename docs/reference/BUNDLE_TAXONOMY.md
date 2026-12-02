@@ -88,8 +88,8 @@ context and Rhiza expands it to a sensible bundle set.
 | `gitlab-project` | the `local` set + `gitlab` and the `gitlab-*` overlays | A standard GitLab-hosted project. |
 | `rust-local` | `core`, `rust-core`, `book` | A Rust project with no hosted CI. |
 | `go-local` | `core`, `go-core`, `book` | A Go project with no hosted CI. |
-| `rust-github-project` | `core`, `rust-core`, `github`, `github-rust`, `book`, `github-tests` | A GitHub-hosted Rust project. No `github-book` yet: its workflow still syncs a Python environment. |
-| `go-github-project` | `core`, `go-core`, `github`, `github-go`, `book`, `github-tests` | A GitHub-hosted Go project, with the same `github-book` caveat. |
+| `rust-github-project` | `core`, `rust-core`, `github`, `github-rust`, `book`, `github-book`, `github-tests` | A GitHub-hosted Rust project. |
+| `go-github-project` | `core`, `go-core`, `github`, `github-go`, `book`, `github-book`, `github-tests` | A GitHub-hosted Go project. |
 
 ## Adoption flow
 
