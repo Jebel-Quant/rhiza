@@ -21,7 +21,7 @@
 # source_folder, and `utils` is this repo's only non-test Python, so one setting replaces
 # six appends. tests/utils/test_gate_scope.py pins the outcome either way.
 
-.PHONY: explain-bundles sync-self sync-self-check e2e
+.PHONY: explain-bundles bundle-changes sync-self sync-self-check e2e
 
 # Which end-to-end modules `make e2e` runs. One per language layer, so CI can give each its
 # own job (and its own toolchain) by narrowing this:
@@ -30,6 +30,12 @@ E2E_ARGS ?= tests/e2e
 
 explain-bundles: $(UV) ## print all bundles and profiles with descriptions and dependencies
 	@$(UV) run utils/explain_bundles.py
+
+# The changes between two releases that reach one selection of profiles and bundles: the
+# section a sync PR body needs (#1850). FROM and TO are tags; SELECT names profiles and/or
+# bundles, e.g. `make bundle-changes FROM=v1.14.0 TO=v1.15.0 SELECT="rust-local"`.
+bundle-changes: $(UV) ## list the commits between FROM and TO that reach SELECT's bundles
+	@$(UV) run utils/bundle_changes.py "$(FROM)" "$(TO)" --select $(SELECT)
 
 sync-self: $(UV) ## relink root dogfood copies as symlinks into bundles/ (mother repo only)
 	@$(UV) run utils/link_dogfood.py
