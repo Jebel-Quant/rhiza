@@ -255,8 +255,8 @@ class TestGithubOverlaySync:
 
     @pytest.fixture(autouse=True)
     def synced(self, tmp_path, root):
-        """Sync core, github, and github-tests bundles."""
-        sync_bundles(root, ["core", "python-core", "github", "github-tests"], tmp_path)
+        """Sync core, github, its Python overlay, and github-tests bundles."""
+        sync_bundles(root, ["core", "python-core", "github", "github-python", "github-tests"], tmp_path)
         self.project = tmp_path
 
     def test_ci_workflow_exists(self):
@@ -269,7 +269,7 @@ class TestGithubOverlaySync:
         assert "uses: jebel-quant/rhiza/.github/workflows/rhiza_ci.yml" in content
 
     def test_dependabot_config_exists(self):
-        """Dependabot config is present."""
+        """Dependabot config is present: github-python ships it since #1847, not github."""
         assert (self.project / ".github" / "dependabot.yml").is_file()
 
     def test_injected_workflows_are_valid_yaml(self):

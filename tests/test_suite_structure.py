@@ -90,6 +90,9 @@ _CONTROLS = {
     # The control module for the shared reader. It is a deriver like any other -- it calls
     # `load()` -- so it declares itself rather than being exempted for being the control.
     "tests/test_registry.py": "test_the_registry_loads_and_carries_its_anchors",
+    # It runs the release steps with the workflow's own pin. The layer the CLI reports is
+    # compared with the profile's literal language, so an empty or wrong answer fails.
+    "tests/e2e/test_github_profile_e2e.py": "test_the_release_detects_the_layer_from_the_pinned_cli",
 }
 
 # Modules the detector flags that do not derive anything from the pin. Each names the tool it
