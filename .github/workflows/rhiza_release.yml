@@ -38,7 +38,10 @@
 #   - Adds devcontainer image link to GitHub release notes
 #
 # 🚀 Package Publishing:
-#   - RELEASE_PUBLISHER: pypi (default), custom, or none; unknown modes fail closed
+#   - RELEASE_PUBLISHER: pypi (default), custom, crates, or none; unknown modes fail closed.
+#     crates (Rust layer only) runs `cargo publish --workspace` with a crates.io
+#     trusted-publishing token; crates.io allows that only for a crate that already exists,
+#     so publish the first version by hand and then add this workflow as its trusted publisher
 #   - pypi retains the private classifier skip and OIDC/token-based feed support
 #   - custom explicitly permits private distributions and requires the repo-owned
 #     .github/actions/release-publish composite action; no implementation is shipped
@@ -708,7 +711,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: jebel-quant/rhiza
-          ref: 3819c35933d428626076e87345de59b81bb161ed
+          ref: 9b5c597e1f945df932186b089ba247614a966c65
           path: .rhiza-release-tools
           sparse-checkout: bundles/github/.rhiza/scripts
           persist-credentials: false
@@ -719,6 +722,8 @@ jobs:
           RELEASE_PUBLISHER: ${{ vars.RELEASE_PUBLISHER }}
           PYPI_REPOSITORY_URL: ${{ vars.PYPI_REPOSITORY_URL }}
           BUILDABLE: ${{ needs.build.outputs.buildable }}
+          LAYER: ${{ needs.build.outputs.layer }}
+          ARTIFACTS: ${{ needs.build.outputs.artifacts }}
           TAG: ${{ needs.tag.outputs.tag }}
         run: |
           python3 .rhiza-release-tools/bundles/github/.rhiza/scripts/release_publish.py validate-publisher
@@ -734,6 +739,7 @@ jobs:
         if: steps.publisher.outputs.should_publish == 'true'
         env:
           ARTIFACTS_DIR: ${{ github.workspace }}/release-dist
+          RELEASE_PUBLISHER: ${{ steps.publisher.outputs.publisher }}
         run: |
           python3 .rhiza-release-tools/bundles/github/.rhiza/scripts/release_publish.py require-distributions
 
@@ -765,6 +771,35 @@ jobs:
           tag: ${{ needs.tag.outputs.tag }}
           version: ${{ steps.publisher.outputs.version }}
           credentials: ${{ secrets.RELEASE_PUBLISH_CREDENTIALS }}
+
+      # crates.io (#1847). cargo publishes from the tagged source rather than uploading the
+      # .crate the build job validated: there is no upload-a-file command. It packages the
+      # same tree with the same cargo, and the dist artifact is still required above, so a
+      # release whose build packaged nothing cannot reach this step.
+      - name: Install the Rust toolchain
+        if: steps.publisher.outputs.should_publish == 'true' && steps.publisher.outputs.publisher == 'crates'
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1.17.0
+        with:
+          cache: false
+
+      # Trusted publishing: a token minted from this job's OIDC identity, valid for minutes,
+      # so no long-lived CARGO_REGISTRY_TOKEN secret exists to leak.
+      - name: Authenticate to crates.io
+        id: crates_auth
+        if: steps.publisher.outputs.should_publish == 'true' && steps.publisher.outputs.publisher == 'crates'
+        uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+
+      - name: Publish to crates.io
+        if: steps.publisher.outputs.should_publish == 'true' && steps.publisher.outputs.publisher == 'crates'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.crates_auth.outputs.token }}
+        # `--workspace` publishes every publishable member in dependency order and skips
+        # `publish = false` ones, the set dist-check packaged. `--locked` when a lockfile is
+        # committed, as dist-check did.
+        run: |
+          LOCKED=()
+          [[ -f Cargo.lock ]] && LOCKED=(--locked)
+          cargo publish --workspace "${LOCKED[@]}"
 
       - name: Validate publisher artifact URL
         id: artifact_url
