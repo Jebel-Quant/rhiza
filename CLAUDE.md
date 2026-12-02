@@ -28,6 +28,7 @@ make benchmark    # Performance benchmarks
 make e2e          # Language-layer end-to-end suite (opt-in, real toolchains)
 make book         # Build documentation
 make sync-self    # Relink root dogfood files as symlinks into bundles/
+make bundle-changes FROM=v1.14.0 TO=v1.15.0 SELECT=rust-local  # Commits between two tags that reach a selection
 ```
 
 Run a single test with `uv run pytest tests/api/test_makefile_targets.py::TestClass::test_method -v`.
@@ -180,7 +181,7 @@ target to a pinned `rhiza-task` CLI. `RHIZA_TASK` in that file is the whole vers
 contract, and the file is template-owned, so a pin bump arrives with a sync.
 
 - Repo-owned targets go in **`local.mk`**, which the Makefile `-include`s and core does
-  not gitignore. This repo's `explain-bundles`, `sync-self`, `sync-self-check` and `e2e`
+  not gitignore. This repo's `explain-bundles`, `bundle-changes`, `sync-self`, `sync-self-check` and `e2e`
   live there. `tests/api/test_makefile_targets.py` keeps the shim free of repo-owned rules.
 - To add a hook around a CLI task, shadow the target with an explicit rule in `local.mk`.
 - `tests/api/test_bundle_cli_targets.py` asks the pinned CLI version which tasks it has
