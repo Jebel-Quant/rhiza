@@ -64,6 +64,67 @@ def test_invalid_configuration(tmp_path, mode, buildable, endpoint, message):
         publisher.validate_publisher(mode, buildable, endpoint, "v1.2.3", tmp_path)
 
 
+@pytest.mark.parametrize(("artifacts", "publish"), [("true", "true"), ("false", "false")])
+def test_crates_publishes_a_rust_release_that_built_crates(tmp_path, artifacts, publish):
+    """crates is decided on the build's ``artifacts``, never on Python's ``buildable`` (#1847)."""
+    assert publisher.validate_publisher("crates", "false", "", "v1.2.3", tmp_path, "rust", artifacts) == {
+        "publisher": "crates",
+        "should_publish": publish,
+        "public_pypi": "false",
+        "version": "1.2.3",
+    }
+
+
+@pytest.mark.parametrize("layer", ["python", "go", "", None])
+def test_crates_on_any_other_layer_is_an_error(tmp_path, layer):
+    """Asking for crates.io on a Python or Go project is a mistake to report, not a no-op."""
+    with pytest.raises(publisher.PublisherError, match="requires the Rust layer"):
+        publisher.validate_publisher("crates", "true", "", "v1.2.3", tmp_path, layer, "true")
+
+
+@pytest.mark.parametrize("artifacts", [None, "", "yes"])
+def test_crates_needs_a_valid_artifacts_output(tmp_path, artifacts):
+    """Without the build's verdict, publishing would be a guess."""
+    with pytest.raises(publisher.PublisherError, match="artifacts output"):
+        publisher.validate_publisher("crates", "false", "", "v1.2.3", tmp_path, "rust", artifacts)
+
+
+def test_the_default_publisher_never_publishes_a_rust_release(tmp_path):
+    """crates.io is opt-in: unset RELEASE_PUBLISHER means pypi, and a Rust build has no dist for it."""
+    outputs = publisher.validate_publisher("", "false", "", "v1.2.3", tmp_path, "rust", "true")
+    assert outputs["publisher"] == "pypi"
+    assert outputs["should_publish"] == "false"
+
+
+@pytest.mark.parametrize(("filename", "ok"), [("demo-1.2.3.crate", True), ("demo.whl", False), (None, False)])
+def test_crate_distributions(tmp_path, filename, ok):
+    """The crates publisher needs a .crate; a wheel does not count."""
+    if filename:
+        (tmp_path / filename).write_bytes(b"built")
+    if ok:
+        assert publisher.require_distributions(tmp_path, "crates") is None
+    else:
+        with pytest.raises(publisher.PublisherError, match="contains no crate"):
+            publisher.require_distributions(tmp_path, "crates")
+
+
+def test_main_passes_layer_and_artifacts_to_the_crates_decision(cli_environment):
+    """The CLI reads LAYER and ARTIFACTS from the step environment."""
+    cli_environment.update({"RELEASE_PUBLISHER": "crates", "BUILDABLE": "false", "LAYER": "rust", "ARTIFACTS": "true"})
+    assert publisher.main(["validate-publisher"], cli_environment) == 0
+    assert Path(cli_environment["GITHUB_OUTPUT"]).read_text() == (
+        "existing=value\npublisher=crates\nshould_publish=true\npublic_pypi=false\nversion=1.2.3\n"
+    )
+
+
+def test_main_requires_crates_for_the_crates_publisher(tmp_path, capsys):
+    """require-distributions follows RELEASE_PUBLISHER, so a wheel cannot pass for a crate."""
+    (tmp_path / "demo.whl").write_bytes(b"built")
+    environment = {"ARTIFACTS_DIR": str(tmp_path), "RELEASE_PUBLISHER": "crates"}
+    assert publisher.main(["require-distributions"], environment) == 1
+    assert capsys.readouterr().err == "::error::Required dist artifact contains no crate\n"
+
+
 @pytest.mark.parametrize(
     ("url", "valid"),
     [
