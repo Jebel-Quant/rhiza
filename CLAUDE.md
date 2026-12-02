@@ -245,6 +245,10 @@ validated by `tests/bundles/test_gitlab_ci.py` without a GitLab host.
   `advisories` job (and GitLab's `weekly:advisories`) runs `pip-audit` over the committed
   `uv.lock`. The Python `security` task stays bandit-only, so an advisory published today
   never fails a pull request (`tests/api/test_weekly_advisories.py`).
+- `rhiza_fleet.yml` (mother repo only; no bundle may ship it) runs `utils/fleet_report.py`
+  weekly: every consumer found by code search, its synced ref and releases behind, open
+  sync PR, `CI gate` state and bundle usage. Report-only, but it fails on zero consumers or
+  an API error (`tests/utils/test_fleet_report.py`).
 - `rhiza_release.yml`'s `Validate Tag` job refuses an existing release, a version not
   newer than every tag, and a tag on a commit no branch contains.
   `tests/api/test_release_tag_reachability.py` runs that guard's shell.
