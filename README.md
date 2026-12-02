@@ -150,6 +150,8 @@ Rhiza provides **profiles** — named presets that select a sensible set of bund
 | `rust-github-project` | GitHub-hosted Rust project: CI, CodeQL, crate release (crates.io opt-in) | `core`, `rust-core`, `github`, `github-rust`, `book`, `github-book`, `github-tests` |
 | `go-github-project` | GitHub-hosted Go project: CI, CodeQL, tag-and-source release | `core`, `go-core`, `github`, `github-go`, `book`, `github-book`, `github-tests` |
 | `gitlab-project` | GitLab-hosted project with GitLab CI/CD pipelines | `core`, `python-core`, `gitlab`, `book`, `gitlab-book`, `gitlab-marimo`, `gitlab-tests` |
+| `rust-gitlab-project` | GitLab-hosted Rust project: CI, Pages, crate release (no crates.io publish) | `core`, `rust-core`, `gitlab`, `book`, `gitlab-book`, `gitlab-tests` |
+| `go-gitlab-project` | GitLab-hosted Go project: CI, Pages, tag-and-source release | `core`, `go-core`, `gitlab`, `book`, `gitlab-book`, `gitlab-tests` |
 
 Declare a profile in `.rhiza/template.yml`:
 
@@ -218,7 +220,7 @@ Any bundle can be selected on its own — its dependencies are resolved and inst
 | Bundle | Description | Auto-installs |
 |--------|-------------|---------------|
 | `gitlab` | GitLab CI/CD pipeline configuration and core workflows | `core` |
-| `gitlab-tests` | GitLab CI pipeline for test automation | `gitlab`, `python-core`, `core` |
+| `gitlab-tests` | GitLab CI pipeline for test automation, in any language layer | `gitlab`, `core` |
 | `gitlab-marimo` | GitLab CI pipeline for Marimo notebook execution | `gitlab`, `python-core`, `core` |
 | `gitlab-book` | GitLab CI pipeline for documentation publishing to GitLab Pages | `gitlab`, `book`, `core` |
 | `gitlab-quality-review` | Advisory Claude design review of MR diffs — architecture, complexity, test gaps (opt-in) | `gitlab`, `core` |

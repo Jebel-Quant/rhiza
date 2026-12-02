@@ -67,16 +67,16 @@ are defined in `.rhiza/template-bundles.yml` (the authoritative list) and live u
 **Platform overlay bundles** pair a feature with a CI platform: `github-tests`,
 `github-book`, `github-marimo`, `github-docker`, `github-devcontainer`, `github-paper`,
 `github-quality-review`, `gitlab-tests`, `gitlab-book`, `gitlab-marimo`,
-`gitlab-quality-review`. They ship workflow stubs. `github-tests` runs any layer's gates,
-so it requires no particular one.
+`gitlab-quality-review`. They ship workflow stubs. `github-tests` and `gitlab-tests` run any
+layer's gates, so they require no particular one.
 
 **Language overlays** `github-python`, `github-rust` and `github-go` (layer group
 `github-language`) each ship `.github/dependabot.yml` with their layer's ecosystem. Every
 GitHub profile carries the one matching its layer (`tests/bundles/test_github_language_overlays.py`).
 
 **Profiles** (meta-bundles) are curated compositions: `github-project`,
-`rust-github-project`, `go-github-project`, `gitlab-project`,
-`local` (no hosted CI), `rust-local` and `go-local`.
+`rust-github-project`, `go-github-project`, `gitlab-project`, `rust-gitlab-project`,
+`go-gitlab-project`, `local` (no hosted CI), `rust-local` and `go-local`.
 
 ### Dogfooding: `bundles/` is the single source of truth
 
@@ -246,6 +246,11 @@ lock here.
 This repo runs on **GitHub Actions only** (`.github/workflows/`). There is no root
 `.gitlab-ci.yml`; GitLab support ships as the `gitlab` bundle for downstream consumers,
 validated by `tests/bundles/test_gitlab_ci.py` without a GitLab host.
+GitLab picks a job's image before any job runs, so every GitLab gate job sources
+`.gitlab/scripts/rhiza_toolchain.sh`, which asks `rhiza-task print layers` and installs
+Rust or Go from checksum-verified downloads. `release:build` then runs
+`.gitlab/scripts/rhiza_release_build.sh`, and only a Python wheel or sdist reaches PyPI
+(`tests/bundles/test_gitlab_layers.py`, `tests/bundles/test_gitlab_release.py`).
 
 - `rhiza_ci.yml` runs every gate, plus `dist-check` and `license`, and rolls them into one
   `CI gate` job — a required check.

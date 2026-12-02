@@ -112,6 +112,7 @@ _NOT_DERIVERS = {
     # It sources the GitLab toolchain script with a fake `uvx` on PATH that answers
     # `print layers` with a literal. The real CLI never runs.
     "tests/bundles/test_gitlab_layers.py": "puts a fake `uvx` on PATH; the pin is not involved",
+    "tests/bundles/test_gitlab_release.py": "puts a fake `uvx` and `uv` on PATH; the pin is not involved",
     # This module matches its own detector: `_NAMES_UV` and `_TOUCHES_THE_PIN` are literals in
     # the source above. It reads files and never runs anything.
     "tests/test_suite_structure.py": "holds the detector's own patterns as string literals",
