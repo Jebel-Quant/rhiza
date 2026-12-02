@@ -137,7 +137,7 @@ jobs:
       - name: Install the cargo subcommands the gates call
         uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
-          tool: cargo-binstall,cargo-nextest,cargo-llvm-cov,cargo-deny,cargo-machete
+          tool: cargo-binstall,cargo-nextest,cargo-llvm-cov,cargo-deny,cargo-machete,cargo-cyclonedx
 
       - name: Cache prek environments
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
@@ -149,6 +149,11 @@ jobs:
 
       - name: Run the Rust layer end to end
         run: make e2e E2E_ARGS=tests/e2e/test_rust_layer_e2e.py
+
+      # The hosted profile on the same toolchain: the release job's own steps and the CI
+      # planner, run on a synced rust-github-project (#1847).
+      - name: Run the rust-github-project profile end to end
+        run: make e2e E2E_ARGS="tests/e2e/test_github_profile_e2e.py -k rust_github_project"
 
   go:
     name: Go layer
@@ -205,6 +210,10 @@ jobs:
 
       - name: Run the Go layer end to end
         run: make e2e E2E_ARGS=tests/e2e/test_go_layer_e2e.py
+
+      # The hosted profile on the same toolchain (#1847).
+      - name: Run the go-github-project profile end to end
+        run: make e2e E2E_ARGS="tests/e2e/test_github_profile_e2e.py -k go_github_project"
 
   e2e-gate:
     name: E2E gate

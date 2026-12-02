@@ -170,9 +170,32 @@ bundles:
       release commit and its tag move together.
 
   github:
-    description: "GitHub repository configuration (actions, dependabot, templates, rulesets, core workflows)"
+    description: "GitHub repository configuration (actions, templates, rulesets, core workflows)"
     standalone: true
     requires: [core]
+
+  # The parts of a GitHub setup that depend on the language. Today that is Dependabot's
+  # ecosystem, which `github` shipped as `uv` for everyone until #1847: on a Rust or Go
+  # project that configures updates for a manifest that does not exist. The three are
+  # alternatives -- one `.github/dependabot.yml` each -- so they share a layer group, and
+  # each requires the language layer it describes.
+  github-python:
+    description: "GitHub configuration for the Python layer: Dependabot updates for the uv ecosystem"
+    standalone: false
+    layer: github-language
+    requires: [github, python-core]
+
+  github-rust:
+    description: "GitHub configuration for the Rust layer: Dependabot updates for the cargo ecosystem"
+    standalone: false
+    layer: github-language
+    requires: [github, rust-core]
+
+  github-go:
+    description: "GitHub configuration for the Go layer: Dependabot updates for the gomod ecosystem"
+    standalone: false
+    layer: github-language
+    requires: [github, go-core]
 
   # ============================================================================
   # RENOVATE - Automated dependency updates
@@ -318,10 +341,11 @@ bundles:
   github-tests:
     description: "GitHub Actions workflow stubs for CI (rhiza_ci, rhiza_codeql, rhiza_benchmark)"
     standalone: true
-    # Was [tests, github]. `tests` shipped only a doc page and is gone (#1632); what the
-    # stubs actually need is the layer whose gates rhiza_ci runs, which `tests` used to
-    # pull in transitively.
-    requires: [core, python-core, github]
+    # Was [tests, github]. `tests` shipped only a doc page and is gone (#1632). It then
+    # required python-core, because rhiza_ci ran Python's gates; since #1847 the reusable
+    # workflows ask rhiza-task for the layer and run any of the three, so the stubs need a
+    # language layer but not a particular one -- and every profile carries exactly one.
+    requires: [core, github]
 
   # ============================================================================
   # BENCHMARKS - Performance benchmarking with pytest-benchmark
@@ -433,13 +457,8 @@ profiles:
       Local-first Rust setup with no hosted CI/CD workflow files.
       The Rust counterpart of `local`: core infrastructure, the Rust toolchain
       layer (cargo, clippy, nextest, llvm-cov, cargo-deny) and documentation.
-
-      There is deliberately no `rust-github-project` or `rust-gitlab-project`
-      yet. Those profiles are made almost entirely of CI workflows, and the
-      `github`/`gitlab` bundles currently ship Python ones — a release job that
-      runs `uv build` and publishes to PyPI, and a Dependabot config declaring
-      the `uv` ecosystem. Adding them to a Rust profile would deliver CI that
-      fails on the first run, so they arrive together with the Rust workflows.
+      `rust-github-project` adds hosted CI; there is no `rust-gitlab-project`
+      yet, because the GitLab pipelines still run Python's gates.
     bundles:
       - core
       - rust-core
@@ -453,12 +472,8 @@ profiles:
       Local-first Go setup with no hosted CI/CD workflow files.
       The Go counterpart of `local`: core infrastructure, the Go toolchain layer
       (go test, golangci-lint, govulncheck, revive) and documentation.
-
-      As with `rust-local`, there is deliberately no `go-github-project` or
-      `go-gitlab-project` yet: those profiles are made almost entirely of CI
-      workflows, and the `github`/`gitlab` bundles currently ship Python ones —
-      a release job that runs `uv build` and publishes to PyPI, and a Dependabot
-      config declaring the `uv` ecosystem. They arrive with the Go workflows.
+      `go-github-project` adds hosted CI; there is no `go-gitlab-project` yet,
+      because the GitLab pipelines still run Python's gates.
     bundles:
       - core
       - go-core
@@ -477,9 +492,52 @@ profiles:
       - core
       - python-core
       - github
+      - github-python
       - book
       - github-book
       - github-marimo
+      - github-tests
+
+  # ============================================================================
+  # RUST-GITHUB-PROJECT - GitHub-hosted Rust project
+  # ============================================================================
+  rust-github-project:
+    description: |
+      GitHub-hosted Rust project: the Rust counterpart of `github-project`.
+      The same reusable workflows, which ask rhiza-task for the language layer
+      (#1847): CI runs the Rust gates with the toolchain from rust-toolchain.toml,
+      CodeQL analyses Rust, and a release packages and checks every crate,
+      attaches a CycloneDX SBOM and provenance, and publishes to crates.io when
+      RELEASE_PUBLISHER=crates. Dependabot updates the cargo ecosystem.
+      No marimo, because notebooks are Python. No `github-book` yet: its
+      workflow still syncs a Python environment, so the book builds locally
+      (`make book`) until that workflow learns the layer.
+    bundles:
+      - core
+      - rust-core
+      - github
+      - github-rust
+      - book
+      - github-tests
+
+  # ============================================================================
+  # GO-GITHUB-PROJECT - GitHub-hosted Go project
+  # ============================================================================
+  go-github-project:
+    description: |
+      GitHub-hosted Go project: the Go counterpart of `github-project`.
+      CI runs the Go gates with the toolchain go.mod names, CodeQL analyses Go,
+      and a release verifies the module, checks `internal/version` against the
+      tag and attaches a CycloneDX SBOM. A Go module is served from its tag, so
+      nothing is uploaded to a registry. Dependabot updates the gomod ecosystem.
+      No marimo and no `github-book` yet, for the reasons `rust-github-project`
+      gives.
+    bundles:
+      - core
+      - go-core
+      - github
+      - github-go
+      - book
       - github-tests
 
   # ============================================================================

@@ -68,6 +68,9 @@ flowchart LR
 
     subgraph GitHub["GitHub base and overlays"]
         github["github"]
+        github_python["github-python"]
+        github_rust["github-rust"]
+        github_go["github-go"]
         github_devcontainer["github-devcontainer"]
         github_docker["github-docker"]
         github_paper["github-paper"]
@@ -104,8 +107,13 @@ flowchart LR
     github_docker --> github
     github_paper --> paper
     github_paper --> github
-    github_tests --> tests
     github_tests --> github
+    github_python --> github
+    github_python --> python_core
+    github_rust --> github
+    github_rust --> rust_core
+    github_go --> github
+    github_go --> go_core
     github_marimo --> marimo
     github_marimo --> github
     github_book --> book

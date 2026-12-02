@@ -38,7 +38,7 @@ the source of truth for the exact set. See
 | `devcontainer` | VS Code Dev Container for reproducible environments. |
 | `vscode` | Recommended VS Code extensions and workspace settings for local (non-container) editing. |
 | `lfs` | Git LFS installation and management. |
-| `github` | GitHub repository configuration (actions, dependabot, templates, rulesets, core workflows). |
+| `github` | GitHub repository configuration (actions, templates, rulesets, core workflows), language-neutral. |
 | `gitlab` | GitLab CI/CD pipeline configuration and core workflows. |
 | `renovate` | Renovate bot configuration for automated dependency updates. |
 | `legal` | Legal and community documentation files. |
@@ -63,7 +63,8 @@ exercise instead.
 
 | Bundle | Capability → platform |
 |--------|------------------------|
-| `github-tests` | CI, CodeQL and benchmark → GitHub Actions |
+| `github-python`, `github-rust`, `github-go` | The language layer → Dependabot's `uv`, `cargo` or `gomod` ecosystem. Alternatives in the `github-language` group: a profile carries the one matching its layer. |
+| `github-tests` | CI, CodeQL and benchmark → GitHub Actions, for whichever language layer the project has |
 | `github-book` | `book` → GitHub Pages publishing |
 | `github-marimo` | Notebook publishing → GitHub Actions |
 | `github-docker` | `docker` → GitHub Actions lint/build/scan |
@@ -85,8 +86,10 @@ context and Rhiza expands it to a sensible bundle set.
 | `local` | `core`, `python-core`, `tests`, `book`, `marimo` | Local-first work with no hosted CI (experiments, private/other-host repos). |
 | `github-project` | the `local` set + `github` and the `github-*` overlays | A standard GitHub-hosted project. |
 | `gitlab-project` | the `local` set + `gitlab` and the `gitlab-*` overlays | A standard GitLab-hosted project. |
-| `rust-local` | `core`, `rust-core`, `book` | A Rust project. Hosted-CI Rust profiles arrive with the Rust workflows — the `github`/`gitlab` bundles currently ship Python CI. |
-| `go-local` | `core`, `go-core`, `book` | A Go project. Hosted-CI Go profiles arrive with the Go workflows, for the same reason. |
+| `rust-local` | `core`, `rust-core`, `book` | A Rust project with no hosted CI. |
+| `go-local` | `core`, `go-core`, `book` | A Go project with no hosted CI. |
+| `rust-github-project` | `core`, `rust-core`, `github`, `github-rust`, `book`, `github-tests` | A GitHub-hosted Rust project. No `github-book` yet: its workflow still syncs a Python environment. |
+| `go-github-project` | `core`, `go-core`, `github`, `github-go`, `book`, `github-tests` | A GitHub-hosted Go project, with the same `github-book` caveat. |
 
 ## Adoption flow
 
@@ -120,5 +123,5 @@ list the capabilities you care about.
 **Pick exactly one language layer.** `core` deliberately defines no `install` and no
 `all` — those names belong to a layer, so that `book.mk`, `test.mk` and the CI
 workflows can call `make install` without knowing the language. Every profile pairs
-`core` with `python-core`; a bundles-only config must name a layer itself, and naming
+`core` with exactly one layer (`python-core`, `rust-core` or `go-core`); a bundles-only config must name a layer itself, and naming
 two is a file-ownership conflict the sync rejects.

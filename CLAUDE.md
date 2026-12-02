@@ -66,10 +66,15 @@ are defined in `.rhiza/template-bundles.yml` (the authoritative list) and live u
 **Platform overlay bundles** pair a feature with a CI platform: `github-tests`,
 `github-book`, `github-marimo`, `github-docker`, `github-devcontainer`, `github-paper`,
 `github-quality-review`, `gitlab-tests`, `gitlab-book`, `gitlab-marimo`,
-`gitlab-quality-review`. They ship workflow stubs and require the language layer whose
-gates they run.
+`gitlab-quality-review`. They ship workflow stubs. `github-tests` runs any layer's gates,
+so it requires no particular one.
 
-**Profiles** (meta-bundles) are curated compositions: `github-project`, `gitlab-project`,
+**Language overlays** `github-python`, `github-rust` and `github-go` (layer group
+`github-language`) each ship `.github/dependabot.yml` with their layer's ecosystem. Every
+GitHub profile carries the one matching its layer (`tests/bundles/test_github_language_overlays.py`).
+
+**Profiles** (meta-bundles) are curated compositions: `github-project`,
+`rust-github-project`, `go-github-project`, `gitlab-project`,
 `local` (no hosted CI), `rust-local` and `go-local`.
 
 ### Dogfooding: `bundles/` is the single source of truth

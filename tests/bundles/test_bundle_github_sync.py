@@ -115,7 +115,7 @@ class TestBundleGithubSync:
 class TestDependabotDivergence:
     """The mother repo's dependabot.yml is the consumer one plus the github-actions ecosystem."""
 
-    _BUNDLE = _ROOT / "bundles" / "github" / ".github" / "dependabot.yml"
+    _BUNDLE = _ROOT / "bundles" / "github-python" / ".github" / "dependabot.yml"
     _ROOT_COPY = _ROOT / ".github" / "dependabot.yml"
     _MARKER = "  # GitHub Actions\n"
 
@@ -132,7 +132,7 @@ class TestDependabotDivergence:
         shared_root = shared_root[shared_root.index("updates:") :]
         shared_bundle = bundle[bundle.index("updates:") :].rstrip()
         assert shared_root == shared_bundle, (
-            "the uv block in .github/dependabot.yml drifted from bundles/github/.github/dependabot.yml"
+            "the uv block in .github/dependabot.yml drifted from bundles/github-python/.github/dependabot.yml"
         )
 
 
