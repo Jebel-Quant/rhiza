@@ -139,11 +139,13 @@ flowchart TD
     draft --> publisher{RELEASE_PUBLISHER}
     publisher -->|pypi - default| pypi[PyPI-compatible upload]
     publisher -->|custom| custom[Repository-owned publisher]
+    publisher -->|crates - Rust| crates[crates.io upload]
     publisher -->|none| finalize[Finalize Release]
     pypi -->|Public PyPI only| conda[Generate Conda Recipe artifact<br/>with grayskull, not published]
     draft --> devcontainer[Publish Devcontainer]
     pypi --> finalize
     custom --> finalize
+    crates --> finalize
     conda --> finalize
     devcontainer --> finalize
 ```
@@ -162,6 +164,7 @@ Set the GitHub Actions repository variable `RELEASE_PUBLISHER`:
 | --- | --- |
 | Unset or `pypi` | Publish through the existing PyPI action. With no feed overrides, use public PyPI Trusted Publishing (OIDC), without stored credentials. |
 | `custom` | Invoke the repository-owned action at `.github/actions/release-publish/action.yml` (or `action.yaml`). Never invoke the PyPI publisher as a fallback. |
+| `crates` | Rust only: run `cargo publish --workspace` with a crates.io Trusted Publishing token (OIDC). Opt-in; on any other layer the publishing job fails. |
 | `none` | Skip package publication while retaining the other release outputs. |
 
 Unknown values fail the publishing job rather than silently selecting PyPI.

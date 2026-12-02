@@ -66,7 +66,7 @@ def test_invalid_configuration(tmp_path, mode, buildable, endpoint, message):
 
 @pytest.mark.parametrize(("artifacts", "publish"), [("true", "true"), ("false", "false")])
 def test_crates_publishes_a_rust_release_that_built_crates(tmp_path, artifacts, publish):
-    """crates is decided on the build's ``artifacts``, never on Python's ``buildable`` (#1847)."""
+    """Crates is decided on the build's ``artifacts``, never on Python's ``buildable`` (#1847)."""
     assert publisher.validate_publisher("crates", "false", "", "v1.2.3", tmp_path, "rust", artifacts) == {
         "publisher": "crates",
         "should_publish": publish,
