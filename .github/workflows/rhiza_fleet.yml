@@ -1,0 +1,78 @@
+# This file is part of the jebel-quant/rhiza repository
+# (https://github.com/jebel-quant/rhiza).
+#
+# Workflow: Fleet report
+#
+# Purpose: Reports the state of every downstream repository that syncs from rhiza (#1849):
+#   which template ref each is on and how many releases behind, whether a sync pull request
+#   is open, whether `CI gate` is green on its default branch, and which profiles and
+#   bundles the fleet uses. The logic lives in utils/fleet_report.py and its tests.
+#
+# Mother repo only. No bundle ships this file and none may (tests/utils/test_fleet_report.py):
+# a consumer has no fleet, and the report reads other people's repositories.
+#
+# Report-only. A stale or red consumer is information and never fails the run. What fails
+# is the report measuring nothing: code search finding no consumers, or an API error while
+# inspecting one -- after every row has been printed.
+#
+# Trigger: Weekly schedule (Monday 07:00 UTC), manual dispatch, and pull requests that
+# change the report itself, so a change to it is exercised against the real fleet.
+
+name: "(RHIZA) FLEET"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+on:
+  schedule:
+    - cron: "0 7 * * 1"  # Every Monday at 07:00 UTC
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/rhiza_fleet.yml
+      - utils/fleet_report.py
+
+jobs:
+  fleet:
+    if: github.repository == 'jebel-quant/rhiza'
+    permissions:
+      contents: read
+    name: Fleet report
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.13.10"
+
+      # Every consumer the report reads is public, so the workflow token is enough: code
+      # search and the contents, pulls and check-runs endpoints of a public repository need
+      # no permission beyond being authenticated. A private consumer is invisible to search
+      # with this token and is simply not counted.
+      - name: Build the fleet report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --frozen python utils/fleet_report.py --json "$RUNNER_TEMP/fleet.json"
+
+      - name: Upload the rows
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fleet-report
+          path: ${{ runner.temp }}/fleet.json
+          if-no-files-found: ignore

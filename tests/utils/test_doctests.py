@@ -33,7 +33,7 @@ import pytest
 
 # The modules to run doctests over. Listed rather than globbed so that adding a module to
 # utils/ without examples is a deliberate choice made here, not a silent omission.
-_MODULES = ("link_dogfood", "explain_bundles")
+_MODULES = ("link_dogfood", "explain_bundles", "fleet_report")
 
 
 def _load(root: Path, name: str):  # type: ignore[no-untyped-def]
