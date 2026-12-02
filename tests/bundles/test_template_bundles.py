@@ -28,6 +28,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from utils.bundle_changes import SelectionError, resolve
+
 
 def _layers(bundles_data: dict) -> dict[str, str]:
     """Map bundle name -> its ``layer`` group, for bundles that declare one."""
@@ -83,23 +85,6 @@ def _bundle_files_with_sources(bundle_dir: Path) -> list[tuple[str, str]]:
                 continue
             files_with_sources.append((child.relative_to(bundle_dir).as_posix(), str(child.resolve())))
     return files_with_sources
-
-
-def _bundle_closure(bundles: dict, seeds: list) -> tuple[set, list]:
-    """Resolve the transitive bundle closure for the seeds, returning (closure, missing)."""
-    closure: set = set()
-    missing: list = []
-    queue = list(seeds)
-    while queue:
-        b = queue.pop()
-        if b in closure:
-            continue
-        if b not in bundles:
-            missing.append(b)
-            continue
-        closure.add(b)
-        queue.extend(bundles[b].get("requires", []))
-    return closure, missing
 
 
 # A profile on one platform must not pull in the other platform's bundles.
@@ -227,23 +212,9 @@ class TestTemplateBundles:
     def test_a_profile_never_selects_two_bundles_from_one_layer(self, bundles_data):
         """Two language layers in one profile would be last-write-wins on shared paths."""
         layers = _layers(bundles_data)
-        requires = {name: (cfg or {}).get("requires", []) for name, cfg in bundles_data["bundles"].items()}
-
-        def closure(seeds: list[str]) -> set[str]:
-            """Resolve the transitive bundle closure for the seeds."""
-            seen: set[str] = set()
-            stack = list(seeds)
-            while stack:
-                name = stack.pop()
-                if name in seen:
-                    continue
-                seen.add(name)
-                stack.extend(requires.get(name, []))
-            return seen
-
-        for profile, cfg in (bundles_data.get("profiles") or {}).items():
+        for profile in bundles_data.get("profiles") or {}:
             chosen: dict[str, list[str]] = {}
-            for bundle in closure(cfg["bundles"]):
+            for bundle in resolve(bundles_data, [profile]):
                 if bundle in layers:
                     chosen.setdefault(layers[bundle], []).append(bundle)
             for layer, members in chosen.items():
@@ -256,13 +227,8 @@ class TestTemplateBundles:
         """`core` defines no `install`/`all`, so a profile without a layer is unusable."""
         layers = _layers(bundles_data)
         language_bundles = {name for name, layer in layers.items() if layer == "language"}
-        requires = {name: (cfg or {}).get("requires", []) for name, cfg in bundles_data["bundles"].items()}
-
-        for profile, cfg in (bundles_data.get("profiles") or {}).items():
-            selected = set(cfg["bundles"])
-            for bundle in list(selected):
-                selected.update(requires.get(bundle, []))
-            assert selected & language_bundles, (
+        for profile in bundles_data.get("profiles") or {}:
+            assert set(resolve(bundles_data, [profile])) & language_bundles, (
                 f"profile '{profile}' selects no language layer — `make install` would not exist"
             )
 
@@ -444,13 +410,12 @@ class TestTemplateBundles:
         """Test that each profile's full transitive bundle closure has no unresolvable references."""
         if not profiles_data:
             pytest.skip("No profiles defined in template-bundles.yml")
-        bundles = bundles_data["bundles"]
-
         errors = []
-        for profile_name, profile_config in profiles_data.items():
-            _, missing = _bundle_closure(bundles, profile_config.get("bundles", []))
-            if missing:
-                errors.append(f"  [profile:{profile_name}] unresolvable bundles: {sorted(missing)}")
+        for profile_name in profiles_data:
+            try:
+                resolve(bundles_data, [profile_name])
+            except SelectionError as exc:
+                errors.append(f"  [profile:{profile_name}] {exc}")
         if errors:
             pytest.fail("\nProfile transitive closure issues:\n" + "\n".join(errors))
 
@@ -458,11 +423,9 @@ class TestTemplateBundles:
         """Test for cross-platform contamination (github-* in gitlab profiles or vice versa) in each closure."""
         if not profiles_data:
             pytest.skip("No profiles defined in template-bundles.yml")
-        bundles = bundles_data["bundles"]
-
         errors = []
-        for profile_name, profile_config in profiles_data.items():
-            closure, _ = _bundle_closure(bundles, profile_config.get("bundles", []))
+        for profile_name in profiles_data:
+            closure = set(resolve(bundles_data, [profile_name]))
             other, cross = _cross_platform_bundles(profile_name, closure)
             if cross:
                 errors.append(f"  [profile:{profile_name}] {other} bundles in closure: {cross}")

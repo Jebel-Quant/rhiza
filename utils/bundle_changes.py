@@ -120,7 +120,8 @@ def resolve(config: dict[str, Any], selected: list[str]) -> list[str]:
         Every bundle the selection delivers, sorted.
 
     Raises:
-        SelectionError: When a name is neither a profile nor a bundle.
+        SelectionError: When a selected name is neither a profile nor a bundle, or a
+            profile or ``requires`` names a bundle that does not exist.
 
     Example:
         >>> cfg = {"profiles": {"p": {"bundles": ["a"]}},
@@ -141,9 +142,13 @@ def resolve(config: dict[str, Any], selected: list[str]) -> list[str]:
     seen: set[str] = set()
     while queue:
         name = queue.pop()
-        if name not in seen:
-            seen.add(name)
-            queue.extend((bundles.get(name) or {}).get("requires") or [])
+        if name in seen:
+            continue
+        if name not in bundles:
+            message = f"'{name}' is required but is not a bundle in this release"
+            raise SelectionError(message)
+        seen.add(name)
+        queue.extend((bundles[name] or {}).get("requires") or [])
     return sorted(seen)
 
 
