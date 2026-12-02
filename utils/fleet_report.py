@@ -35,7 +35,7 @@ import json
 import os
 import re
 import shutil
-import subprocess  # nosec B404 - runs the gh CLI with fixed arguments
+import subprocess  # nosec B404  # runs the gh CLI with fixed arguments
 import sys
 import time
 from collections import Counter
