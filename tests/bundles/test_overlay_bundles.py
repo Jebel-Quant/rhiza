@@ -151,7 +151,8 @@ _OVERLAYS: tuple[OverlaySpec, ...] = (
         bundle="gitlab-tests",
         platform="gitlab",
         feature=None,
-        requires=("core", "python-core", "gitlab"),
+        # No language layer since #1856: every job installs the one rhiza-task reports.
+        requires=("core", "gitlab"),
         workflows=("rhiza_ci.yml",),
     ),
     OverlaySpec(

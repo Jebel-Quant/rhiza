@@ -296,7 +296,8 @@ bundles:
   gitlab-tests:
     description: "GitLab CI pipeline for running tests (rhiza_ci)"
     standalone: true
-    requires: [core, python-core, gitlab]
+    # No language layer: every job installs the one rhiza-task reports (#1856).
+    requires: [core, gitlab]
 
   # ============================================================================
   # GITLAB-MARIMO - GitLab CI pipeline for Marimo notebooks
@@ -457,8 +458,7 @@ profiles:
       Local-first Rust setup with no hosted CI/CD workflow files.
       The Rust counterpart of `local`: core infrastructure, the Rust toolchain
       layer (cargo, clippy, nextest, llvm-cov, cargo-deny) and documentation.
-      `rust-github-project` adds hosted CI; there is no `rust-gitlab-project`
-      yet, because the GitLab pipelines still run Python's gates.
+      `rust-github-project` and `rust-gitlab-project` add hosted CI.
     bundles:
       - core
       - rust-core
@@ -472,8 +472,7 @@ profiles:
       Local-first Go setup with no hosted CI/CD workflow files.
       The Go counterpart of `local`: core infrastructure, the Go toolchain layer
       (go test, golangci-lint, govulncheck, revive) and documentation.
-      `go-github-project` adds hosted CI; there is no `go-gitlab-project` yet,
-      because the GitLab pipelines still run Python's gates.
+      `go-github-project` and `go-gitlab-project` add hosted CI.
     bundles:
       - core
       - go-core
@@ -557,4 +556,43 @@ profiles:
       - book
       - gitlab-book
       - gitlab-marimo
+      - gitlab-tests
+
+  # ============================================================================
+  # RUST-GITLAB-PROJECT - GitLab-hosted Rust project
+  # ============================================================================
+  rust-gitlab-project:
+    description: |
+      GitLab-hosted Rust project: the Rust counterpart of `gitlab-project`.
+      Every job runs on $UV_IMAGE and installs the toolchain rust-toolchain.toml
+      names from a checksum-verified rustup-init (#1856). CI and quality run the
+      Rust gates, Pages builds the book, and a release packages and checks every
+      crate against the tag and keeps a CycloneDX SBOM. Nothing is published to
+      crates.io from GitLab yet. Renovate updates the cargo ecosystem.
+      No marimo, because notebooks are Python.
+    bundles:
+      - core
+      - rust-core
+      - gitlab
+      - book
+      - gitlab-book
+      - gitlab-tests
+
+  # ============================================================================
+  # GO-GITLAB-PROJECT - GitLab-hosted Go project
+  # ============================================================================
+  go-gitlab-project:
+    description: |
+      GitLab-hosted Go project: the Go counterpart of `gitlab-project`.
+      Every job installs the Go release go.mod names, checked against go.dev's
+      sha256 (#1856). CI and quality run the Go gates, Pages builds the book, and
+      a release verifies the module, checks `internal/version` against the tag
+      and keeps a CycloneDX SBOM. A Go module is served from its tag, so nothing
+      is uploaded. Renovate updates the gomod ecosystem. No marimo.
+    bundles:
+      - core
+      - go-core
+      - gitlab
+      - book
+      - gitlab-book
       - gitlab-tests

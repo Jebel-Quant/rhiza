@@ -8,7 +8,8 @@ shipped `.gitlab-ci.yml` -- sources `.gitlab/scripts/rhiza_toolchain.sh` exactly
 
 So a rustup or go.dev change that breaks the verified download, or a gate that needs a tool
 the image lacks, fails here rather than in a consumer's first GitLab pipeline. No GitLab
-host is involved: the jobs' `script:` lines are plain shell in that image.
+host is involved: the jobs' `script:` lines are plain shell in that image. The tag pipeline's
+`release:build` runs last, against the scaffold's own tag.
 
 Skips unless ``RHIZA_E2E=1``, the layer's toolchain is on PATH (the harness installs the
 scaffold on the host first) and a Docker daemon answers.
@@ -52,6 +53,9 @@ for gate in @GATES@; do
   uvx "$RHIZA_TASK" "$gate" --strict > ".cache/gate-$gate.log" 2>&1
   echo "GATE $gate exit=$?"
 done
+# release:build, as a tag pipeline runs it: real dist-check and sbom in the image.
+CI_COMMIT_TAG="v@VERSION@" bash .gitlab/scripts/rhiza_release_build.sh > .cache/gate-release.log 2>&1
+echo "GATE release exit=$?"
 """
 
 
@@ -119,7 +123,7 @@ def run(request, root, tmp_path_factory, logger) -> tuple[Project, dict[str, int
             _UV_IMAGE,
             "bash",
             "-c",
-            _JOB.replace("@GATES@", " ".join(_GATES)),
+            _JOB.replace("@GATES@", " ".join(_GATES)).replace("@VERSION@", layer.version),
         ],
         capture_output=True,
         text=True,
@@ -163,3 +167,14 @@ def test_every_gate_passes_strict_in_the_gitlab_image(run, gate):
     project, statuses = run
     assert gate in statuses, f"{gate} never ran"
     assert statuses[gate] == 0, _log(project, gate)
+
+
+def test_the_release_build_passes_in_the_gitlab_image(run):
+    """release:build's script, with the toolchain sourced: dist-check, version check and SBOM.
+
+    Args:
+        run: The project and gate statuses.
+    """
+    project, statuses = run
+    assert statuses.get("release") == 0, _log(project, "release")
+    assert (project.path / "sbom.cdx.json").is_file(), "the release wrote no SBOM"

@@ -40,6 +40,8 @@ _GITHUB_RELEASES = (
 )
 _CI = _ROOT / ".github" / "workflows" / "rhiza_ci.yml"
 _GITLAB_RELEASE = _ROOT / "bundles" / "gitlab" / ".gitlab" / "workflows" / "rhiza_release.yml"
+# release:build runs this script, which holds the build's shell since #1856.
+_GITLAB_RELEASE_BUILD = _ROOT / "bundles" / "gitlab" / ".gitlab" / "scripts" / "rhiza_release_build.sh"
 _GITLAB_QUALITY = _ROOT / "bundles" / "gitlab" / ".gitlab" / "workflows" / "rhiza_quality.yml"
 
 _STRICT = 'uvx "$RHIZA_TASK" dist-check --strict'
@@ -127,7 +129,9 @@ def test_the_gitlab_release_builds_through_dist_check() -> None:
     """The GitLab twin carries the same replacement, and the pin it needs."""
     pipeline = _load(_GITLAB_RELEASE)
     assert pipeline["variables"]["RHIZA_TASK"].startswith("rhiza-task@")
-    script = "\n".join(pipeline["release:build"]["script"])
+    job = "\n".join(pipeline["release:build"]["script"])
+    assert "bash .gitlab/scripts/rhiza_release_build.sh" in job
+    script = job + "\n" + _GITLAB_RELEASE_BUILD.read_text(encoding="utf-8")
     assert _STRICT in script
     assert not _BARE_BUILD.search(script), "release:build still runs uv build outside dist-check"
     assert script.index(_STRICT) < script.index("Built distribution verified")

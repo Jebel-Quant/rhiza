@@ -90,6 +90,8 @@ context and Rhiza expands it to a sensible bundle set.
 | `go-local` | `core`, `go-core`, `book` | A Go project with no hosted CI. |
 | `rust-github-project` | `core`, `rust-core`, `github`, `github-rust`, `book`, `github-book`, `github-tests` | A GitHub-hosted Rust project. |
 | `go-github-project` | `core`, `go-core`, `github`, `github-go`, `book`, `github-book`, `github-tests` | A GitHub-hosted Go project. |
+| `rust-gitlab-project` | `core`, `rust-core`, `gitlab`, `book`, `gitlab-book`, `gitlab-tests` | A GitLab-hosted Rust project. Every job installs the toolchain at runtime; crates are packaged and verified, not published. |
+| `go-gitlab-project` | `core`, `go-core`, `gitlab`, `book`, `gitlab-book`, `gitlab-tests` | A GitLab-hosted Go project. |
 
 ## Adoption flow
 

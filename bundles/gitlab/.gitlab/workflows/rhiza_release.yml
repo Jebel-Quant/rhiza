@@ -1,19 +1,20 @@
 # This file is part of the jebel-quant/rhiza repository
 # (https://github.com/jebel-quant/rhiza).
 #
-# Release Workflow for Python Packages (GitLab CI)
+# Release Workflow (GitLab CI), for every language layer (#1856)
 #
 # This workflow implements a secure, maintainable release pipeline with distinct phases:
 #
 # 📋 Pipeline Phases:
 #   1. 🔍 Validate Tag - Check tag format and ensure release doesn't already exist
-#   2. 🏗️ Build - Build Python package with Hatch (if [build-system] is defined in pyproject.toml
+#   2. 🏗️ Build - .gitlab/scripts/rhiza_release_build.sh: the version checked against the
+#      tag, `dist-check --strict` and `sbom --strict`, in the layer rhiza-task reports
 #   3. 📝 Draft Release - Create draft GitLab release with build artifacts
-#   4. 🚀 Publish to PyPI - Publish package using token or custom feed
+#   4. 🚀 Publish to PyPI - Python wheels and sdists only, using token or custom feed
 #   5. ✅ Finalize Release - Publish the GitLab release with links
 #
 # 🚀 PyPI Publishing:
-#   - Skipped if no dist/ artifacts exist
+#   - Skipped if dist/ holds no wheel or sdist (a Rust or Go release; #1856)
 #   - Skipped if pyproject.toml contains "Private :: Do Not Upload"
 #   - Uses PYPI_TOKEN for authentication
 #   - For custom feeds, use PYPI_REPOSITORY_URL and PYPI_TOKEN variables
@@ -141,101 +142,17 @@ release:build:
   image: $UV_IMAGE
   before_script:
     - git fetch --tags
+    # Installs the layer's toolchain and exports RHIZA_LAYER, from the same pin (#1856).
+    - source .gitlab/scripts/rhiza_toolchain.sh
   script:
-    - |
-      export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
-      uv python install $(cat .python-version)
-      uv sync --all-extras --all-groups --frozen
-
-      # Verify version matches tag
-      if [ -f "pyproject.toml" ]; then
-        TAG_VERSION="${CI_COMMIT_TAG#v}"
-
-        # A project may derive its version from the VCS rather than write one: PEP 621's
-        # `dynamic = ["version"]` with a backend plugin such as hatch-vcs. There is then no
-        # number in the file to compare, and `uv version --short` does not return a
-        # differing one -- it exits 2 ("We cannot get or set dynamic project versions"),
-        # which would fail every release of such a project. The check moves to the built
-        # distribution below, which is where a derived version can actually be wrong.
-        DYNAMIC=$(uv run --with tomli --no-project python3 -c "
-        import pathlib, tomli
-        project = tomli.loads(pathlib.Path('pyproject.toml').read_text()).get('project') or {}
-        print('dynamic' if 'version' in (project.get('dynamic') or []) else 'written')")
-
-        case "$DYNAMIC" in
-          dynamic)
-            echo "ℹ️ [project].version is dynamic: derived from the VCS, so there is no written number to compare against $TAG_VERSION"
-            ;;
-          written)
-            PROJECT_VERSION=$(uv version --short)
-            if [ "$PROJECT_VERSION" != "$TAG_VERSION" ]; then
-              echo "❌ Version mismatch: pyproject.toml has '$PROJECT_VERSION' but tag is '$TAG_VERSION'"
-              exit 1
-            fi
-            echo "✅ Version verified: $PROJECT_VERSION matches tag"
-            ;;
-          *)
-            # Never assume "written": that would call `uv version --short` on a dynamic
-            # project and fail with an error about the probe, not about the release.
-            echo "❌ Could not tell whether [project].version is written or dynamic (probe returned '$DYNAMIC')"
-            exit 1
-            ;;
-        esac
-      fi
-
-      # Detect buildable Python package
-      if [ -f "pyproject.toml" ] && grep -q '^\[build-system\]' pyproject.toml; then
-        echo "📦 Building and validating package..."
-        # `dist-check` builds into dist/ and reads the artifacts back before anything is
-        # published (#1743): declared licence files packaged and recorded as License-File,
-        # and a wheel rebuilt from the sdist outside the checkout agreeing with the rest.
-        # dist/ is left holding exactly what passed, and that is the artifact below.
-        # `--strict`: a skip would mean nothing was built.
-        uvx "$RHIZA_TASK" dist-check --strict
-
-        # The only place a version *derived* from the VCS can be caught being wrong:
-        # hatch-vcs and setuptools-scm fall back rather than fail, so a shallow clone
-        # builds `0.1.dev1+g<sha>` and publishes it with a green pipeline and no error
-        # anywhere. GIT_DEPTH must therefore reach the tag; this is what says so out loud.
-        uv run --with packaging --no-project python3 -c '
-        import pathlib
-        import sys
-
-        from packaging.utils import parse_sdist_filename, parse_wheel_filename
-        from packaging.version import Version
-
-        expected = Version(sys.argv[1])
-        dist = pathlib.Path("dist")
-        built = sorted(dist.glob("*.whl")) + sorted(dist.glob("*.tar.gz"))
-        if not built:
-            print("❌ uv build produced no distribution in dist/ -- there is nothing to publish or verify")
-            sys.exit(1)
-
-        mismatched = []
-        for artifact in built:
-            parse = parse_wheel_filename if artifact.name.endswith(".whl") else parse_sdist_filename
-            found = parse(artifact.name)[1]
-            print(f"{artifact.name}: {found}")
-            if found != expected:
-                mismatched.append(f"{artifact.name} carries {found}")
-
-        if mismatched:
-            print(
-                f"❌ Built distribution does not carry the release version {expected}: "
-                + ", ".join(mismatched)
-                + ". A version derived from the VCS falls back to a dev version when the tag "
-                "is not visible to the build -- check GIT_DEPTH and that tags were fetched."
-            )
-            sys.exit(1)
-        print(f"✅ Built distribution verified at {expected}")
-        ' "${CI_COMMIT_TAG#v}"
-      else
-        echo "⏭️ No buildable package detected, skipping build"
-        mkdir -p dist  # Create empty dist directory
-      fi
+    - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
+    # Every layer: the version checked against the tag, `dist-check --strict`, and an SBOM.
+    # Python leaves wheels and an sdist in dist/, Rust its .crate files, Go nothing.
+    - bash .gitlab/scripts/rhiza_release_build.sh
   artifacts:
     paths:
       - dist/
+      - sbom.cdx.json
     expire_in: 1 day
 
 release:draft:
@@ -273,9 +190,12 @@ release:pypi:
     - uv pip install twine
   script:
     - |
-      # Check if dist contains artifacts and not marked as private
-      if [ ! -d "dist" ] || [ -z "$(ls -A dist)" ]; then
-        echo "⚠️ No dist/ artifacts found. Skipping PyPI publish."
+      # Only a Python wheel or sdist goes to PyPI. A Rust release leaves .crate files in
+      # dist/ and a Go release nothing, so both end here (#1856).
+      shopt -s nullglob
+      DISTS=(dist/*.whl dist/*.tar.gz)
+      if [ ${#DISTS[@]} -eq 0 ]; then
+        echo "⏭️ No Python distribution in dist/. Skipping PyPI publish."
         exit 0
       fi
 
@@ -289,16 +209,19 @@ release:pypi:
         echo "📦 Publishing to custom repository: $PYPI_REPOSITORY_URL"
         twine upload --repository-url "$PYPI_REPOSITORY_URL" \
           --username __token__ --password "$PYPI_TOKEN" \
-          --skip-existing dist/*
+          --skip-existing "${DISTS[@]}"
       else
         echo "📦 Publishing to PyPI"
         twine upload --username __token__ --password "$PYPI_TOKEN" \
-          --skip-existing dist/*
+          --skip-existing "${DISTS[@]}"
       fi
 
       echo "✅ Published to PyPI"
   rules:
+    # Python only: a Rust or Go project has no pyproject.toml and no interpreter pin.
     - if: $CI_COMMIT_TAG =~ /^v.*/
+      exists:
+        - pyproject.toml
       when: on_success
   allow_failure: false
 
