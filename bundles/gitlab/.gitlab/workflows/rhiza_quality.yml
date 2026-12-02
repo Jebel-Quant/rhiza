@@ -25,7 +25,7 @@ quality:deptry:
   needs: []
   image: $UV_IMAGE
   script:
-    - uvx "$RHIZA_TASK" deps
+    - uvx "$RHIZA_TASK" deps --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
@@ -35,7 +35,7 @@ quality:pre-commit:
   needs: []
   image: $UV_IMAGE
   script:
-    - uvx "$RHIZA_TASK" fmt
+    - uvx "$RHIZA_TASK" fmt --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
@@ -53,6 +53,7 @@ quality:dist-check:
   # reproduce, fails here rather than on release day. No [build-system] means a skip.
   script:
     - git fetch --tags --quiet || true
+    # No --strict: an unpackaged project builds nothing, and dist-check skips (#1848).
     - uvx "$RHIZA_TASK" dist-check
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
@@ -65,7 +66,7 @@ quality:docs-coverage:
   variables:
     UV_EXTRA_INDEX_URL: "${UV_EXTRA_INDEX_URL}"
   script:
-    - uvx "$RHIZA_TASK" docs-coverage
+    - uvx "$RHIZA_TASK" docs-coverage --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
