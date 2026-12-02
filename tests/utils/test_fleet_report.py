@@ -236,3 +236,72 @@ class TestWorkflow:
         assert "continue-on-error" not in job
         runs = " ".join(step.get("run", "") for step in job["steps"])
         assert "utils/fleet_report.py" in runs
+
+
+class TestRateLimit:
+    """A rate-limited call waits as GitHub asks; it never turns into a silent pass (#1851)."""
+
+    @staticmethod
+    def _flaky(fleet: ModuleType, failures: int, retry_after: float | None = 30.0):  # type: ignore[no-untyped-def]
+        """Return a ``gh`` that is rate limited *failures* times, then answers, and its call log."""
+        calls: list[Sequence[str]] = []
+
+        def gh(args: Sequence[str]) -> str:
+            """Fail with a rate limit until *failures* calls have been made."""
+            calls.append(args)
+            if len(calls) <= failures:
+                message = "HTTP 429"
+                raise fleet.RateLimitedError(message, retry_after)
+            return "ok"
+
+        return gh, calls
+
+    def test_waits_what_github_asks_and_retries(self, fleet: ModuleType) -> None:
+        """The wait is GitHub's hint plus a margin, once per failure."""
+        gh, calls = self._flaky(fleet, failures=2)
+        waits: list[float] = []
+        assert fleet.patient(gh, waits.append)(["api", "search/code"]) == "ok"
+        assert len(calls) == 3
+        assert waits == [35.0, 35.0]
+
+    def test_a_missing_hint_waits_a_minute(self, fleet: ModuleType) -> None:
+        """A 403 rate limit gives no hint; a minute is waited instead."""
+        gh, _ = self._flaky(fleet, failures=1, retry_after=None)
+        waits: list[float] = []
+        fleet.patient(gh, waits.append)(["api"])
+        assert waits == [65.0]
+
+    def test_gives_up_after_the_last_retry(self, fleet: ModuleType) -> None:
+        """A limit that never lifts fails the run rather than looping."""
+        gh, calls = self._flaky(fleet, failures=99)
+        with pytest.raises(fleet.RateLimitedError):
+            fleet.patient(gh, lambda _: None, retries=2)(["api"])
+        assert len(calls) == 3
+
+    def test_a_wait_longer_than_the_cap_fails_at_once(self, fleet: ModuleType) -> None:
+        """An hour-long reset would outlive the job's timeout; fail now and say why."""
+        gh, calls = self._flaky(fleet, failures=1, retry_after=3600.0)
+        with pytest.raises(fleet.RateLimitedError):
+            fleet.patient(gh, lambda _: None)(["api"])
+        assert len(calls) == 1
+
+    def test_main_retries_a_rate_limited_search(
+        self, fleet: ModuleType, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """The #1851 failure: the first search of the run is rate limited, the retry succeeds."""
+        monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
+        answer = _fake_gh(fleet, _fleet_api(fleet, ["a/one"]))
+        limited = {"done": False}
+
+        def gh(args: Sequence[str]) -> str:
+            """Rate limit the first search call only."""
+            if "search/code" in args and not limited["done"]:
+                limited["done"] = True
+                message = "try again in 74.6s (HTTP 429)"
+                raise fleet.RateLimitedError(message, 74.6)
+            return answer(args)
+
+        waits: list[float] = []
+        assert fleet.main([], gh=gh, sleep=waits.append) == 0
+        assert waits == [pytest.approx(79.6)]
+        assert "| a/one |" in capsys.readouterr().out

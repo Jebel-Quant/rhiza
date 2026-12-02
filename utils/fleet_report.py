@@ -37,6 +37,7 @@ import re
 import shutil
 import subprocess  # nosec B404 - runs the gh CLI with fixed arguments
 import sys
+import time
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, field
@@ -78,6 +79,79 @@ class NotFoundError(GhError):
     """A ``gh api`` call answered HTTP 404."""
 
 
+class RateLimitedError(GhError):
+    """A ``gh api`` call was rate limited (HTTP 429, or 403 naming a rate limit).
+
+    Attributes:
+        retry_after: Seconds GitHub asked the caller to wait, when it said; else None.
+    """
+
+    def __init__(self, message: str, retry_after: float | None) -> None:
+        """Record the message and the wait GitHub asked for."""
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+_TRY_AGAIN = re.compile(r"try again in ([\d.]+)s")
+
+#: How often a rate-limited call is retried, and the longest single wait honoured. The
+#: workflow token's code-search quota is small and shared, so the very first search of a
+#: run can be told to wait a few minutes (#1851); a longer wait than this fails instead.
+RETRIES = 3
+MAX_WAIT = 600.0
+
+
+def classify(message: str) -> GhError:
+    """Return the error a failed ``gh`` call's stderr describes.
+
+    Examples:
+        >>> type(classify("gh: Not Found (HTTP 404)")).__name__
+        'NotFoundError'
+        >>> error = classify("gh: try again in 74.6s (HTTP 429)")
+        >>> type(error).__name__, error.retry_after
+        ('RateLimitedError', 74.6)
+        >>> classify("gh: API rate limit exceeded (HTTP 403)").retry_after is None
+        True
+        >>> type(classify("gh: Bad credentials (HTTP 401)")).__name__
+        'GhError'
+    """
+    if "HTTP 404" in message:
+        return NotFoundError(message)
+    if "HTTP 429" in message or ("HTTP 403" in message and "rate limit" in message.lower()):
+        wait = _TRY_AGAIN.search(message)
+        return RateLimitedError(message, float(wait.group(1)) if wait else None)
+    return GhError(message)
+
+
+def patient(gh: Gh, sleep: Callable[[float], None], retries: int = RETRIES, max_wait: float = MAX_WAIT) -> Gh:
+    """Wrap *gh* so a rate-limited call waits as GitHub asks and tries again.
+
+    Args:
+        gh: The ``gh`` runner to wrap.
+        sleep: Called with the seconds to wait; ``time.sleep`` in production.
+        retries: Retries per call before the rate limit is raised.
+        max_wait: The longest wait honoured; a longer one is raised at once.
+
+    Returns:
+        A ``gh`` runner with the same contract.
+    """
+
+    def call(args: Sequence[str]) -> str:
+        """Run one call, retrying while it is rate limited."""
+        for attempt in range(retries + 1):
+            try:
+                return gh(args)
+            except RateLimitedError as error:
+                wait = 60.0 if error.retry_after is None else error.retry_after
+                if attempt == retries or wait > max_wait:
+                    raise
+                print(f"rate limited; waiting {wait + 5:.0f}s before retry {attempt + 1} of {retries}")
+                sleep(wait + 5)
+        raise AssertionError  # pragma: no cover - the loop always returns or raises
+
+    return call
+
+
 def run_gh(args: Sequence[str]) -> str:  # pragma: no cover - the one real network seam
     """Run the ``gh`` CLI and return its stdout.
 
@@ -88,8 +162,7 @@ def run_gh(args: Sequence[str]) -> str:  # pragma: no cover - the one real netwo
         The command's standard output.
 
     Raises:
-        NotFoundError: When the API answered 404.
-        GhError: On any other failure.
+        GhError: On failure, as :func:`classify` refines it.
     """
     gh = shutil.which("gh")
     if gh is None:
@@ -100,9 +173,7 @@ def run_gh(args: Sequence[str]) -> str:  # pragma: no cover - the one real netwo
     )
     if result.returncode != 0:
         message = f"gh {' '.join(args)}: {result.stderr.strip()}"
-        if "HTTP 404" in result.stderr:
-            raise NotFoundError(message)
-        raise GhError(message)
+        raise classify(message)
     return result.stdout
 
 
@@ -365,12 +436,13 @@ def render(consumers: Sequence[Consumer], latest: tuple[int, int, int] | None, t
     return "\n".join(lines) + "\n"
 
 
-def main(argv: Sequence[str] | None = None, gh: Gh = run_gh) -> int:
+def main(argv: Sequence[str] | None = None, gh: Gh = run_gh, sleep: Callable[[float], None] = time.sleep) -> int:
     """Build the report, print it, and append it to the job summary when there is one.
 
     Args:
         argv: Command-line arguments; ``--json PATH`` also writes the raw rows.
         gh: The ``gh`` runner.
+        sleep: How to wait out a rate limit; see :func:`patient`.
 
     Returns:
         0 when every consumer was inspected; 1 when none was found or any inspection
@@ -380,6 +452,7 @@ def main(argv: Sequence[str] | None = None, gh: Gh = run_gh) -> int:
     parser.add_argument("--json", type=Path, help="also write the rows as JSON to this path")
     args = parser.parse_args(argv)
 
+    gh = patient(gh, sleep)
     repos = discover(gh)
     if not repos:
         print(f"::error::code search found no consumers for {SEARCH_QUERY!r}; the report would measure nothing")

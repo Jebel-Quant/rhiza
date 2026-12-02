@@ -42,7 +42,7 @@ jobs:
     permissions:
       contents: read
     name: Fleet report
-    timeout-minutes: 15
+    timeout-minutes: 30
     runs-on: ubuntu-latest
 
     steps:
@@ -64,6 +64,10 @@ jobs:
       # search and the contents, pulls and check-runs endpoints of a public repository need
       # no permission beyond being authenticated. A private consumer is invisible to search
       # with this token and is simply not counted.
+      #
+      # The token's code-search quota is small and shared, so the run's first search can be
+      # answered 429 "try again in Ns" (#1851). The report waits that out and retries, up to
+      # three times and ten minutes a wait, which is why the timeout is 30 minutes.
       #
       # pyyaml is the report's one import beyond the standard library. It comes from the
       # `test` group, so the locked version is used and nothing else is installed.
