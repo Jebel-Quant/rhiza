@@ -29,13 +29,15 @@ class TestCoreShipsNoEnvFile:
         could name any variable at all, because a makefile assignment outranks an
         exported environment variable and so removes it from the workflow's reach.
         The two values it did carry — SOURCE_FOLDER, MARIMO_FOLDER — were identical
-        to rhiza.mk's `?=` defaults, so deleting the file changed no resolved value
-        and removed the only mechanism by which a synced file could shadow a caller.
+        to the retired rhiza.mk's `?=` defaults, so deleting the file changed no
+        resolved value and removed the only mechanism by which a synced file could
+        shadow a caller.
 
         Asserted against the bundle source, so the failure names the cause directly
         if someone reinstates the file. A *consumer's own* .rhiza/.env stays
-        supported: rhiza.mk still `-include`s it, and the two tests above pin that a
-        present file does not break the matrix hand-off.
+        supported: rhiza-task reads it as one layer of its settings
+        resolution, below pyproject.toml and the RHIZA_* environment, so an exported
+        variable still wins over it. That precedence is tested in rhiza-task.
         """
         shipped = root / "bundles" / "core" / ".rhiza" / ".env"
         assert not shipped.exists(), (
