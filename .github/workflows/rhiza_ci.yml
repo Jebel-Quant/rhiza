@@ -163,7 +163,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       # Which language the consumer is, asked of the same pinned CLI that runs every gate
       # below, so the plan and the gates cannot disagree (#1847). The planner validates the
@@ -423,14 +423,14 @@ jobs:
         continue-on-error: true
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
           python-version: ${{ needs.generate-matrix.outputs.layer == 'python' && matrix.python-version || '' }}
 
       - name: Retry uv installation
         if: steps.install-uv.outcome == 'failure'
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
           python-version: ${{ needs.generate-matrix.outputs.layer == 'python' && matrix.python-version || '' }}
 
       - *consumer_setup_guard
@@ -579,7 +579,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       - *consumer_setup_guard
 
@@ -635,7 +635,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
           python-version: ${{ needs.generate-matrix.outputs.layer == 'python' && matrix.python-version || '' }}
 
       - *consumer_setup_guard
@@ -685,7 +685,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       - *consumer_setup_guard
 
@@ -744,7 +744,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       - *consumer_setup_guard
 
@@ -799,7 +799,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       - *rust_toolchain
 
@@ -842,7 +842,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       - *consumer_setup_guard
 
@@ -889,7 +889,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       - *consumer_setup_guard
 
@@ -939,7 +939,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       - *consumer_setup_guard
 
@@ -991,7 +991,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
 
       - *consumer_setup_guard
 
@@ -1055,7 +1055,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
-          version: "0.13.10"
+          version: "0.13.12"
           python-version: ${{ needs.generate-matrix.outputs.layer == 'python' && needs.generate-matrix.outputs.primary || '' }}
 
       - *consumer_setup_guard
