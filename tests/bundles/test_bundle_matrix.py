@@ -20,6 +20,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+from utils.bundle_changes import SelectionError, resolve
+
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -45,24 +47,6 @@ def _load_bundles_data(root: Path) -> dict:
         pytest.skip("template-bundles.yml not found")
     with bundles_file.open(encoding="utf-8") as fh:
         return yaml.safe_load(fh)
-
-
-def _transitive_closure(seeds: list[str], bundles: dict) -> set[str]:
-    """Return the full transitive ``requires`` closure starting from *seeds*.
-
-    Unknown bundle names (not present in *bundles*) are silently included in
-    the returned set so that callers can detect them and report an error.
-    """
-    closure: set[str] = set()
-    queue = list(seeds)
-    while queue:
-        name = queue.pop()
-        if name in closure:
-            continue
-        closure.add(name)
-        if name in bundles:
-            queue.extend(bundles[name].get("requires", []))
-    return closure
 
 
 def _deployment_paths(bundle_dir: Path) -> list[str]:
@@ -96,8 +80,12 @@ def _yaml_files_in_bundle(bundle_dir: Path) -> list[Path]:
 
 
 def _expanded_bundle_set(bundle_name: str, platform: str, bundles: dict) -> set[str]:
-    """Return the transitive closure of *bundle_name* plus the *platform* bundle."""
-    return _transitive_closure([bundle_name, platform], bundles)
+    """Return the transitive closure of *bundle_name* plus the *platform* bundle.
+
+    Raises:
+        SelectionError: When a ``requires`` entry names no bundle.
+    """
+    return set(resolve({"bundles": bundles}, [bundle_name, platform]))
 
 
 # ---------------------------------------------------------------------------
@@ -178,18 +166,7 @@ class TestBundlePlatformMatrix:
 
     def test_all_declared_dependencies_present(self, root: Path, bundle_name: str, platform: str) -> None:
         """Every bundle referenced in a ``requires`` list exists in template-bundles.yml."""
-        expanded = _expanded_bundle_set(bundle_name, platform, _ALL_BUNDLES)
-        missing: list[str] = []
-
-        for name in sorted(expanded):
-            if name not in _ALL_BUNDLES:
-                missing.append(f"  combination references unknown bundle '{name}'")
-                continue
-            for dep in _ALL_BUNDLES[name].get("requires", []):
-                if dep not in _ALL_BUNDLES:
-                    missing.append(f"  [{name}] requires unknown bundle '{dep}'")
-
-        if missing:
-            pytest.fail(
-                f"Missing bundle dependencies in ({bundle_name}\u00d7{platform}) combination:\n" + "\n".join(missing)
-            )
+        try:
+            _expanded_bundle_set(bundle_name, platform, _ALL_BUNDLES)
+        except SelectionError as exc:
+            pytest.fail(f"Missing bundle dependencies in ({bundle_name}\u00d7{platform}) combination: {exc}")

@@ -27,6 +27,7 @@ import pytest
 import yaml
 
 from tests.e2e.harness import GATE_TIMEOUT_SECONDS, GO, RUST, Layer, Project, assemble, gate_env
+from utils.bundle_changes import resolve
 
 pytestmark = [pytest.mark.e2e, pytest.mark.timeout(GATE_TIMEOUT_SECONDS)]
 
@@ -37,34 +38,17 @@ _CI = yaml.safe_load((_ROOT / ".github" / "workflows" / "rhiza_ci.yml").read_tex
 _BUNDLES = yaml.safe_load((_ROOT / ".rhiza" / "template-bundles.yml").read_text(encoding="utf-8"))
 
 
-def _profile_closure(profile: str) -> tuple[str, ...]:
-    """Return every bundle a sync of a profile delivers, in a stable order.
-
-    Args:
-        profile: A profile in `.rhiza/template-bundles.yml`.
-
-    Returns:
-        The transitive ``requires`` closure of its bundles.
-    """
-    bundles = _BUNDLES["bundles"]
-    seen: set[str] = set()
-    queue = list(_BUNDLES["profiles"][profile]["bundles"])
-    while queue:
-        name = queue.pop()
-        if name not in seen:
-            seen.add(name)
-            queue.extend(bundles[name].get("requires", []))
-    return tuple(sorted(seen))
-
-
 # The layer e2e suites' scaffolds, synced with the hosted profile's bundles instead of the
 # local one's. Same code, same version, same toolchain requirements.
 _PROFILES = {
     "rust-github-project": replace(
-        RUST, name="rust-github", profile="rust-github-project", bundles=_profile_closure("rust-github-project")
+        RUST,
+        name="rust-github",
+        profile="rust-github-project",
+        bundles=tuple(resolve(_BUNDLES, ["rust-github-project"])),
     ),
     "go-github-project": replace(
-        GO, name="go-github", profile="go-github-project", bundles=_profile_closure("go-github-project")
+        GO, name="go-github", profile="go-github-project", bundles=tuple(resolve(_BUNDLES, ["go-github-project"]))
     ),
 }
 
