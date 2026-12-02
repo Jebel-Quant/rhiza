@@ -155,6 +155,11 @@ jobs:
       - name: Run the rust-github-project profile end to end
         run: make e2e E2E_ARGS="tests/e2e/test_github_profile_e2e.py -k rust_github_project"
 
+      # GitLab's toolchain script and every gate, inside the image GitLab jobs run on.
+      # The ubuntu runner ships Docker; the host toolchain only installs the scaffold (#1856).
+      - name: Run the GitLab pipeline's rust gates in its image
+        run: make e2e E2E_ARGS="tests/e2e/test_gitlab_toolchain_e2e.py -k rust"
+
   go:
     name: Go layer
     # CI budget: <=40 min (`go-tools` builds five binaries from source, golangci-lint
@@ -214,6 +219,11 @@ jobs:
       # The hosted profile on the same toolchain (#1847).
       - name: Run the go-github-project profile end to end
         run: make e2e E2E_ARGS="tests/e2e/test_github_profile_e2e.py -k go_github_project"
+
+      # GitLab's toolchain script and every gate, inside the image GitLab jobs run on.
+      # The ubuntu runner ships Docker; the host toolchain only installs the scaffold (#1856).
+      - name: Run the GitLab pipeline's go gates in its image
+        run: make e2e E2E_ARGS="tests/e2e/test_gitlab_toolchain_e2e.py -k go"
 
   e2e-gate:
     name: E2E gate

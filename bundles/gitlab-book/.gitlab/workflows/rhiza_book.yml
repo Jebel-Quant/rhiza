@@ -21,6 +21,8 @@
 # green the whole way. Installed only when the project has a paper. Pinned and managed by a
 # custom manager in the mother repo's renovate.json.
 variables:
+  # The pin the book job runs through, and that rhiza_toolchain.sh asks for the layer.
+  RHIZA_TASK: "rhiza-task@1.14.0"
   TECTONIC_VERSION: "0.17.0"
 
 pages:
@@ -40,11 +42,13 @@ pages:
         exit 1
       fi
     - apt-get update && apt-get install -y git-lfs make
+    # `book` runs `test` first, in the layer's own engine: cargo or go for those layers.
+    - source .gitlab/scripts/rhiza_toolchain.sh
     - git lfs pull
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
     - |
       # The musl build: statically linked, so it runs in whatever container $UV_IMAGE is.
-      folder=$(uvx rhiza-task@1.14.0 print paper-folder)
+      folder=$(uvx "$RHIZA_TASK" print paper-folder)
       if [ -n "$(find "${folder}" -maxdepth 1 -name '*.tex' 2>/dev/null | head -1)" ]; then
         # Fetched through the GitHub REST API, not the github.com/<repo>/releases/download/
         # redirector: on 2026-11-08 that URL answered 504 to every request while the API served

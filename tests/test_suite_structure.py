@@ -109,6 +109,9 @@ _NOT_DERIVERS = {
     # It runs the CI planner with LAYER set by hand, and compares step `run:` text holding
     # `uvx "$RHIZA_TASK"` as literals. The CLI never runs.
     "tests/api/test_ci_layers.py": "matches `uvx` step text as literals; the pin is not involved",
+    # It sources the GitLab toolchain script with a fake `uvx` on PATH that answers
+    # `print layers` with a literal. The real CLI never runs.
+    "tests/bundles/test_gitlab_layers.py": "puts a fake `uvx` on PATH; the pin is not involved",
     # This module matches its own detector: `_NAMES_UV` and `_TOUCHES_THE_PIN` are literals in
     # the source above. It reads files and never runs anything.
     "tests/test_suite_structure.py": "holds the detector's own patterns as string literals",

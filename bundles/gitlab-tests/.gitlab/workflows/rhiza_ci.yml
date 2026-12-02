@@ -7,6 +7,15 @@
 #          pre-commit hooks, verify documentation coverage, validate the
 #          project, run security scans, and check license compliance.
 #
+# Layers:  every job sources .gitlab/scripts/rhiza_toolchain.sh first, which asks the
+#          pinned rhiza-task for the language layer and installs Rust or Go when that
+#          is what the project is (#1856). The Python version matrix runs only where a
+#          pyproject.toml exists -- GitLab decides rules when it creates the pipeline,
+#          before any job could ask -- and ci:test:toolchain runs the tests once
+#          everywhere else. Both run whichever layer rhiza-task reports, so a project
+#          the rule misjudges gets a different number of test legs, never the wrong
+#          engine; and a layer the script does not know fails the job.
+#
 # Trigger: On push and merge requests.
 
 #
@@ -29,6 +38,7 @@ ci:test:
   variables:
     GIT_LFS_SKIP_SMUDGE: "0"
   before_script:
+    - source .gitlab/scripts/rhiza_toolchain.sh
     - apt-get update && apt-get install -y git-lfs chromium
     - git lfs pull
   coverage: '/TOTAL.*\s+(\d+%)$/'
@@ -42,6 +52,25 @@ ci:test:
 
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      exists: [pyproject.toml]
+    - if: $CI_COMMIT_BRANCH
+      exists: [pyproject.toml]
+
+# The tests of a Rust or Go project: one toolchain rather than a matrix of interpreters.
+ci:test:toolchain:
+  # CI budget: ≤20 min (test execution). Last measured: 2026-12-02 (Rust scaffold, cold cache).
+  timeout: 20m
+  stage: test
+  image: $UV_IMAGE
+  before_script:
+    - source .gitlab/scripts/rhiza_toolchain.sh
+  script:
+    - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
+    - uvx "$RHIZA_TASK" test --strict
+  rules:
+    - exists: [pyproject.toml]
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
 
 ci:docs-coverage:
@@ -49,6 +78,8 @@ ci:docs-coverage:
   timeout: 10m
   stage: test
   image: $UV_IMAGE
+  before_script:
+    - source .gitlab/scripts/rhiza_toolchain.sh
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
     - uvx "$RHIZA_TASK" docs-coverage --strict
@@ -63,6 +94,8 @@ ci:typecheck:
   stage: test
   needs: []
   image: $UV_IMAGE
+  before_script:
+    - source .gitlab/scripts/rhiza_toolchain.sh
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
     - uvx "$RHIZA_TASK" typecheck --strict
@@ -76,6 +109,8 @@ ci:deptry:
   stage: test
   needs: []
   image: $UV_IMAGE
+  before_script:
+    - source .gitlab/scripts/rhiza_toolchain.sh
   script:
     - uvx "$RHIZA_TASK" deps --strict
   rules:
@@ -88,6 +123,8 @@ ci:pre-commit:
   stage: test
   needs: []
   image: $UV_IMAGE
+  before_script:
+    - source .gitlab/scripts/rhiza_toolchain.sh
   script:
     - uvx "$RHIZA_TASK" fmt --strict
   rules:
@@ -100,6 +137,8 @@ ci:security:
   stage: test
   needs: []
   image: $UV_IMAGE
+  before_script:
+    - source .gitlab/scripts/rhiza_toolchain.sh
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
     - uvx "$RHIZA_TASK" security --strict
@@ -113,6 +152,8 @@ ci:license:
   stage: test
   needs: []
   image: $UV_IMAGE
+  before_script:
+    - source .gitlab/scripts/rhiza_toolchain.sh
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
     - uvx "$RHIZA_TASK" license --strict
