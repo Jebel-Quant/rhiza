@@ -66,6 +66,14 @@ jobs:
         with:
           version: "0.13.10"
 
+      # `benchmark` is pytest-benchmark: a Python task that the Rust and Go layers do not
+      # define, so `rhiza-task benchmark` answers `unknown task` there (#1847). This
+      # workflow ships in `github-tests`, which every GitHub profile carries, so it asks
+      # the layer rather than failing on every push to main.
+      - name: Detect the language layer
+        id: layer
+        run: echo "layer=$(uvx "$RHIZA_TASK" print layers)" >> "$GITHUB_OUTPUT"
+
       - name: Validate consumer dependency setup
         if: ${{ vars.RHIZA_SETUP_ENABLED == 'true' }}
         shell: bash
@@ -97,6 +105,7 @@ jobs:
           token: ${{ secrets.GH_PAT }}
 
       - name: Run benchmarks
+        if: steps.layer.outputs.layer == 'python'
         timeout-minutes: 20
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
@@ -104,3 +113,9 @@ jobs:
           START=$(date +%s)
           uvx "$RHIZA_TASK" benchmark
           echo "Benchmark run: $(($(date +%s) - START))s" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report a layer with no benchmark task
+        if: steps.layer.outputs.layer != 'python'
+        env:
+          LAYER: ${{ steps.layer.outputs.layer }}
+        run: echo "No benchmark task in the $LAYER layer; nothing to run." >> "$GITHUB_STEP_SUMMARY"

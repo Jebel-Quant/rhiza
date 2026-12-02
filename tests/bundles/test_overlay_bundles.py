@@ -85,11 +85,21 @@ _WORKFLOW_DIR = {
 # Authoritative expectation for every overlay bundle.  Grounded in the actual
 # contents of bundles/<overlay>/ as of this commit; update alongside the bundles.
 _OVERLAYS: tuple[OverlaySpec, ...] = (
+    # The language overlays (#1847) pair the platform with a *language layer* rather than
+    # a feature, and ship configuration rather than workflows: each one's
+    # `.github/dependabot.yml` names its layer's ecosystem.
+    OverlaySpec(
+        bundle="github-python", platform="github", feature=None, requires=("github", "python-core"), workflows=()
+    ),
+    OverlaySpec(bundle="github-rust", platform="github", feature=None, requires=("github", "rust-core"), workflows=()),
+    OverlaySpec(bundle="github-go", platform="github", feature=None, requires=("github", "go-core"), workflows=()),
     OverlaySpec(
         bundle="github-tests",
         platform="github",
         feature=None,
-        requires=("core", "python-core", "github"),
+        # No language layer since #1847: its workflows ask rhiza-task for the layer, and
+        # every profile carries exactly one.
+        requires=("core", "github"),
         workflows=("rhiza_ci.yml", "rhiza_codeql.yml", "rhiza_benchmark.yml"),
         feature_workflows=("rhiza_ci.yml", "rhiza_codeql.yml", "rhiza_benchmark.yml"),
     ),
@@ -229,8 +239,15 @@ class TestOverlayBundleFiles:
 
     @pytest.mark.parametrize("spec", _OVERLAYS, ids=_OVERLAY_IDS)
     def test_ships_expected_workflows(self, spec: OverlaySpec, root: Path) -> None:
-        """Every expected workflow file exists under the platform-specific workflows dir."""
+        """Every expected workflow file exists under the platform-specific workflows dir.
+
+        A language overlay declares no workflows and ships no workflows directory; the
+        next test still holds it to shipping none.
+        """
         workflows_dir = root / "bundles" / spec.bundle / _WORKFLOW_DIR[spec.platform]
+        if not spec.workflows:
+            assert not workflows_dir.exists(), f"overlay '{spec.bundle}' declares no workflows but ships a directory"
+            return
         assert workflows_dir.is_dir(), f"overlay '{spec.bundle}' is missing {_WORKFLOW_DIR[spec.platform]}/"
         for wf in spec.workflows:
             assert (workflows_dir / wf).is_file(), (

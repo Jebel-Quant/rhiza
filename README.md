@@ -144,9 +144,11 @@ Rhiza provides **profiles** — named presets that select a sensible set of bund
 | Profile | Description | Includes |
 |---------|-------------|---------|
 | `local` | Local-first development with no hosted CI/CD workflow files | `core`, `python-core`, `book` |
-| `rust-local` | Local-first Rust development, no hosted CI/CD (hosted profiles arrive with the Rust workflows) | `core`, `rust-core`, `book` |
-| `go-local` | Local-first Go development, no hosted CI/CD (hosted profiles arrive with the Go workflows) | `core`, `go-core`, `book` |
-| `github-project` | GitHub-hosted project with CI/CD and release automation | `core`, `python-core`, `github`, `book`, `github-book`, `github-marimo`, `github-tests` |
+| `rust-local` | Local-first Rust development, no hosted CI/CD | `core`, `rust-core`, `book` |
+| `go-local` | Local-first Go development, no hosted CI/CD | `core`, `go-core`, `book` |
+| `github-project` | GitHub-hosted project with CI/CD and release automation | `core`, `python-core`, `github`, `github-python`, `book`, `github-book`, `github-marimo`, `github-tests` |
+| `rust-github-project` | GitHub-hosted Rust project: CI, CodeQL, crate release (crates.io opt-in) | `core`, `rust-core`, `github`, `github-rust`, `book`, `github-tests` |
+| `go-github-project` | GitHub-hosted Go project: CI, CodeQL, tag-and-source release | `core`, `go-core`, `github`, `github-go`, `book`, `github-tests` |
 | `gitlab-project` | GitLab-hosted project with GitLab CI/CD pipelines | `core`, `python-core`, `gitlab`, `book`, `gitlab-book`, `gitlab-marimo`, `gitlab-tests` |
 
 Declare a profile in `.rhiza/template.yml`:
@@ -199,8 +201,11 @@ Any bundle can be selected on its own — its dependencies are resolved and inst
 
 | Bundle | Description | Auto-installs |
 |--------|-------------|---------------|
-| `github` | Base GitHub repository automation (sync, release, dependabot) | `core` |
-| `github-tests` | GitHub Actions workflows for test automation (CI, CodeQL, weekly) | `github`, `python-core`, `core` |
+| `github` | Base GitHub repository automation (release, weekly, rulesets), language-neutral | `core` |
+| `github-python` | Dependabot for the Python layer (`uv` ecosystem) | `github`, `python-core`, `core` |
+| `github-rust` | Dependabot for the Rust layer (`cargo` ecosystem) | `github`, `rust-core`, `core` |
+| `github-go` | Dependabot for the Go layer (`gomod` ecosystem) | `github`, `go-core`, `core` |
+| `github-tests` | GitHub Actions workflows for test automation (CI, CodeQL, benchmarks), for any language layer | `github`, `core` |
 | `github-book` | GitHub Actions workflow for documentation publishing | `github`, `book`, `core` |
 | `github-marimo` | GitHub Actions workflow for Marimo notebook automation | `github`, `python-core`, `core` |
 | `github-docker` | GitHub Actions workflow for Docker image building and publishing | `github`, `docker`, `core` |

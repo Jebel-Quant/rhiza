@@ -540,7 +540,7 @@ class TestDependabotBundleContent:
         workflows in each consumer, which the next sync overwrites and check-managed-files
         rejects; those pins are bumped here and travel through sync.
         """
-        config = root / "bundles" / "github" / ".github" / "dependabot.yml"
+        config = root / "bundles" / "github-python" / ".github" / "dependabot.yml"
         ecosystems = re.findall(
             r"^\s*-\s*package-ecosystem:\s*[\"']?([\w-]+)", config.read_text(encoding="utf-8"), flags=re.M
         )

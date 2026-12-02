@@ -1,0 +1,46 @@
+# This file is part of the jebel-quant/rhiza repository
+# (https://github.com/jebel-quant/rhiza).
+#
+# Configuration: Dependabot
+#
+# Purpose: Automate updates of the Go modules in go.mod / go.sum.
+#
+# Only the gomod ecosystem is configured on purpose. Everything else with a version pin in
+# this repo (GitHub Actions in the rhiza_*.yml workflows, pre-commit hooks, ...) is
+# template-owned: rhiza bumps those pins upstream and they arrive through rhiza sync.
+# A Dependabot bump here would edit a file the next sync overwrites, and the
+# check-managed-files hook rejects it.
+#
+# Documentation: https://docs.github.com/en/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+
+version: 2
+updates:
+  # Go modules
+  - package-ecosystem: "gomod"
+    directory: "/"
+    # Wait a week before proposing a new release, so a compromised one has time to be
+    # yanked. Security updates are not delayed by this.
+    cooldown:
+      default-days: 7
+    schedule:
+      interval: "weekly"
+      day: "tuesday"
+      time: "09:00"
+      timezone: "Asia/Dubai"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "go"
+    groups:
+      go-dependencies:
+        patterns:
+          - "*"
+        update-types:
+          - "patch"
+          - "minor"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"

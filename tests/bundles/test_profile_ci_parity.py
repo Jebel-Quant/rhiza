@@ -277,6 +277,7 @@ class TestGithubProjectProfileSync:
         "core",
         "book",
         "github",
+        "github-python",
         "github-book",
         "github-marimo",
         "github-tests",
@@ -343,7 +344,7 @@ class TestGithubProjectProfileSync:
             assert not gitlab_wf, f"Unexpected GitLab workflows found: {[f.name for f in gitlab_wf]}"
 
     def test_dependabot_present(self) -> None:
-        """dependabot.yml must be present from the github bundle."""
+        """dependabot.yml must be present, from the github-python overlay."""
         assert (self.project / ".github" / "dependabot.yml").is_file()
 
     def test_docs_skeleton_present(self) -> None:
