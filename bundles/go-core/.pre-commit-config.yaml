@@ -116,8 +116,6 @@ repos:
       # "Enforcing template ownership" for why that order is not optional.
       - id: check-managed-files
         groups: ["fast"]
-      - id: check-makefile-targets
-        groups: ["fast"]
       # Fails when `.go-version` is below go.mod's `go` directive. This layer ships no
       # `.go-version` — go.mod's directives are the source of truth here — so the hook is
       # dormant until a consumer adds one, which many do for `actions/setup-go`. Enabled

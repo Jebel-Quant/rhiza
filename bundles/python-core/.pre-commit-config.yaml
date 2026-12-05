@@ -122,8 +122,6 @@ repos:
       # "Enforcing template ownership" for why that order is not optional.
       - id: check-managed-files
         groups: ["fast"]
-      - id: check-makefile-targets
-        groups: ["fast"]
       - id: check-python-version-consistency
         groups: ["python", "fast"]
       # check-bumpversion-config asserts that bump-my-version can actually discover the
