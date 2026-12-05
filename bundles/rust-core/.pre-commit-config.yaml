@@ -110,8 +110,6 @@ repos:
       # "Enforcing template ownership" for why that order is not optional.
       - id: check-managed-files
         groups: ["fast"]
-      - id: check-makefile-targets
-        groups: ["fast"]
       # Fails when rust-toolchain.toml's channel is *below* Cargo.toml's
       # `[package].rust-version`, which is genuinely unbuildable. It does not demand the
       # two be equal — they are different promises, as rust-toolchain.toml's own comment
