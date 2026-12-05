@@ -5,6 +5,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.15.1] - 2026-12-05
+
+### Dependencies
+- *(deps)* Batch open Renovate updates (#1892)
+
+### Maintenance
+- Drop check-makefile-targets from the python, go and rust core bundles (#1885)
+
 ## [1.15.0] - 2026-12-02
 
 ### New Features
