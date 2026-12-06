@@ -219,7 +219,12 @@ typechecker = "both"
 # `test_doctests` could not import `utils/bundle_changes.py` or `utils/fleet_report.py`
 # (dataclasses under string annotations look their module up there), warned, and skipped
 # 26 of the 55 examples while still passing (#1879). From 0.7.2 it runs all four modules.
-pytest-rhiza = "pytest-rhiza==0.7.2"
+#
+# 0.8.0 adds `--rhiza-strict` (fail a check that skips having measured nothing) and fails
+# `test_docstrings` when a loose script's own import error leaves its doctests unrun. On this
+# repo it collects 37 checks: 31 pass, and the six `test_pyproject` version checks skip because
+# `[project].version` is dynamic. rhiza-task does not pass `--rhiza-strict` yet.
+pytest-rhiza = "pytest-rhiza==0.8.0"
 
 # Restores this repo's own book override, which the migration to the shim dropped. The old root
 # Makefile carried `MKDOCS_EXTRA_PACKAGES = --with 'mkdocstrings[python]'` above the include, and
