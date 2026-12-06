@@ -328,6 +328,27 @@ class TestLayerPreCommitConfig:
             "template-owned file and lose it at the next sync with no error at any point (#1462)"
         )
 
+    @pytest.mark.parametrize("layer", _LAYER_BUNDLES)
+    def test_every_layer_checks_the_pointer_against_the_lock(self, root: Path, layer: str) -> None:
+        """Each layer must run check-template-lock-ref (rhiza-hooks v2.0.0).
+
+        It catches a hand bump of `ref:` in `.rhiza/template.yml` that was never followed by
+        a sync: the repo then claims a template release (the README badge reads the pointer)
+        while every managed file is still at the old one. Neither neighbouring hook can see
+        it -- `check-rhiza-config` reads only the pointer, `check-managed-files` only the
+        lock -- so dropping this one from a layer leaves that layer's consumers unguarded.
+
+        Per layer for the same reason as the ownership check above: three configs, so one can
+        lose the hook while the other two keep it. The root config deliberately does not
+        carry it: rhiza has no lock, the hook's `files:` pattern would match nothing, and
+        `test_precommit_hook_reachability.py` rejects exactly that.
+        """
+        hook_ids = {hook["id"] for repo in _layer_precommit(root, layer)["repos"] for hook in repo["hooks"]}
+        assert "check-template-lock-ref" in hook_ids, (
+            f"{layer} does not run check-template-lock-ref, so a consumer on that layer can bump "
+            "`ref:` by hand, never sync, and claim a template release its managed files are not on"
+        )
+
     # Groups vocabulary shipped by rhiza.  Any group used in a layer config must
     # appear here; adding a new group requires updating this set too so the review
     # surface stays explicit.
