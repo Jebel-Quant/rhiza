@@ -100,7 +100,7 @@ repos:
         groups: ["security", "slow"]
 
   - repo: https://github.com/Jebel-Quant/rhiza-hooks
-    rev: c57784340d04eb7eeb57665f2cb5a93cda1efbea  # frozen: v1.3.2
+    rev: 26508c4b9937614ea5428bd7c85607e2dca13c73  # frozen: v2.0.0
     hooks:
       - id: check-rhiza-workflow-names
         groups: ["fast"]
