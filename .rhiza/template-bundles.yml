@@ -180,7 +180,7 @@ bundles:
   # alternatives -- one `.github/dependabot.yml` each -- so they share a layer group, and
   # each requires the language layer it describes.
   github-python:
-    description: "GitHub configuration for the Python layer: Dependabot updates for the uv ecosystem"
+    description: "GitHub configuration for the Python layer: Dependabot updates for the uv ecosystem, and the on-demand conda-forge recipe workflow"
     standalone: false
     layer: github-language
     requires: [github, python-core]

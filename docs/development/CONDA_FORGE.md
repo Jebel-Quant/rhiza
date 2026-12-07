@@ -42,7 +42,7 @@ succeeds, the notes say where the recipe is and that it has not been published.
 ## Regenerating the recipe for an existing release
 
 To regenerate a recipe without rebuilding, re-tagging or republishing the package, run
-`.github/workflows/rhiza_conda_recipe.yml`. For example, when the `conda` job failed, was
+`.github/workflows/rhiza_conda_recipe.yml`, which the `github-python` bundle ships. For example, when the `conda` job failed, was
 skipped, or its artifact has expired:
 
 ```bash
