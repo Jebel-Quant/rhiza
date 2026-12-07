@@ -195,8 +195,10 @@ Conda recipe generation uses `bundles/github/.rhiza/scripts/conda_recipe.py`, re
 differently. The release workflow's `conda` job and the on-demand
 `rhiza_conda_recipe.yml` both check out **the commit the workflow itself was read from**
 (`github.sha`) into `.rhiza-conda-tools` and run the synced copy there. The `github` bundle
-ships the script and both workflows together, so that commit always carries a matching
-script. A release tag, which can be older than the script when a recipe is
+ships the script with `rhiza_release.yml`, and `github-python`, which ships
+`rhiza_conda_recipe.yml`, requires `github`, so that commit always carries a matching
+script. The recipe workflow sits in `github-python` because only a package on PyPI can
+use it; a Rust or Go repository does not receive it (#1897). A release tag, which can be older than the script when a recipe is
 regenerated for an existing release, is never asked for it. This needs no pin to move
 after a Rhiza release. The trade-off is that a repository that excludes
 `.rhiza/scripts/` from its sync loses the conda job. See

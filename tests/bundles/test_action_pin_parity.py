@@ -92,8 +92,8 @@ class TestActionPinParity:
     def test_the_whole_shipped_workflows_are_in_scope(self) -> None:
         """The two files this guard exists for are found, so it cannot pass vacuously."""
         scanned = {str(p.relative_to(_ROOT)) for p in _workflow_files()}
-        for name in ("rhiza_release.yml", "rhiza_conda_recipe.yml"):
-            assert f"bundles/github/.github/workflows/{name}" in scanned
+        for bundle, name in (("github", "rhiza_release.yml"), ("github-python", "rhiza_conda_recipe.yml")):
+            assert f"bundles/{bundle}/.github/workflows/{name}" in scanned
             assert f".github/workflows/{name}" in scanned
 
     def test_shipped_and_live_copies_share_pins(self) -> None:

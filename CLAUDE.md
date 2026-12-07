@@ -73,6 +73,10 @@ layer's gates, so they require no particular one.
 **Language overlays** `github-python`, `github-rust` and `github-go` (layer group
 `github-language`) each ship `.github/dependabot.yml` with their layer's ecosystem. Every
 GitHub profile carries the one matching its layer (`tests/bundles/test_github_language_overlays.py`).
+They ship no language-neutral workflow. The one workflow in an overlay is
+`github-python`'s `rhiza_conda_recipe.yml`, which only a package on PyPI can use (#1897).
+Its script, `conda_recipe.py`, stays in `github` beside `rhiza_release.yml`, whose `conda`
+job also runs it.
 
 **Profiles** (meta-bundles) are curated compositions: `github-project`,
 `rust-github-project`, `go-github-project`, `gitlab-project`, `rust-gitlab-project`,
