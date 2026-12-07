@@ -41,7 +41,7 @@ permissions:
 # The rhiza-task pin the profile job asks for the language layer. Pinned like every other
 # workflow's RHIZA_TASK, and moved with them by the same Renovate rule.
 env:
-  RHIZA_TASK: rhiza-task@1.14.0
+  RHIZA_TASK: rhiza-task@1.15.0
 
 jobs:
   # The CI profile gate (#1744). `on:` triggers cannot read pyproject.toml, so this
