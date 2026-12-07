@@ -14,7 +14,7 @@
 
 renovate:
   stage: .pre
-  image: renovate/renovate:45.15.3@sha256:f4c70585410bf5dde200c00985dd518991257dad21d55e455e071269a0fbe726
+  image: renovate/renovate:45.17.1@sha256:036709d766e66f91e64e20dceea946bcdfc80db3236c19efadaa3ff4cfb40194
   variables:
     # GitLab platform configuration
     RENOVATE_PLATFORM: gitlab
