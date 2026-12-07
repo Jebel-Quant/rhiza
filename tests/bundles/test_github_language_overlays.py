@@ -31,6 +31,10 @@ _OVERLAYS = {
 }
 _NEW_PROFILES = {"rust-github-project": "github-rust", "go-github-project": "github-go"}
 
+# What each overlay ships beyond its Dependabot file. Only Python has anything: the
+# on-demand conda-forge recipe workflow, which needs a package on PyPI (#1897).
+_OVERLAY_EXTRAS = {"github-python": [".github/workflows/rhiza_conda_recipe.yml"]}
+
 
 def _dependabot(bundle: str) -> dict:
     """Parse an overlay's Dependabot configuration.
@@ -76,8 +80,13 @@ class TestOverlays:
         assert _BUNDLES[overlay]["layer"] == "github-language"
 
     @pytest.mark.parametrize("overlay", _OVERLAYS)
-    def test_the_overlay_ships_only_dependabot(self, overlay):
-        """No workflows hide in a language overlay; those stay language-neutral.
+    def test_the_overlay_ships_only_its_languages_files(self, overlay):
+        """Dependabot, plus a workflow only when that language alone can run it.
+
+        Language-neutral workflows stay in ``github``. ``rhiza_conda_recipe.yml`` is the one
+        exception and is not neutral: it regenerates a recipe for a release already on
+        PyPI, so in ``github`` it reached Rust and Go repositories, where every run fails
+        (#1897). A new entry in ``_OVERLAY_EXTRAS`` needs the same justification.
 
         Args:
             overlay: The overlay bundle.
@@ -87,7 +96,7 @@ class TestOverlays:
             for p in (_ROOT / "bundles" / overlay).rglob("*")
             if p.is_file()
         )
-        assert shipped == [".github/dependabot.yml"]
+        assert shipped == sorted([".github/dependabot.yml", *_OVERLAY_EXTRAS.get(overlay, [])])
 
     def test_github_itself_ships_no_dependabot(self):
         """The language-neutral platform bundle names no ecosystem any more."""
@@ -137,6 +146,33 @@ class TestProfiles:
         sync_bundles(_ROOT, resolve(_DATA, [profile]), tmp_path)
         workflows = {p.name for p in (tmp_path / ".github" / "workflows").glob("*.yml")}
         assert {"rhiza_ci.yml", "rhiza_codeql.yml", "rhiza_release.yml", "rhiza_weekly.yml"} <= workflows
+        assert "rhiza_conda_recipe.yml" not in workflows, "a recipe needs a package on PyPI (#1897)"
         config = yaml.safe_load((tmp_path / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
         assert [u["package-ecosystem"] for u in config["updates"]] == [_OVERLAYS[overlay][1]]
         assert not (tmp_path / "pyproject.toml").exists()
+
+
+class TestCondaRecipe:
+    """The recipe workflow reaches Python repositories, always with the script it runs."""
+
+    def test_a_synced_python_profile_gets_the_workflow_and_its_script(self, tmp_path):
+        """``github-project`` keeps what it had before #1897.
+
+        The workflow runs ``conda_recipe.py`` from the commit it was read from, so it must
+        never land without the script. The script stays in ``github``, beside
+        ``rhiza_release.yml``, whose ``conda`` job also runs it, and ``github-python``
+        requires ``github``.
+
+        Args:
+            tmp_path: pytest's temporary directory.
+        """
+        sync_bundles(_ROOT, resolve(_DATA, ["github-project"]), tmp_path)
+        assert (tmp_path / ".github" / "workflows" / "rhiza_conda_recipe.yml").is_file()
+        assert (tmp_path / ".rhiza" / "scripts" / "conda_recipe.py").is_file()
+
+    def test_the_script_stays_with_the_release_workflow(self):
+        """Moving it would break the release of a ``[github, python-core]`` selection."""
+        github = _ROOT / "bundles" / "github"
+        assert (github / ".github" / "workflows" / "rhiza_release.yml").is_file()
+        assert (github / ".rhiza" / "scripts" / "conda_recipe.py").is_file()
+        assert "github" in _BUNDLES["github-python"]["requires"]
