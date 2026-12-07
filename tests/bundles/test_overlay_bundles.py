@@ -82,14 +82,25 @@ _WORKFLOW_DIR = {
     "gitlab": Path(".gitlab") / "workflows",
 }
 
+# Workflows that cannot be thin stubs, as in test_bundle_ci_content.py: the conda recipe
+# workflow runs the caller's own synced conda_recipe.py, read from the commit it was
+# dispatched at, so it cannot delegate to a workflow in jebel-quant/rhiza (#1746). It is
+# the one workflow a language overlay ships (#1897).
+_NON_STUB_RHIZA_WORKFLOWS = {"rhiza_conda_recipe.yml"}
+
 # Authoritative expectation for every overlay bundle.  Grounded in the actual
 # contents of bundles/<overlay>/ as of this commit; update alongside the bundles.
 _OVERLAYS: tuple[OverlaySpec, ...] = (
     # The language overlays (#1847) pair the platform with a *language layer* rather than
     # a feature, and ship configuration rather than workflows: each one's
-    # `.github/dependabot.yml` names its layer's ecosystem.
+    # `.github/dependabot.yml` names its layer's ecosystem. The one workflow is Python's
+    # conda-forge recipe, which only a package on PyPI can use (#1897).
     OverlaySpec(
-        bundle="github-python", platform="github", feature=None, requires=("github", "python-core"), workflows=()
+        bundle="github-python",
+        platform="github",
+        feature=None,
+        requires=("github", "python-core"),
+        workflows=("rhiza_conda_recipe.yml",),
     ),
     OverlaySpec(bundle="github-rust", platform="github", feature=None, requires=("github", "rust-core"), workflows=()),
     OverlaySpec(bundle="github-go", platform="github", feature=None, requires=("github", "go-core"), workflows=()),
@@ -313,7 +324,7 @@ class TestGithubOverlayWiring:
     def test_workflows_are_thin_stubs(self, spec: OverlaySpec, root: Path) -> None:
         """GitHub overlay workflows are thin stubs: jobs delegate via ``uses:`` and define no inline steps."""
         workflows_dir = root / "bundles" / spec.bundle / _WORKFLOW_DIR["github"]
-        for wf_name in spec.workflows:
+        for wf_name in (w for w in spec.workflows if w not in _NON_STUB_RHIZA_WORKFLOWS):
             doc = _load_workflow_doc(workflows_dir / wf_name)
             jobs = doc.get("jobs") if isinstance(doc, dict) else None
             assert jobs, f"[{spec.bundle}] {wf_name}: no jobs defined"

@@ -39,16 +39,18 @@ _SPEC.loader.exec_module(conda_recipe)
 _RELEASE = Path(".github") / "workflows" / "rhiza_release.yml"
 _RECIPE = Path(".github") / "workflows" / "rhiza_conda_recipe.yml"
 _BUNDLE = Path("bundles") / "github"
+# The recipe workflow ships with the Python overlay, its script with `github` (#1897).
+_PY_BUNDLE = Path("bundles") / "github-python"
 
 # (workflow, job, the expression its steps read the tag from)
 _ENTRY_POINTS = [
     (_RELEASE, "conda", "${{ needs.tag.outputs.tag }}"),
     (_BUNDLE / _RELEASE, "conda", "${{ needs.tag.outputs.tag }}"),
     (_RECIPE, "recipe", "${{ inputs.tag }}"),
-    (_BUNDLE / _RECIPE, "recipe", "${{ inputs.tag }}"),
+    (_PY_BUNDLE / _RECIPE, "recipe", "${{ inputs.tag }}"),
 ]
 _ENTRY_IDS = [p.as_posix() for p, _, _ in _ENTRY_POINTS]
-_RECIPE_WORKFLOWS = [_RECIPE, _BUNDLE / _RECIPE]
+_RECIPE_WORKFLOWS = [_RECIPE, _PY_BUNDLE / _RECIPE]
 _RELEASE_WORKFLOWS = [_RELEASE, _BUNDLE / _RELEASE]
 
 _TOOLS = ".rhiza-conda-tools"
@@ -433,7 +435,7 @@ def test_release_note_points_a_failed_generation_at_the_recipe_workflow(relative
     step = _step(relative, "finalise-release", "Generate Conda Recipe Note")
     assert "needs.conda.result == 'failure'" in step["if"]
     note = _release_note(relative, tmp_path, "failure")
-    recipe_name = _load(_BUNDLE / _RECIPE)["name"]
+    recipe_name = _load(_PY_BUNDLE / _RECIPE)["name"]
     assert f"`{recipe_name}`" in note
     assert "without republishing" in note
 

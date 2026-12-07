@@ -63,7 +63,7 @@ exercise instead.
 
 | Bundle | Capability → platform |
 |--------|------------------------|
-| `github-python`, `github-rust`, `github-go` | The language layer → Dependabot's `uv`, `cargo` or `gomod` ecosystem. Alternatives in the `github-language` group: a profile carries the one matching its layer. |
+| `github-python`, `github-rust`, `github-go` | The language layer → Dependabot's `uv`, `cargo` or `gomod` ecosystem. Alternatives in the `github-language` group: a profile carries the one matching its layer. `github-python` also ships `rhiza_conda_recipe.yml`, since only a package on PyPI has a conda-forge recipe. |
 | `github-tests` | CI, CodeQL and benchmark → GitHub Actions, for whichever language layer the project has |
 | `github-book` | `book` → GitHub Pages publishing |
 | `github-marimo` | Notebook publishing → GitHub Actions |

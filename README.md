@@ -204,7 +204,7 @@ Any bundle can be selected on its own — its dependencies are resolved and inst
 | Bundle | Description | Auto-installs |
 |--------|-------------|---------------|
 | `github` | Base GitHub repository automation (release, weekly, rulesets), language-neutral | `core` |
-| `github-python` | Dependabot for the Python layer (`uv` ecosystem) | `github`, `python-core`, `core` |
+| `github-python` | Dependabot for the Python layer (`uv` ecosystem), and the on-demand conda-forge recipe workflow | `github`, `python-core`, `core` |
 | `github-rust` | Dependabot for the Rust layer (`cargo` ecosystem) | `github`, `rust-core`, `core` |
 | `github-go` | Dependabot for the Go layer (`gomod` ecosystem) | `github`, `go-core`, `core` |
 | `github-tests` | GitHub Actions workflows for test automation (CI, CodeQL, benchmarks), for any language layer | `github`, `core` |
