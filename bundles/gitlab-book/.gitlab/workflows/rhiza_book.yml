@@ -22,7 +22,7 @@
 # custom manager in the mother repo's renovate.json.
 variables:
   # The pin the book job runs through, and that rhiza_toolchain.sh asks for the layer.
-  RHIZA_TASK: "rhiza-task@1.14.0"
+  RHIZA_TASK: "rhiza-task@1.15.0"
   TECTONIC_VERSION: "0.17.0"
 
 pages:
