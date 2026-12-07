@@ -29,6 +29,7 @@ from tests.e2e.harness import (
     gate,
     gate_env,
     line_rate,
+    pre_commit_hook_installed,
 )
 from tests.util import run_make, strip_ansi
 
@@ -55,7 +56,7 @@ def test_install_creates_the_venv_and_resolves_a_lock(project: Project):
 
 def test_install_wires_up_the_pre_commit_hook(project: Project):
     """The layer installs git hooks, so a commit runs the same checks CI does."""
-    assert (project.path / ".git" / "hooks" / "pre-commit").is_file(), "install did not install pre-commit's git hook"
+    assert pre_commit_hook_installed(project.path), "install did not install pre-commit's git hook"
 
 
 def test_test_gate_runs_pytest_and_writes_the_reports_book_mk_reads(project: Project, logger):

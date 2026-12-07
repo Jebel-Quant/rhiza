@@ -186,6 +186,32 @@ def _git(project: Path, *args: str) -> None:
     subprocess.run([GIT, *args], cwd=project, check=True, capture_output=True)  # nosec B603
 
 
+def pre_commit_hook_installed(project: Path) -> bool:
+    """Return whether git runs a pre-commit hook in the project, however it was installed.
+
+    prek 0.6.1 stopped writing ``.git/hooks/pre-commit`` where git supports config-based
+    hooks: it registers ``hook.prek-managed-pre-commit.{event,command}`` in ``.git/config``
+    instead, and a commit runs it all the same. ``git hook list`` reports either kind, so
+    asking it checks that the hook runs rather than how it was installed (#1898). A git
+    too old for ``git hook list`` has no config-based hooks either, so there the file is
+    the only kind there can be.
+
+    Args:
+        project: Repository root.
+
+    Returns:
+        True when a commit in *project* would run a pre-commit hook.
+    """
+    listed = subprocess.run(  # nosec B603
+        [GIT, "hook", "list", "pre-commit"], cwd=project, capture_output=True, text=True, check=False
+    )
+    if listed.returncode == 0:
+        return bool(listed.stdout.strip())
+    if "no hooks found" in listed.stderr:
+        return False
+    return (project / ".git" / "hooks" / "pre-commit").is_file()
+
+
 def _init_repo(project: Path, version: str) -> None:
     """Make the project a git repo with its scaffold committed and tagged.
 
