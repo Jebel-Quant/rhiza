@@ -3,7 +3,7 @@
 # <img src="https://jebel-quant.github.io/rhiza/assets/rhiza-logo.svg" alt="Rhiza Logo" width="30" style="vertical-align: middle;"> Rhiza
 ![GitHub Release](https://img.shields.io/github/v/release/jebel-quant/rhiza?sort=semver&color=2FA4A9&label=rhiza)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Jebel-Quant/rhiza/blob/main/LICENSE)
 [![Python versions](https://img.shields.io/badge/Python-3.11%20•%203.12%20•%203.13%20•%203.14-blue?logo=python)](https://www.python.org/)
 [![CI](https://github.com/Jebel-Quant/rhiza/actions/workflows/rhiza_ci.yml/badge.svg?event=push)](https://github.com/Jebel-Quant/rhiza/actions/workflows/rhiza_ci.yml)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg?logo=ruff)](https://github.com/astral-sh/ruff)
@@ -33,7 +33,7 @@ Cookiecutter and copier generate a project once and then let go of it. Rhiza kee
 connection: your configuration is **synced** from a template repository, so improvements to CI
 workflows, linting rules and tooling reach every project that follows it — on your schedule, and
 only where you allow. For the full comparison, see
-[Why not copier or cruft?](docs/reference/WHY_NOT_COPIER_CRUFT.md).
+[Why not copier or cruft?](https://github.com/Jebel-Quant/rhiza/blob/main/docs/reference/WHY_NOT_COPIER_CRUFT.md).
 
 ### Rhiza and its companions
 
@@ -71,7 +71,7 @@ A **profile** is a named preset that expands to a set of **bundles**; you can ad
 bundles alongside it, and `include`/`exclude` patterns for the last mile. `ref` is a tag, and
 on GitHub the `github` bundle's daily `rhiza_sync.yml` workflow raises it for you: when a newer
 release exists it opens a PR that bumps `ref` and carries the synced files (major bumps stay
-manual — see [CONFIG.md](bundles/github/.github/CONFIG.md)).
+manual — see [CONFIG.md](https://github.com/Jebel-Quant/rhiza/blob/main/bundles/github/.github/CONFIG.md)).
 
 `/rhiza:update` then fetches what your selection owns and three-way merges it into a branch, so
 local edits survive and you review the result as a pull request.
@@ -129,7 +129,7 @@ Adopt a Rhiza bundle and your project immediately gains:
 - **Pre-commit hooks** run by [prek](https://github.com/j178/prek) — ruff, bandit, markdownlint, interrogate, actionlint, and the `rhiza-hooks` checks
 - **pytest** with coverage, benchmarks, and property-based testing via Hypothesis
 - **Documentation** via MkDocs + zensical, with optional Marimo notebook exports
-- **Release automation** — version bumping, OIDC PyPI publishing, optional conda-forge recipe *generation* with grayskull (`vars.PUBLISH_CONDA`, defaults to `true`; publication stays with the conda-forge feedstock, see [Conda-forge Recipes](docs/development/CONDA_FORGE.md)), SLSA provenance
+- **Release automation** — version bumping, OIDC PyPI publishing, optional conda-forge recipe *generation* with grayskull (`vars.PUBLISH_CONDA`, defaults to `true`; publication stays with the conda-forge feedstock, see [Conda-forge Recipes](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/CONDA_FORGE.md)), SLSA provenance
 - **Security scanning** — CodeQL, bandit, secret scanning, Dependabot
 
 ## 📁 Available Templates
@@ -225,7 +225,7 @@ Any bundle can be selected on its own — its dependencies are resolved and inst
 | `gitlab-book` | GitLab CI pipeline for documentation publishing to GitLab Pages | `gitlab`, `book`, `core` |
 | `gitlab-quality-review` | Advisory Claude design review of MR diffs — architecture, complexity, test gaps (opt-in) | `gitlab`, `core` |
 
-For a complete reference of every file included in each bundle, see [`.rhiza/template-bundles.yml`](.rhiza/template-bundles.yml).
+For a complete reference of every file included in each bundle, see [`.rhiza/template-bundles.yml`](https://github.com/Jebel-Quant/rhiza/blob/main/.rhiza/template-bundles.yml).
 
 ## 🧩 Integration Guide
 
@@ -247,11 +247,11 @@ Run `/rhiza:init`, merge, then `/rhiza:update`. Afterwards:
 
 **A worked first run — empty directory to synced, scored repository — is
 [rhiza-education Lesson 6](https://github.com/Jebel-Quant/rhiza-education/blob/main/lessons/06-getting-started.md).**
-For sync failures and recovery, see [docs/troubleshooting.md](docs/troubleshooting.md).
+For sync failures and recovery, see [docs/troubleshooting.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/troubleshooting.md).
 
 ## 📋 Available Tasks
 
-The synced [`Makefile`](Makefile) is a shim: it pins `RHIZA_TASK` and forwards every unmatched target to that CLI, so `make test` resolves because `test` is a *task* — not because anything in the `Makefile` mentions it. `make` stays the front door (it is what CI calls and what a stranger types), but the tasks come from [rhiza-task](https://pypi.org/project/rhiza-task/), and `uvx rhiza-task list` is the authoritative list for the pinned version.
+The synced [`Makefile`](https://github.com/Jebel-Quant/rhiza/blob/main/Makefile) is a shim: it pins `RHIZA_TASK` and forwards every unmatched target to that CLI, so `make test` resolves because `test` is a *task* — not because anything in the `Makefile` mentions it. `make` stays the front door (it is what CI calls and what a stranger types), but the tasks come from [rhiza-task](https://pypi.org/project/rhiza-task/), and `uvx rhiza-task list` is the authoritative list for the pinned version.
 
 ### Key Commands
 
@@ -434,8 +434,8 @@ an explicit rule always beats it:
 - **Change a setting** — the table above. `uvx rhiza-task list` shows the tasks and
   `uvx rhiza-task print <setting>` what one currently resolves to.
 
-Worked examples: [CUSTOMIZATION.md](docs/guides/CUSTOMIZATION.md) and
-[EXTENDING_RHIZA.md](docs/guides/EXTENDING_RHIZA.md). The tutorial version is
+Worked examples: [CUSTOMIZATION.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/guides/CUSTOMIZATION.md) and
+[EXTENDING_RHIZA.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/guides/EXTENDING_RHIZA.md). The tutorial version is
 [rhiza-education Lesson 10](https://github.com/Jebel-Quant/rhiza-education/blob/main/lessons/10-customizing-safely.md).
 
 ### Documentation Examples
@@ -461,17 +461,17 @@ Hello, World!
 
 | Topic | Where |
 |-------|-------|
-| Command and file cheat sheet | [QUICK_REFERENCE.md](docs/guides/QUICK_REFERENCE.md) |
-| Every bundle and profile | [BUNDLE_TAXONOMY.md](docs/reference/BUNDLE_TAXONOMY.md) |
-| Terms used throughout | [GLOSSARY.md](docs/reference/GLOSSARY.md) |
-| The tools in the stack | [TOOLS_REFERENCE.md](docs/reference/TOOLS_REFERENCE.md) |
-| Docs site (MkDocs + zensical) | [BOOK.md](docs/guides/BOOK.md) |
-| Marimo notebooks · Marp slides | [MARIMO.md](docs/development/MARIMO.md) · [PRESENTATION.md](docs/development/PRESENTATION.md) |
-| Dev containers · Docker | [DEVCONTAINER.md](docs/development/DEVCONTAINER.md) · [DOCKER.md](docs/development/DOCKER.md) |
-| Releases and the changelog | [CHANGELOG_GUIDE.md](docs/ops/CHANGELOG_GUIDE.md) |
-| What CI enforces, and where | [CI_ENFORCEMENT.md](docs/operations/CI_ENFORCEMENT.md) |
-| Technical debt · roadmap | [TECHNICAL_DEBT.md](docs/ops/TECHNICAL_DEBT.md) · [PROJECT_BOARD.md](docs/ops/PROJECT_BOARD.md) |
-| One patch across many bundles | [GLOBAL_PATCH.md](docs/ops/GLOBAL_PATCH.md) |
+| Command and file cheat sheet | [QUICK_REFERENCE.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/guides/QUICK_REFERENCE.md) |
+| Every bundle and profile | [BUNDLE_TAXONOMY.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/reference/BUNDLE_TAXONOMY.md) |
+| Terms used throughout | [GLOSSARY.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/reference/GLOSSARY.md) |
+| The tools in the stack | [TOOLS_REFERENCE.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/reference/TOOLS_REFERENCE.md) |
+| Docs site (MkDocs + zensical) | [BOOK.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/guides/BOOK.md) |
+| Marimo notebooks · Marp slides | [MARIMO.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/MARIMO.md) · [PRESENTATION.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/PRESENTATION.md) |
+| Dev containers · Docker | [DEVCONTAINER.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/DEVCONTAINER.md) · [DOCKER.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/DOCKER.md) |
+| Releases and the changelog | [CHANGELOG_GUIDE.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/ops/CHANGELOG_GUIDE.md) |
+| What CI enforces, and where | [CI_ENFORCEMENT.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/operations/CI_ENFORCEMENT.md) |
+| Technical debt · roadmap | [TECHNICAL_DEBT.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/ops/TECHNICAL_DEBT.md) · [PROJECT_BOARD.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/ops/PROJECT_BOARD.md) |
+| One patch across many bundles | [GLOBAL_PATCH.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/ops/GLOBAL_PATCH.md) |
 
 **Private packages:** the workflows already configure git authentication with the default
 `GITHUB_TOKEN`, so a `[tool.uv.sources]` entry pointing at another repository in the same
@@ -487,8 +487,8 @@ newer template release and opens the sync PR itself; `/rhiza:update` does the sa
 machine, on any platform and for major bumps.
 
 GitLab specifics (variables, runners, Pages) are in
-**[.gitlab/README.md](bundles/gitlab/.gitlab/README.md)**; what each check enforces and where it
-runs is in [CI_ENFORCEMENT.md](docs/operations/CI_ENFORCEMENT.md).
+**[.gitlab/README.md](https://github.com/Jebel-Quant/rhiza/blob/main/bundles/gitlab/.gitlab/README.md)**; what each check enforces and where it
+runs is in [CI_ENFORCEMENT.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/operations/CI_ENFORCEMENT.md).
 
 ## 📖 Learning Resources
 
@@ -516,13 +516,13 @@ make install
 make test && make fmt
 ```
 
-Branch, commit, open a PR. [CONTRIBUTING.md](.rhiza/CONTRIBUTING.md) has the conventions,
-[TESTS.md](docs/development/TESTS.md) explains the suite's layout, and
-[EXTENDING_RHIZA.md](docs/guides/EXTENDING_RHIZA.md) is the checklist for adding a bundle.
+Branch, commit, open a PR. [CONTRIBUTING.md](https://github.com/Jebel-Quant/rhiza/blob/main/.rhiza/CONTRIBUTING.md) has the conventions,
+[TESTS.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/TESTS.md) explains the suite's layout, and
+[EXTENDING_RHIZA.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/guides/EXTENDING_RHIZA.md) is the checklist for adding a bundle.
 
 ## 📄 License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License - see the [LICENSE](https://github.com/Jebel-Quant/rhiza/blob/main/LICENSE) file for details.
 
 ## 🙏 Acknowledgments
 
