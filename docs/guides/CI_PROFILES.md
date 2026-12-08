@@ -173,7 +173,7 @@ branch push.
 
 Profiles and runners are independent. The `test-runner` and `quality-runner` inputs
 decide where jobs run, never which jobs or Python versions; see
-[Choosing CI Runners](CUSTOMIZATION.md#choosing-ci-runners).
+[Choosing CI Runners](CUSTOMIZATION.md#-choosing-ci-runners).
 
 The profiles do not change documentation publishing, benchmarks, release
 automation or GitLab pipelines. Those keep the bundle selection and repository
