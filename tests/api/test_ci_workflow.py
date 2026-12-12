@@ -120,9 +120,8 @@ def test_ci_minimal_deps_job_runs_the_import_test_through_the_task_graph(root):
 def test_the_pinned_cli_carries_test_minimal():
     """The ``minimal-deps`` job calls a task the pinned rhiza-task must have.
 
-    ``test-minimal`` arrived in rhiza-task after 1.15.0. Until the pin moves past that, the
-    job would fail every consumer's ``CI gate`` with an unknown-task error, so this holds the
-    branch red with the reason instead of leaving the dependency to a PR note.
+    ``test-minimal`` arrived in rhiza-task 1.16.0. A pin older than that would fail every
+    consumer's ``CI gate`` with an unknown-task error, so this fails first, with the reason.
     """
     registry = require_registry()
     assert resolves(registry, "python", "test-minimal"), (
