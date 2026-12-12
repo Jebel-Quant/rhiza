@@ -157,6 +157,7 @@ def test_profile_retains_quality_and_security_gates(planned, profile, event_name
     required = set(json.loads(plan["required_jobs"]))
     assert {"generate-matrix", "test"} <= required
     assert ("lowest-deps" in required) == lowest
+    assert "minimal-deps" in required  # every preset, every trigger (#1904)
     assert ("typecheck" in required) == (not lean)
     assert ({"quality"} if lean else _QUALITY) <= required
 
@@ -191,7 +192,7 @@ def test_documentation_change_detection(consumer, profile, event_name, paths, do
     assert plan["run_tests"] == str(not docs_only).lower()
     assert ("test" in required) == (not docs_only)
     if docs_only:
-        assert not {"test", "typecheck", "lowest-deps"} & required
+        assert not {"test", "typecheck", "lowest-deps", "minimal-deps"} & required
     assert ({"quality"} if profile == "lean" else _QUALITY) <= required
 
 
@@ -285,6 +286,7 @@ _PLANNED = "needs.generate-matrix.outputs"
 _CONDITIONS = {
     "test": f"{_PLANNED}.run_tests == 'true'",
     "lowest-deps": f"{_PLANNED}.run_lowest == 'true'",
+    "minimal-deps": f"{_PLANNED}.run_minimal == 'true'",
     "typecheck": f"{_PLANNED}.consolidated != 'true' && {_PLANNED}.run_tests == 'true'",
     "quality": f"{_PLANNED}.consolidated == 'true'",
 }
@@ -414,7 +416,7 @@ def test_gate_rejects_empty_plan(consumer):
 
 # Runner selection (#1764): the caller's value reaches `runs-on` unchanged, or planning fails.
 _QUALITY_JOBS = _QUALITY | {"typecheck", "quality"}
-_TEST_JOBS = {"lowest-deps"}
+_TEST_JOBS = {"lowest-deps", "minimal-deps"}
 _HOSTED_JOBS = {"generate-matrix", "ci-gate"}
 
 
