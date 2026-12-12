@@ -67,11 +67,12 @@ def test_test_gate_runs_pytest_and_writes_the_reports_book_mk_reads(project: Pro
     single-colon rule in either file would make this fail rather than run nothing.
     """
     out = gate(project, "test", logger)
-    # Two items: the scaffold's own test plus the starter the layer ships (#1476).
-    # `[2 items]` rather than "collected 2 items": test.mk runs pytest under xdist,
-    # which replaces the collection line with "N workers [2 items]".
-    assert "[2 items]" in out, f"pytest did not collect both tests:\n{out}"
-    assert "2 passed" in out, f"pytest did not report both tests passing:\n{out}"
+    # Four items: the scaffold's own test, the packaging starter the layer ships (#1476),
+    # and one import test per scaffold module, `demo` and `demo.greeting` (#1904).
+    # `[4 items]` rather than "collected 4 items": test.mk runs pytest under xdist,
+    # which replaces the collection line with "N workers [4 items]".
+    assert "[4 items]" in out, f"pytest did not collect all four tests:\n{out}"
+    assert "4 passed" in out, f"pytest did not report all four tests passing:\n{out}"
 
     coverage_xml = project.path / "_tests" / "coverage.xml"
     assert coverage_xml.is_file(), "`make test` did not write _tests/coverage.xml"
@@ -298,7 +299,7 @@ def test_all_runs_the_whole_gate_set(project: Project, logger):
     for gate_name, evidence in (
         ("fmt", "ruff format"),
         ("deps", "deptry"),
-        ("test", "[2 items]"),  # the scaffold's test plus the layer's starter (#1476)
+        ("test", "[4 items]"),  # scaffold test, layer starter (#1476), two import tests (#1904)
         ("docs-coverage", "interrogate -vv"),
         ("security", "bandit -r"),
         ("license", "pip-licenses"),

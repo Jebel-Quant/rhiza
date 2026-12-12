@@ -146,7 +146,9 @@ Rules:
 
 - `python-core` and `go-core` ship a **starter test** (`tests/test_rhiza_packaging.py`,
   `internal/version/version_test.go`), because a freshly synced repo with no tests would
-  otherwise pass `make test` while running nothing.
+  otherwise pass `make test` while running nothing. `python-core` also ships
+  `tests/test_rhiza_imports.py`, which imports every module under the source folder, so a
+  module-level import of an optional package fails when run with core dependencies only (#1904).
 
 **Two test suites cover the layers.** `tests/api/test_language_layer.py` asserts the
 contract from dry-run output — fast, offline, never invokes a toolchain. `tests/e2e/`
