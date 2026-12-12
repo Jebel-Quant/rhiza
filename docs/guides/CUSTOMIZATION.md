@@ -129,7 +129,7 @@ route its jobs elsewhere, for example to self-hosted or third-party runners:
 
 | input | jobs it routes |
 | --- | --- |
-| `test-runner` | the Linux entries of the test matrix, and `lowest-deps` |
+| `test-runner` | the Linux entries of the test matrix, `lowest-deps` and `minimal-deps` |
 | `quality-runner` | `typecheck`, `deptry`, `rhiza-test`, `pre-commit`, `docs-coverage`, `security`, `dist-check`, `license`, and the lean profile's `quality` |
 
 `generate-matrix` and `CI gate` always stay on `ubuntu-latest`, so planning never waits
@@ -189,7 +189,8 @@ Each label list pairs a static label (`private-linux`) with one derived from
 `github.run_id` and `github.run_attempt`, so a re-run asks for fresh runners rather than
 matching ones left over from the previous attempt. Every routed job requests exactly those
 labels, so the runner provider must register a matching runner for each queued job: one
-per Linux test-matrix entry, one for `lowest-deps` when it runs, and one per quality job.
+per Linux test-matrix entry, one each for `lowest-deps` and `minimal-deps` when they run,
+and one per quality job.
 Rhiza only passes the labels to `runs-on`. How runners are created and matched is up to the
 provider.
 
