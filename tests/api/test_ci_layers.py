@@ -122,7 +122,8 @@ class TestPlanner:
         assert json.loads(plan["test_matrix"]) == [layer]
         assert json.loads(plan["typecheck_matrix"]) == [layer]
         assert plan["run_lowest"] == "false"
-        assert "lowest-deps" not in json.loads(plan["required_jobs"])
+        assert plan["run_minimal"] == "false"
+        assert not {"lowest-deps", "minimal-deps"} & set(json.loads(plan["required_jobs"]))
 
     @pytest.mark.parametrize("layer", ["rust", "go"])
     def test_a_toolchain_layer_keeps_every_quality_gate(self, project, layer):
@@ -156,6 +157,8 @@ class TestPlanner:
         assert plan["primary"] == "3.13"
         assert json.loads(plan["typecheck_matrix"]) == ["3.12", "3.13"]
         assert plan["run_lowest"] == "true"
+        assert plan["run_minimal"] == "true"
+        assert "minimal-deps" in json.loads(plan["required_jobs"])
 
     @pytest.mark.parametrize("layer", ["", "python rust", "java"])
     def test_anything_but_one_layer_fails_planning(self, project, layer):
@@ -226,9 +229,14 @@ class TestToolchains:
         for name in _TOOLCHAINS:
             assert names.index(name) < first_gate
 
-    def test_lowest_deps_installs_no_toolchain(self):
-        """test-lowest is Python's, and the planner never schedules it elsewhere."""
-        names = {s.get("name") for s in _JOBS["lowest-deps"]["steps"]}
+    @pytest.mark.parametrize("job", ["lowest-deps", "minimal-deps"])
+    def test_a_python_only_job_installs_no_toolchain(self, job):
+        """test-lowest and test-minimal are Python's, and the planner never schedules them elsewhere.
+
+        Args:
+            job: A job only the Python layer plans.
+        """
+        names = {s.get("name") for s in _JOBS[job]["steps"]}
         assert not names & set(_TOOLCHAINS)
 
     @pytest.mark.parametrize("job", ["test", "typecheck", "quality"])

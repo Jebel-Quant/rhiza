@@ -9,7 +9,9 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.registry import pin as registry_pin
 from tests.registry import require as require_registry
+from tests.registry import resolves
 
 MULTI_OS_MATRIX = 'RHIZA_CI_OS_MATRIX=["ubuntu-latest","windows-latest"]'
 WORKFLOW_PATH = Path(".github") / "workflows" / "rhiza_ci.yml"
@@ -97,6 +99,38 @@ def test_ci_lowest_deps_job_reaches_pytest_through_the_task_graph(root):
     )
 
 
+def test_ci_minimal_deps_job_runs_the_import_test_through_the_task_graph(root):
+    """The core-dependency job delegates to ``test-minimal``, never to a bare ``uv`` (#1904).
+
+    The same route rule as ``lowest-deps``: a hand-written ``uv run --isolated
+    --no-default-groups`` would bypass ``setup``, and with it a repository's
+    ``local-setup.sh`` (#1666).
+    """
+    with (root / WORKFLOW_PATH).open(encoding="utf-8") as fh:
+        workflow = yaml.safe_load(fh)
+
+    run_steps = [step.get("run", "") for step in workflow["jobs"]["minimal-deps"].get("steps", [])]
+
+    assert 'uvx "$RHIZA_TASK" test-minimal --strict' in run_steps
+    assert not any(re.search(r"(?<![-\w])uv (sync|run)\b", run) for run in run_steps), (
+        "a bare `uv sync`/`uv run` here bypasses `setup` -- see #1666"
+    )
+
+
+def test_the_pinned_cli_carries_test_minimal():
+    """The ``minimal-deps`` job calls a task the pinned rhiza-task must have.
+
+    ``test-minimal`` arrived in rhiza-task after 1.15.0. Until the pin moves past that, the
+    job would fail every consumer's ``CI gate`` with an unknown-task error, so this holds the
+    branch red with the reason instead of leaving the dependency to a PR note.
+    """
+    registry = require_registry()
+    assert resolves(registry, "python", "test-minimal"), (
+        f"{registry_pin()} has no `test-minimal` task, which `rhiza_ci.yml`'s `minimal-deps` job "
+        f"runs. Release rhiza-task with it (Jebel-Quant/rhiza#1904), then bump every RHIZA_TASK pin."
+    )
+
+
 def test_ci_jobs_define_timeout_budgets(root):
     """CI jobs must define explicit timeout budgets."""
     with (root / WORKFLOW_PATH).open(encoding="utf-8") as fh:
@@ -107,6 +141,7 @@ def test_ci_jobs_define_timeout_budgets(root):
         "generate-matrix": 5,
         "test": 20,
         "lowest-deps": 20,
+        "minimal-deps": 10,
         "typecheck": 5,
         "deptry": 5,
         "pre-commit": 5,

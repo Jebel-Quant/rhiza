@@ -100,6 +100,7 @@ jobs:
       test_os: ${{ steps.plan.outputs.test_os }}
       run_tests: ${{ steps.plan.outputs.run_tests }}
       run_lowest: ${{ steps.plan.outputs.run_lowest }}
+      run_minimal: ${{ steps.plan.outputs.run_minimal }}
       consolidated: ${{ steps.plan.outputs.consolidated }}
       required_jobs: ${{ steps.plan.outputs.required_jobs }}
       test_runner: ${{ steps.plan.outputs.test_runner }}
@@ -359,6 +360,10 @@ jobs:
           # test-lowest resolves Python's lowest-direct dependencies; cargo and go have no
           # equivalent the layers run.
           run_lowest = run_tests and layer == "python" and (full or profile == "comprehensive")
+          # test-minimal imports every module with only the core dependencies installed
+          # (#1904): Python's extras and dependency groups have no Rust or Go equivalent the
+          # layers sync. Every profile runs it -- it is one resolve and one import per module.
+          run_minimal = run_tests and layer == "python"
           required = ["generate-matrix"]
           if run_tests:
               required.append("test")
@@ -366,6 +371,8 @@ jobs:
                   required.append("typecheck")
           if run_lowest:
               required.append("lowest-deps")
+          if run_minimal:
+              required.append("minimal-deps")
           required += ["quality"] if consolidated else [
               "deptry", "rhiza-test", "pre-commit", "docs-coverage", "security", "license", "dist-check"
           ]
@@ -378,6 +385,7 @@ jobs:
               "typecheck_matrix": versions,
               "run_tests": run_tests,
               "run_lowest": run_lowest,
+              "run_minimal": run_minimal,
               "consolidated": consolidated,
               "required_jobs": required,
               # Dumped here so a bare label still reaches `fromJSON` as a JSON string.
@@ -606,6 +614,56 @@ jobs:
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
         run: uvx "$RHIZA_TASK" test-lowest --strict
+
+  minimal-deps:
+    needs: generate-matrix
+    if: needs.generate-matrix.outputs.run_minimal == 'true'
+    permissions:
+      contents: read
+      actions: read
+    name: Core-dependency imports
+    # CI budget: ≤10 min (one isolated resolve, one import per module).
+    timeout-minutes: 10
+    runs-on: ${{ fromJSON(needs.generate-matrix.outputs.test_runner) }}
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          # Importing a module runs its top level, which may read a data file; an
+          # LFS-tracked one would arrive as a pointer file without this.
+          lfs: true
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.13.13"
+
+      - *consumer_setup_guard
+
+      - *consumer_setup_run
+
+      - name: Configure git auth for private packages
+        uses: jebel-quant/actions/configure-git-auth@6d52725ca371d609489c5b50236965ad70bbe528 # v1
+        with:
+          token: ${{ secrets.GH_PAT }}
+
+      - name: Import every module with core dependencies only (test-minimal gate)
+        # Every other job syncs `--all-extras --all-groups`, so a module that imports an
+        # optional package at load time passes them all and breaks `import <package>` for
+        # every user of the plain package -- cvxcla v3.0.0 shipped exactly that (#1904).
+        # rhiza-task's `test-minimal` runs python-core's `tests/test_rhiza_imports.py` in an
+        # `--isolated --no-default-groups` environment holding the core dependencies plus
+        # pytest. Only that test, and no coverage: code behind an optional import is meant
+        # to go unrun here.
+        env:
+          UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
+        run: uvx "$RHIZA_TASK" test-minimal --strict
 
   typecheck:
     if: needs.generate-matrix.outputs.consolidated != 'true' && needs.generate-matrix.outputs.run_tests == 'true'
@@ -1122,7 +1180,7 @@ jobs:
     timeout-minutes: 5
     # Inspect every planned job, even when a dependency failed or was skipped.
     if: always() && (github.event_name != 'push' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
-    needs: [generate-matrix, test, typecheck, lowest-deps, quality, deptry, rhiza-test, pre-commit, docs-coverage, security, license, dist-check]
+    needs: [generate-matrix, test, typecheck, lowest-deps, minimal-deps, quality, deptry, rhiza-test, pre-commit, docs-coverage, security, license, dist-check]
     runs-on: ubuntu-latest
     steps:
       - name: Harden the runner (Audit all outbound calls)

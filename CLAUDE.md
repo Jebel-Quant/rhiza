@@ -262,9 +262,12 @@ Rust or Go from checksum-verified downloads. `release:build` then runs
   `CI gate` job — a required check.
 - `rhiza_ci.yml`, `rhiza_codeql.yml` and `rhiza_weekly.yml` serve every layer: each asks
   `rhiza-task print layers`. CI plans one toolchain entry instead of a Python matrix, with
-  no `lowest-deps`, and installs the Rust or Go toolchain in every gate job. CodeQL analyses
+  no `lowest-deps` or `minimal-deps`, and installs the Rust or Go toolchain in every gate job. CodeQL analyses
   the layer's language. The weekly `dep-compat-test` and `advisories` jobs run for Python only
   (`tests/api/test_ci_layers.py`). A non-Python project sets its CI profile in `rhiza.toml`.
+- `rhiza_ci.yml`'s `minimal-deps` job (Python, every profile) runs rhiza-task's
+  `test-minimal`: `tests/test_rhiza_imports.py` in an `--isolated --no-default-groups`
+  environment, so a module importing an optional package at load time fails `CI gate` (#1904).
 - `rhiza_e2e.yml` is the only place the Rust and Go layers execute in this repo. Its `E2E gate` job is
   the mother repo's second required check, passing only when every layer succeeded.
 - Python dependency advisories are audited **weekly**, not gated: `rhiza_weekly.yml`'s
