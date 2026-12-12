@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.15.2] - 2026-12-12
+
+### New Features
+- Pin rhiza-hooks v2.0.0 and run check-template-lock-ref in the core bundles (#1896)
+
+### Bug Fixes
+- *(github-python)* Ship the conda recipe workflow only to Python projects (#1897) (#1900)
+- *(docs)* Make README links and anchors resolve on the docs site (#1902)
+
+### Dependencies
+- *(deps)* Pin pytest-rhiza 0.8.0 (#1895)
+- *(deps)* Update renovate/renovate docker tag to v45.17.1 (#1899)
+- *(deps)* Update dependency rhiza-task to v1.15.0 (#1898)
+- *(deps)* Update dependency rhiza-task to v1.16.0 (#1908)
+- *(deps)* Combine #1905, #1906, #1907 and #1909 (#1913)
+
+### Maintenance
+- *(e2e)* Check that git runs the pre-commit hook, not where prek put it (#1901)
+- Chore(deps)(deps): bump the github-actions group with 5 updates (#1903)
+- Combine #1910, #1911 and #1912 (#1914)
+
 ## [1.15.1] - 2026-12-05
 
 ### Dependencies
