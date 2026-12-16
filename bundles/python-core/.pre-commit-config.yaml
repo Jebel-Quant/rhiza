@@ -84,7 +84,7 @@ repos:
         groups: ["python", "security", "slow"]
 
   - repo: https://github.com/betterleaks/betterleaks
-    rev: 39d5bdcf34db54e944facac5cf6e8b03db5e2b99  # frozen: v1.10.1
+    rev: a3c0cbf77ff855d0d11eae82ee5c695d154316e2  # frozen: v2.0.2
     hooks:
       - id: betterleaks
         groups: ["security", "slow"]
