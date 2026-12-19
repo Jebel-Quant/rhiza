@@ -41,7 +41,7 @@ quality-review:claude:
   timeout: 10m
   stage: test
   needs: []
-  image: node:26.15.0-bookworm@sha256:b355f0cc26c413eda7a4e04be3d14a992b5aa37ee2a5d772f626f01f77c47255
+  image: node:26.15.1-bookworm@sha256:7c3962174e5880a36b74e44dccae51732f84818f4223577994084ffbcb2dc9da
   # Advisory only — must never block the merge request.
   allow_failure: true
   variables:
