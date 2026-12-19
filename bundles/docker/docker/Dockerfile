@@ -10,7 +10,7 @@ ARG PYTHON_VERSION=3.12
 # ================================
 # Stage 1: Builder
 # ================================
-FROM ghcr.io/astral-sh/uv:0.13.16-python${PYTHON_VERSION}-trixie-slim AS builder
+FROM ghcr.io/astral-sh/uv:0.14.0-python${PYTHON_VERSION}-trixie-slim AS builder
 
 WORKDIR /app
 
