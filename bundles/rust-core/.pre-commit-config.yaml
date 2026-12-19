@@ -88,7 +88,7 @@ repos:
         groups: ["lint", "fast"]
 
   - repo: https://github.com/betterleaks/betterleaks
-    rev: a3c0cbf77ff855d0d11eae82ee5c695d154316e2  # frozen: v2.0.2
+    rev: bc75d2b1c15aa90276023ec7fd4c61ef5853af76  # frozen: v2.0.3
     hooks:
       - id: betterleaks
         groups: ["security", "slow"]
