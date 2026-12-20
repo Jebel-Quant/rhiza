@@ -150,25 +150,38 @@ def test_every_expensive_job_waits_on_the_gate(name):
         assert "failure()" not in condition
 
 
+def _gate_runs(name: str) -> tuple[dict, list[str]]:
+    """Return a workflow's ``profile`` job and its ``run`` scripts, the gate's own step excluded."""
+    job = _load(_WORKFLOWS / name)["jobs"]["profile"]
+    return job, [step["run"] for step in job["steps"] if "run" in step and step.get("id") != "profile"]
+
+
 @pytest.mark.parametrize("name", sorted(_GATED))
 def test_gate_job_is_cheap_and_hardened(name):
-    """The gate checks out, reads one file and exits: no install, no matrix, a short budget.
-
-    CodeQL's gate installs uv for one call, ``rhiza-task print layers``, because the
-    language it analyses is the layer's (#1847). Nothing is synced or installed.
-    """
+    """The gate checks out, reads one file and exits: no matrix, a short budget, read-only."""
     job = _load(_WORKFLOWS / name)["jobs"]["profile"]
     assert job["runs-on"] == "ubuntu-latest"
     assert job["timeout-minutes"] <= 5
     assert job["permissions"] == {"contents": "read"}
     assert "strategy" not in job
     assert job["steps"][0]["uses"].startswith("step-security/harden-runner@")
-    runs = [step["run"] for step in job["steps"] if "run" in step and step.get("id") != "profile"]
-    if name == "rhiza_codeql.yml":
-        assert runs == ['echo "layer=$(uvx "$RHIZA_TASK" print layers)" >> "$GITHUB_OUTPUT"']
-    else:
-        assert not runs
-        assert not any("setup-uv" in step.get("uses", "") for step in job["steps"])
+
+
+@pytest.mark.parametrize("name", sorted(set(_GATED) - {"rhiza_codeql.yml"}))
+def test_gate_job_installs_nothing(name):
+    """Apart from CodeQL's, a gate runs no script of its own and sets up no uv."""
+    job, runs = _gate_runs(name)
+    assert not runs
+    assert not any("setup-uv" in step.get("uses", "") for step in job["steps"])
+
+
+def test_codeql_gate_only_asks_for_the_layer():
+    """CodeQL's gate installs uv for one call, ``rhiza-task print layers``.
+
+    The language it analyses is the layer's (#1847). Nothing is synced or installed.
+    """
+    _, runs = _gate_runs("rhiza_codeql.yml")
+    assert runs == ['echo "layer=$(uvx "$RHIZA_TASK" print layers)" >> "$GITHUB_OUTPUT"']
 
 
 @pytest.mark.parametrize(
