@@ -207,6 +207,7 @@ def require_distributions(directory: Path, publisher: str = "pypi") -> None:
 
     A wheel or sdist for the Python publishers; a ``.crate`` for ``crates``.
     """
+    patterns: tuple[str, ...]
     if publisher == "crates":
         patterns, kind = ("*.crate",), "crate"
     else:

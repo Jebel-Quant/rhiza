@@ -141,7 +141,7 @@ permissions:
 # workflow's RHIZA_TASK, and moved with them by the same Renovate rule, so the release and CI
 # run one version of the check rather than two.
 env:
-  RHIZA_TASK: rhiza-task@1.16.0
+  RHIZA_TASK: rhiza-task@1.17.0
 
 jobs:
   tag:
@@ -722,7 +722,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           repository: jebel-quant/rhiza
-          ref: 2729ce431fd240ef796a8603a786a68dc4b37949
+          ref: 12a641c13518f5fd2fc69018039bf85054710ed7
           path: .rhiza-release-tools
           sparse-checkout: bundles/github/.rhiza/scripts
           persist-credentials: false
