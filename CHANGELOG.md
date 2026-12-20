@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.15.3] - 2026-12-19
+
+### Dependencies
+- *(deps)* Update renovate/renovate docker tag to v45.38.0 (#1918)
+- *(deps)* Update pre-commit hook betterleaks/betterleaks to v2 (#1919)
+- *(deps)* Lock file maintenance (#1920)
+- *(deps)* Update pre-commit hook shellcheck-py to v0.12.0.1 (#1917)
+- *(deps)* Update dependency uv to v0.13.16 (#1922)
+- *(deps)* Update pre-commit hook astral-sh/uv-pre-commit to v0.13.16 (#1923)
+- *(deps)* Update alpine docker tag to v3.25.1 (#1921)
+- *(deps)* Update node.js to v26.15.1 (#1924)
+- *(deps)* Update renovate/renovate docker tag to v45.43.8 (#1929)
+- *(deps)* Lock file maintenance (#1930)
+- *(deps)* Update pre-commit hook astral-sh/uv-pre-commit to v0.14.0 (#1928)
+- *(deps)* Update dependency uv to v0.14.0 (#1927)
+- *(deps)* Update pre-commit hook betterleaks/betterleaks to v2.0.3 (#1926)
+- *(deps)* Update pre-commit hook astral-sh/ruff-pre-commit to v0.17.8 (#1925)
+
+### Maintenance
+- Chore(deps)(deps): bump the github-actions group with 3 updates (#1916)
+
 ## [1.15.2] - 2026-12-12
 
 ### New Features
