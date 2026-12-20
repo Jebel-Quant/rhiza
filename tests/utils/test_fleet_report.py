@@ -145,24 +145,34 @@ class TestCiState:
         assert fleet._ci_state(runs) == "failure"
 
 
+def _first_cells(report: str, repos: set[str]) -> list[str]:
+    """Return, in order, the first table cell of every report line that names one of ``repos``."""
+    cells = (line.split("|")[1].strip() for line in report.splitlines() if "|" in line)
+    return [cell for cell in cells if cell in repos]
+
+
 class TestRender:
     """The Markdown report."""
 
-    def test_rows_sort_most_behind_first_and_errors_show(self, fleet: ModuleType) -> None:
-        """The consumers that need attention come first."""
-        rows = [
+    @pytest.fixture
+    def rows(self, fleet: ModuleType) -> list:
+        """One current, one stale, one unpinned and one errored consumer."""
+        return [
             fleet.Consumer("a/current", ref="v1.14.3", behind=0, profiles=["github-project"], ci="success"),
             fleet.Consumer("b/stale", ref="v1.10.0", behind=5, ci="failure", sync_pr="#3", sync_pr_opened="2026-11-01"),
             fleet.Consumer("c/legacy"),
             fleet.Consumer("d/broken", error="GhError: HTTP 500"),
         ]
+
+    def test_rows_sort_most_behind_first(self, fleet: ModuleType, rows: list) -> None:
+        """The consumers that need attention come first."""
+        report = fleet.render(rows, (1, 14, 3), "2026-12-02")
+        assert _first_cells(report, {row.repo for row in rows}) == ["b/stale", "a/current", "c/legacy", "d/broken"]
+
+    def test_summary_sync_pr_unpinned_errors_and_profiles_show(self, fleet: ModuleType, rows: list) -> None:
+        """Every column a maintainer acts on reaches the report."""
         report = fleet.render(rows, (1, 14, 3), "2026-12-02")
         assert "4 consumers found; latest release v1.14.3; 1 on it." in report
-        repos = {row.repo for row in rows}
-        order = [
-            cell for line in report.splitlines() if (cell := line.split("|")[1].strip() if "|" in line else "") in repos
-        ]
-        assert order == ["b/stale", "a/current", "c/legacy", "d/broken"]
         assert "| #3 (since 2026-11-01) |" in report
         assert "| c/legacy | unpinned | ? |" in report
         assert "| d/broken | error |" in report

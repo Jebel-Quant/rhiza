@@ -294,6 +294,28 @@ _GITLAB_OVERLAYS = tuple(spec for spec in _OVERLAYS if spec.platform == "gitlab"
 _GITLAB_OVERLAY_IDS = tuple(spec.bundle for spec in _GITLAB_OVERLAYS)
 
 
+def _job_uses(doc: object) -> list[str]:
+    """Return the string ``uses:`` of every well-formed job in a workflow document."""
+    jobs = (doc.get("jobs") or {}) if isinstance(doc, dict) else {}
+    return [job["uses"] for job in jobs.values() if isinstance(job, dict) and isinstance(job.get("uses"), str)]
+
+
+def _stub_workflow_jobs(spec: OverlaySpec, root: Path) -> list[tuple[str, object]]:
+    """Return ``(workflow name, jobs)`` for each stub workflow a GitHub overlay ships."""
+    workflows_dir = root / "bundles" / spec.bundle / _WORKFLOW_DIR["github"]
+    result = []
+    for wf_name in (w for w in spec.workflows if w not in _NON_STUB_RHIZA_WORKFLOWS):
+        doc = _load_workflow_doc(workflows_dir / wf_name)
+        result.append((wf_name, doc.get("jobs") if isinstance(doc, dict) else None))
+    return result
+
+
+def _delegates_to_rhiza(job: dict) -> bool:
+    """Whether a job's ``uses:`` is a string naming a jebel-quant/rhiza reusable workflow."""
+    uses = job.get("uses")
+    return isinstance(uses, str) and uses.startswith(_REUSABLE_WORKFLOW_PREFIX)
+
+
 class TestGithubOverlayWiring:
     """GitHub overlays must delegate to the matching jebel-quant/rhiza reusable workflow."""
 
@@ -311,38 +333,28 @@ class TestGithubOverlayWiring:
             expected_target = f"{_REUSABLE_WORKFLOW_PREFIX}{wf_name}"
             doc = _load_workflow_doc(workflows_dir / wf_name)
             assert isinstance(doc, dict), f"[{spec.bundle}] {wf_name}: not a YAML mapping"
-            job_uses = [
-                job.get("uses")
-                for job in (doc.get("jobs") or {}).values()
-                if isinstance(job, dict) and isinstance(job.get("uses"), str)
-            ]
+            job_uses = _job_uses(doc)
             assert any(u.startswith(expected_target) for u in job_uses), (
                 f"[{spec.bundle}] {wf_name}: no job delegates to '{expected_target}@<ref>'; job uses found: {job_uses}"
             )
 
     @pytest.mark.parametrize("spec", _GITHUB_OVERLAYS, ids=_GITHUB_OVERLAY_IDS)
+    def test_stub_workflows_define_jobs(self, spec: OverlaySpec, root: Path) -> None:
+        """Every GitHub overlay stub workflow defines at least one job."""
+        for wf_name, jobs in _stub_workflow_jobs(spec, root):
+            assert jobs, f"[{spec.bundle}] {wf_name}: no jobs defined"
+
+    @pytest.mark.parametrize("spec", _GITHUB_OVERLAYS, ids=_GITHUB_OVERLAY_IDS)
     def test_workflows_are_thin_stubs(self, spec: OverlaySpec, root: Path) -> None:
         """GitHub overlay workflows are thin stubs: jobs delegate via ``uses:`` and define no inline steps."""
-        workflows_dir = root / "bundles" / spec.bundle / _WORKFLOW_DIR["github"]
-        for wf_name in (w for w in spec.workflows if w not in _NON_STUB_RHIZA_WORKFLOWS):
-            doc = _load_workflow_doc(workflows_dir / wf_name)
-            jobs = doc.get("jobs") if isinstance(doc, dict) else None
-            assert jobs, f"[{spec.bundle}] {wf_name}: no jobs defined"
-            for job_name, job in jobs.items():
-                assert isinstance(job, dict), f"[{spec.bundle}] {wf_name}: job '{job_name}' is malformed"
-                uses = job.get("uses")
-                assert isinstance(uses, str), (
-                    f"[{spec.bundle}] {wf_name}: job '{job_name}' has no string 'uses:' delegating to a "
-                    f"{_REUSABLE_WORKFLOW_PREFIX}* reusable workflow"
+        for wf_name, jobs in _stub_workflow_jobs(spec, root):
+            for job_name, job in (jobs or {}).items():
+                where = f"[{spec.bundle}] {wf_name}: job '{job_name}'"
+                assert isinstance(job, dict), f"{where} is malformed"
+                assert _delegates_to_rhiza(job), (
+                    f"{where} has no string 'uses:' delegating to a {_REUSABLE_WORKFLOW_PREFIX}* reusable workflow"
                 )
-                assert uses.startswith(_REUSABLE_WORKFLOW_PREFIX), (
-                    f"[{spec.bundle}] {wf_name}: job '{job_name}' does not delegate to a "
-                    f"{_REUSABLE_WORKFLOW_PREFIX}* reusable workflow"
-                )
-                assert "steps" not in job, (
-                    f"[{spec.bundle}] {wf_name}: job '{job_name}' defines inline steps; "
-                    f"github overlay workflows must be thin stubs"
-                )
+                assert "steps" not in job, f"{where} defines inline steps; github overlay workflows must be thin stubs"
 
 
 class TestGitlabOverlayWiring:
