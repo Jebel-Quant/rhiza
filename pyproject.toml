@@ -163,6 +163,16 @@ ignore_missing_version = true
 # tests/utils/test_gate_scope.py asserts the outcome rather than this wiring.
 source-folder = "utils"
 
+# The second folder of Python this repo ships. `release_publish.py` and `conda_recipe.py` run
+# in every consumer's release, but they live in the `github` bundle and are delivered under
+# `.rhiza/scripts/`, so they cannot join `utils/`. With only `source-folder`, `typecheck`,
+# `docs-coverage`, `test`'s coverage, `security`, `complexity` and `semgrep` measured utils/
+# alone and stayed green while the scripts carried a `mypy --strict` error and two missing
+# docstrings (#1933). rhiza-task 1.17.0 appends each entry here to those gates' paths, and
+# under `--strict` a listed folder holding no Python fails rather than skips.
+# tests/utils/test_gate_scope.py pins the folder.
+extra-source-folders = ["bundles/github/.rhiza/scripts"]
+
 # DEP004 is "imported but declared as a development dependency". utils/ *is* development
 # tooling — it is the code behind `make sync-self` and the drift check — so importing a dev
 # dependency there is correct rather than misplaced. The marimo tasks contribute the same
@@ -250,12 +260,12 @@ mkdocs-extra-packages = ["mkdocstrings[python]"]
 # the gate checked utils/ in strict mode while a contributor's `uvx mypy` swept the
 # whole tree at default strictness and reported on code this repo does not gate.
 #
-# Keep `files` in step with [tool.rhiza-task].source-folder, and `strict`
+# Keep `files` in step with [tool.rhiza-task].source-folder and extra-source-folders, and `strict`
 # in step with the `mypy --strict` the pinned rhiza-task `typecheck` task runs. tests/ is deliberately
 # absent from both: ruff exempts test code from ANN (see ruff.toml's per-file-ignores),
 # so the annotations strict mode would demand are not there by design.
 strict = true
-files = ["utils"]
+files = ["utils", "bundles/github/.rhiza/scripts"]
 
 [tool.interrogate]
 # The same job [tool.mypy] does above, for the same reason (#1535). The interrogate hook

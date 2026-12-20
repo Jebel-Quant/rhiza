@@ -60,8 +60,13 @@ _BUNDLES = _ROOT / "bundles"
 # Acknowledged rather than asserted for that reason -- if `docs-examples` is ever wired in,
 # the folder needs the same existence guard `source_folder` has above, because the gate skips
 # a missing tree rather than failing.
+#
+# ``extra_source_folders`` arrived with rhiza-task 1.17.0: a list every gate scoped by
+# ``source_folder`` appends to its paths. It is asserted individually below, because it is
+# what brings the release scripts shipped in the ``github`` bundle under the gates (#1933).
 _KNOWN_FOLDER_SETTINGS = {
     "source_folder",
+    "extra_source_folders",
     "tests_folder",
     "marimo_folder",
     "docker_folder",
@@ -121,6 +126,58 @@ def source_folder() -> str:
     return _cli_print("source_folder")
 
 
+@pytest.fixture(scope="module")
+def extra_source_folders() -> list[str]:
+    """Return the further folders every path-scoped gate appends to ``source_folder``."""
+    return _cli_print("extra_source_folders").split()
+
+
+# Where the Python this repo ships to consumers lives. Outside utils/, so only
+# extra-source-folders can put it under the gates.
+_SHIPPED_SCRIPTS = "bundles/github/.rhiza/scripts"
+
+
+def test_extra_source_folders_name_the_shipped_scripts(extra_source_folders: list[str]) -> None:
+    """The release scripts every consumer runs must sit under every gate ``utils/`` does.
+
+    ``release_publish.py`` and ``conda_recipe.py`` are delivered under ``.rhiza/scripts/``,
+    so they cannot move into ``utils/``. Until #1933 only ruff and bandit reached them:
+    ``typecheck``, ``docs-coverage`` and coverage all reported green while the scripts held a
+    ``mypy --strict`` error and two undocumented functions.
+    """
+    assert _SHIPPED_SCRIPTS in extra_source_folders, (
+        f"extra_source_folders resolves to {extra_source_folders!r}, which leaves "
+        f"{_SHIPPED_SCRIPTS} outside typecheck, docs-coverage and coverage (#1933). Set "
+        f"[tool.rhiza-task] extra-source-folders in pyproject.toml."
+    )
+    for folder in extra_source_folders:
+        path = _ROOT / folder
+        assert path.is_dir(), f"extra_source_folders names {folder!r}, which is not a directory"
+        assert sorted(path.glob("*.py")), f"extra_source_folders names {folder!r} but it holds no Python"
+
+
+def test_every_shipped_python_file_is_gated(source_folder: str, extra_source_folders: list[str]) -> None:
+    """Every Python file a bundle ships, other than a test, lies in a folder the gates measure.
+
+    Derived from the bundles rather than listed, so a script added to a new folder fails
+    here instead of joining the scripts that only ruff and bandit ever saw (#1933). Shipped
+    tests are exempt: the layers' starter tests are not source.
+    """
+    gated = [(_ROOT / folder).resolve() for folder in (source_folder, *extra_source_folders)]
+    shipped = [p for p in sorted(_BUNDLES.rglob("*.py")) if "tests" not in p.relative_to(_BUNDLES).parts]
+    assert shipped, "no Python found under bundles/, so this guard is inert"
+    ungated = [
+        p.relative_to(_ROOT).as_posix()
+        for p in shipped
+        if not any(p.resolve().is_relative_to(folder) for folder in gated)
+    ]
+    assert not ungated, (
+        f"{ungated} ship to consumers but sit outside source_folder and extra_source_folders, "
+        f"so typecheck, docs-coverage and coverage never measure them. Add their folder to "
+        f"[tool.rhiza-task] extra-source-folders."
+    )
+
+
 def test_source_folder_resolves_to_something(source_folder: str) -> None:
     """The setting must not be empty, or every path-scoped gate measures nothing."""
     assert source_folder, (
@@ -169,7 +226,7 @@ def test_no_unknown_folder_setting_has_appeared() -> None:
         "from dataclasses import fields;"
         "from rhiza_task.config import Config;"
         "import json;"
-        "print(json.dumps(sorted(f.name for f in fields(Config) if f.name.endswith('_folder'))))"
+        "print(json.dumps(sorted(f.name for f in fields(Config) if f.name.endswith(('_folder', '_folders')))))"
     )
     proc = subprocess.run(  # nosec B603
         ["uv", "run", "--quiet", "--no-project", "--with", _rhiza_task_requirement(), "python", "-c", script],
@@ -275,7 +332,7 @@ def _interrogate_hook() -> dict:
     pytest.fail("the root .pre-commit-config.yaml no longer declares an interrogate hook")
 
 
-def test_interrogate_hook_matches_this_repos_python(source_folder: str) -> None:
+def test_interrogate_hook_matches_this_repos_python(source_folder: str, extra_source_folders: list[str]) -> None:
     """``make fmt``'s interrogate hook must be scoped to files this repo actually has.
 
     The same failure as the gates above, one layer out (#1535). The hook shipped
@@ -287,7 +344,7 @@ def test_interrogate_hook_matches_this_repos_python(source_folder: str) -> None:
     and the gate cannot drift apart.
     """
     pattern = re.compile(_interrogate_hook()["files"])
-    folders = [f for f in (source_folder, "tests") if (_ROOT / f).is_dir()]
+    folders = [f for f in (source_folder, *extra_source_folders, "tests") if (_ROOT / f).is_dir()]
     assert folders, "no folder resolves, so there is nothing to scope the hook to"
 
     for folder in folders:

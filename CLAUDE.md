@@ -21,7 +21,7 @@ make test         # Run all tests with the coverage gate
 make fmt          # Run all hooks via prek (ruff, markdownlint, bandit, actionlint, interrogate, ...)
 make deps         # Check for unused/missing dependencies (deptry)
 make docs-coverage  # Docstring coverage with interrogate (100% required)
-make typecheck    # ty and mypy --strict over utils/
+make typecheck    # ty and mypy --strict over utils/ and the shipped scripts
 make security     # bandit security scan
 make rhiza-test   # Conformance checks from pytest-rhiza
 make benchmark    # Performance benchmarks
@@ -208,6 +208,9 @@ defaults → `.rhiza/.env` → `pyproject.toml` → `RHIZA_*` environment → CL
   CLI *skips* a missing folder — `typecheck`, `security`, `docs-coverage`, `deps` and
   `semgrep` would all pass having measured nothing. `tests/utils/test_gate_scope.py`
   asserts the folder exists and holds Python.
+- `extra-source-folders = ["bundles/github/.rhiza/scripts"]` puts the release scripts the
+  `github` bundle ships (`release_publish.py`, `conda_recipe.py`) under the same gates (#1933).
+  The same test fails if any Python a bundle ships, other than a test, sits outside both settings.
 
 ### The rhiza checks are a dependency
 
@@ -224,8 +227,8 @@ layer's (`test_pyproject`, `test_docstrings` for Python; `test_cargo_toml` for R
   everything else. A dependency group earns its place only if `tests/` or a notebook
   imports it — tools run through `uvx` or `--with` are not declared.
 - **Ruff**: `ruff.toml` holds the authoritative rule set.
-- **Docstrings**: 100% interrogate coverage over `utils` and `tests`.
-- **Tests**: the coverage floor `make test` enforces, measured over `utils`.
+- **Docstrings**: 100% interrogate coverage over `utils`, the shipped scripts and `tests`.
+- **Tests**: the coverage floor `make test` enforces, measured over `utils` and the shipped scripts.
 - **Hooks**: the runner is [prek](https://github.com/j178/prek), reading
   `.pre-commit-config.yaml`. `make fmt` and every layer's `install` pass
   `--config .pre-commit-config.yaml` explicitly, because prek otherwise also runs the
