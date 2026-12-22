@@ -17,6 +17,7 @@ was absent, so retiring the fragment turned four tests into four silent skips. T
 
 from __future__ import annotations
 
+import re
 import subprocess  # nosec B404
 from pathlib import Path
 
@@ -243,4 +244,22 @@ def test_the_base_config_cannot_be_built_on_its_own() -> None:
     assert not offered, (
         f"the header offers {offered}, which no longer works: a standalone build aborts for want "
         f"of site_name, and `book` skips without a root mkdocs.yml (#1633)"
+    )
+
+
+def test_the_base_config_puts_no_empty_link_on_code_lines() -> None:
+    """The base config must set `anchor_linenums: false` for `pymdownx.highlight` (#1952).
+
+    Turned on, it starts every line of every code block with an `<a>` that has no text and no
+    label, which fails WCAG 2.4.4 and 4.1.2. Line numbers are off, so nobody sees a link either.
+
+    A consumer cannot override the one option: `INHERIT:` replaces lists rather than merging
+    them, and `markdown_extensions` is a list. Hence the explicit value here, which also does
+    not depend on what the builder defaults to.
+    """
+    text = (_ROOT / "docs" / "mkdocs-base.yml").read_text(encoding="utf-8")
+    values = re.findall(r"^\s*anchor_linenums:\s*(\S+)", text, re.MULTILINE)
+    assert values == ["false"], (
+        f"docs/mkdocs-base.yml sets anchor_linenums to {values}, expected exactly one `false`: "
+        f"anything else risks an unlabelled link on every code line of every consumer's book"
     )
