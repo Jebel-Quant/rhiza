@@ -5,12 +5,28 @@
 # MUST be passed via --build-arg PYTHON_VERSION=$(cat .python-version)
 # Docker cannot read files before FROM, so the build process must pass this.
 # Use: make docker-build (reads .python-version automatically)
+#
+# Every image below is pinned by digest, and none of them carries Python. A digest wins over
+# the tag beside it, so `python:${PYTHON_VERSION}-slim@sha256:...` would build one fixed Python
+# whatever PYTHON_VERSION says. uv installs the interpreter instead, checking the download
+# against the sha256 it ships for it.
 ARG PYTHON_VERSION=3.12
+
+# The uv binary and nothing else. Renovate's `uv` manager moves the tag and digest together.
+FROM astral/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
 # ================================
 # Stage 1: Builder
 # ================================
-FROM ghcr.io/astral-sh/uv:0.14.0-python${PYTHON_VERSION}-trixie-slim AS builder
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS builder
+ARG PYTHON_VERSION
+
+COPY --from=uv /uv /usr/local/bin/uv
+
+# The interpreter lives outside /app, at the same path in both stages, because the virtual
+# environment links to it by absolute path.
+ENV UV_PYTHON_INSTALL_DIR=/opt/python \
+    UV_PYTHON_PREFERENCE=only-managed
 
 WORKDIR /app
 
@@ -19,8 +35,16 @@ WORKDIR /app
 # project with `git: command not found` before any credential is even consulted. Builder
 # stage only; the runtime stage below never sees it.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends git=1:2.47.* && \
+    apt-get install -y --no-install-recommends ca-certificates=20* git=1:2.47.* && \
     rm -rf /var/lib/apt/lists/*
+
+# pip and ensurepip are dropped: uv does the installing, the runtime image never does, and
+# an unused pip is only something for a vulnerability scanner to report.
+RUN uv python install --no-bin "${PYTHON_VERSION}" && \
+    rm -rf /opt/python/*/lib/python3.*/site-packages/pip \
+           /opt/python/*/lib/python3.*/site-packages/pip-*.dist-info \
+           /opt/python/*/lib/python3.*/ensurepip \
+           /opt/python/*/bin/pip*
 
 # Create non-root user. The UID is numeric and explicit because a name only exists inside
 # the image: hadolint's DL3066 -- reported by rhiza_docker.yml's lint step -- asks for a
@@ -62,7 +86,7 @@ RUN --mount=type=secret,id=gh_pat,uid=10001 \
       UV_EXTRA_INDEX_URL="$(cat /run/secrets/uv_extra_index_url)"; \
       export UV_EXTRA_INDEX_URL; \
     fi && \
-    uv sync --frozen --no-dev --no-cache && \
+    uv sync --python "${PYTHON_VERSION}" --frozen --no-dev --no-cache && \
     # Install the package itself (non-editable, so src/ is not required afterwards) \
     uv pip install --no-deps .
 
@@ -83,37 +107,30 @@ RUN rm -rf ./src/ ~/.cache/ && \
 # ================================
 # Stage 2: Runtime
 # ================================
-FROM python:${PYTHON_VERSION}-slim AS runtime
+FROM debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979 AS runtime
 
 WORKDIR /app
 
-# Install small system tools and update packages to fix security vulnerabilities
+# Install small system tools, the CA certificates and time zones Python programs expect, and update packages to fix security vulnerabilities
 # Fixes CVE-2025-38248, CVE-2025-40170, CVE-2025-68800, CVE-2025-68811, CVE-2025-71085
 # CVE-2025-71116, CVE-2026-22984, CVE-2026-22990, CVE-2026-23001, CVE-2026-23010
 # CVE-2026-23050, CVE-2026-23054, CVE-2026-23074, CVE-2026-23084, CVE-2026-23097
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends nano=8.* tree=2.* && \
+    apt-get install -y --no-install-recommends ca-certificates=20* netbase=6.* tzdata=20* nano=8.* tree=2.* && \
     apt-get upgrade -y linux-libc-dev && \
     rm -rf /var/lib/apt/lists/*
-
-# Update pip and setuptools to fix security vulnerabilities
-# CVE-2025-8869 (pip: missing checks on symbolic link extraction)
-# CVE-2026-1703 (pip: information disclosure via path traversal)
-# CVE-2026-23949 (jaraco.context: path traversal)
-# CVE-2026-24049 (wheel: privilege escalation)
-# CVE-2026-6357 (pip: arbitrary code execution or information disclosure via malicious wheel)
-RUN pip install --no-cache-dir --upgrade pip==26.1 && \
-    pip install --no-cache-dir setuptools==82.0.0
 
 # Create non-root user, with the same numeric UID as the builder stage so the files copied
 # from it keep their owner.
 RUN useradd -m -u 10001 app_user && chown app_user:app_user /app
 
-# Copy stripped .venv and app from builder
+# Copy the interpreter, then the stripped .venv that links to it
+COPY --from=builder /opt/python /opt/python
 COPY --from=builder --chown=app_user:app_user /app/.venv /app/.venv
 
 # Set virtual environment PATH
 ENV PATH="/app/.venv/bin:$PATH"
+ENV LANG=C.UTF-8
 ENV PYTHONDONTWRITEBYTECODE=1
 
 # Switch to non-root
