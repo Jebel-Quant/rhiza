@@ -67,7 +67,7 @@ _rhiza_install_rust() {
 }
 
 _rhiza_install_go() {
-  local cache want arch found file sha tmp
+  local cache want arch index found file sha tmp
   cache="$(_rhiza_cache)"
   [ -f go.mod ] || _rhiza_fail "the go layer needs a go.mod" || return 1
   want="$(awk '$1 == "go" { print $2; exit }' go.mod)"
@@ -79,13 +79,15 @@ _rhiza_install_go() {
   esac
   # The JSON index is the only source of the expected checksum. `go 1.23` names a language
   # version, so it resolves to the newest 1.23.x; `go 1.23.4` names that release exactly.
-  found="$(curl --proto '=https' --tlsv1.2 -sSfL --retry 3 'https://go.dev/dl/?mode=json&include=all' |
-    python3 -c '
+  index="$(mktemp -d)/index.json"
+  curl --proto '=https' --tlsv1.2 -sSfL --retry 3 -o "$index" 'https://go.dev/dl/?mode=json&include=all' ||
+    _rhiza_fail "could not download the Go release index" || return 1
+  found="$(python3 -c '
 import json, sys
-want, arch = sys.argv[1], sys.argv[2]
+index, want, arch = sys.argv[1:]
 def key(v):
     return tuple(int(p) for p in v.removeprefix("go").split("."))
-for release in sorted(json.load(sys.stdin), key=lambda r: key(r["version"]) if r["stable"] else (), reverse=True):
+for release in sorted(json.load(open(index, encoding="utf-8")), key=lambda r: key(r["version"]) if r["stable"] else (), reverse=True):
     v = release["version"].removeprefix("go")
     if release["stable"] and (v == want or v.startswith(want + ".")):
         for f in release["files"]:
@@ -93,7 +95,7 @@ for release in sorted(json.load(sys.stdin), key=lambda r: key(r["version"]) if r
                 print(f["filename"], f["sha256"])
                 sys.exit(0)
 sys.exit(1)
-' "$want" "$arch")" || _rhiza_fail "no stable Go release for 'go ${want}' on linux/${arch}" || return 1
+' "$index" "$want" "$arch")" || _rhiza_fail "no stable Go release for 'go ${want}' on linux/${arch}" || return 1
   file="${found% *}"
   sha="${found#* }"
   if [ ! -x "$cache/go-${want}/go/bin/go" ]; then

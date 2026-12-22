@@ -54,10 +54,10 @@ def _dockerfile() -> str:
 
 
 def _builder_stage() -> str:
-    """The text of the first stage -- everything before the second FROM."""
-    text = _dockerfile()
-    froms = list(_FROM.finditer(text))
-    return text[: froms[1].start()] if len(froms) > 1 else text
+    """The text of the stage named `builder`, up to the next FROM."""
+    stages = [stage for stage in _FROM.split(_dockerfile())[1:] if re.match(r"\S+ AS builder\n", stage)]
+    assert len(stages) == 1, f"expected one stage named builder in {_DOCKERFILE.name}, found {len(stages)}"
+    return stages[0]
 
 
 @functools.lru_cache(maxsize=1)
@@ -155,7 +155,7 @@ def test_an_absent_secret_is_a_no_op() -> None:
 def test_the_builder_stage_has_git() -> None:
     """A `[tool.uv.sources]` Git entry is fetched by shelling out to git; slim images ship none."""
     assert re.search(r"apt-get install[^\n\\]*\bgit\b", _builder_stage()), (
-        f"the builder stage of {_DOCKERFILE.name} installs no git. The `uv` slim image is built on "
-        "python:*-slim, which has none, so a private Git dependency fails with `git: command not "
+        f"the builder stage of {_DOCKERFILE.name} installs no git. Its base, "
+        "debian:*-slim, has none, so a private Git dependency fails with `git: command not "
         "found` before the mounted credential is ever consulted."
     )

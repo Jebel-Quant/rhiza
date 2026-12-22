@@ -299,10 +299,10 @@ class TestTheTectonicPin:
         config = json.loads(_RENOVATE.read_text(encoding="utf-8"))
         assert any(
             rule.get("matchManagers") == ["dockerfile"]
-            and rule.get("matchPackageNames") == ["ghcr.io/astral-sh/uv"]
+            and rule.get("matchPackageNames") == ["astral/uv"]
             and rule.get("enabled") is False
             for rule in config.get("packageRules", [])
-        ), "the dockerfile manager would also bump the uv builder image"
+        ), "the dockerfile manager would also bump the uv image"
 
     def test_every_pin_names_the_same_version(self) -> None:
         """Two engines across the workflows is a difference nothing would report.
@@ -389,8 +389,8 @@ def _gitlab_files_with_literal_images() -> list[str]:
 # astral-sh/setup-uv step, and the GitLab `UV_IMAGE` tag. Both shapes, as written.
 _SETUP_UV = re.compile(r"astral-sh/setup-uv@[^\n]*\n(?:[^\n]*\n){0,6}?\s+version: \"(\d+\.\d+\.\d+)\"")
 _UV_IMAGE = re.compile(r"UV_IMAGE: \"ghcr\.io/astral-sh/uv:(\d+\.\d+\.\d+)-")
-# The Docker bundle's builder stage: `FROM ghcr.io/astral-sh/uv:X.Y.Z-python${PYTHON_VERSION}-...`.
-_UV_BUILDER = re.compile(r"FROM ghcr\.io/astral-sh/uv:(\d+\.\d+\.\d+)-python")
+# The Docker bundle's uv stage: `FROM astral/uv:X.Y.Z@sha256:... AS uv`.
+_UV_BUILDER = re.compile(r"FROM astral/uv:(\d+\.\d+\.\d+)@sha256:[a-f0-9]{64}")
 _DOCKERFILE = "bundles/docker/docker/Dockerfile"
 
 
@@ -398,7 +398,7 @@ def _uv_pins() -> dict[str, list[str]]:
     """Return every uv version pin in the tree, by file.
 
     Prose (docs, tests) is skipped: it quotes pins rather than carrying them. The Docker
-    bundle's builder image is included: left to the dockerfile manager, it sat on 0.11.16
+    bundle's uv image is included: left to the dockerfile manager, it sat on 0.11.16
     after every other pin moved to 0.13.10.
 
     Returns:
@@ -456,10 +456,21 @@ class TestEveryUvPinMovesTogether:
         config = json.loads(_RENOVATE.read_text(encoding="utf-8"))
         assert any(
             rule.get("matchManagers") == ["dockerfile"]
-            and rule.get("matchPackageNames") == ["ghcr.io/astral-sh/uv"]
+            and rule.get("matchPackageNames") == ["astral/uv"]
             and rule.get("enabled") is False
             for rule in config.get("packageRules", [])
-        ), "the dockerfile manager would also bump the uv builder image"
+        ), "the dockerfile manager would also bump the uv image"
+
+    def test_the_dockerfile_digest_moves_with_its_tag(self) -> None:
+        """A digest wins over its tag, so a bump that left it behind would keep the old uv.
+
+        PyPI cannot supply an image digest, so the manager must look uv up as an image.
+        """
+        manager = _manager("uv")
+        text = (_ROOT / _DOCKERFILE).read_text(encoding="utf-8")
+        matches = [m for s in manager["matchStrings"] for m in _match_string(s).finditer(text)]
+        assert [m.groupdict().get("currentDigest", "")[:7] for m in matches] == ["sha256:"]
+        assert (manager["datasourceTemplate"], manager["packageNameTemplate"]) == ("docker", "astral/uv")
 
     def test_every_pin_names_the_same_version(self) -> None:
         """Two uv releases across the toolchain is a difference nothing would report."""
