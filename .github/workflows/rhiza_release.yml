@@ -79,7 +79,9 @@
 #   - .devcontainer/devcontainer.json file (for devcontainer publishing)
 #
 # ✅ To Trigger:
-#   Create and push a version tag:
+#   Merge a release pull request (`chore: release vX.Y.Z`, as `/rhiza:release` opens it):
+#   rhiza_tag.yml tags the merged commit and starts this workflow on the tag.
+#   Or create and push a version tag:
 #     git tag v1.2.3
 #     git push origin v1.2.3
 #
@@ -97,6 +99,8 @@ on:
   push:
     tags:
       - 'v*'
+  # Started on the tag by rhiza_tag.yml. "Validate Tag" refuses a run on a branch.
+  workflow_dispatch:
   workflow_call:
     inputs:
       tag:

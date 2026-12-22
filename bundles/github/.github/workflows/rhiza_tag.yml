@@ -1,0 +1,28 @@
+# This file is part of the jebel-quant/rhiza repository
+# (https://github.com/jebel-quant/rhiza).
+#
+# Workflow: Tag a merged release
+#
+# Purpose: Merging a release pull request is the last step a person takes. This workflow tags
+#          the merged commit and starts rhiza_release.yml on that tag.
+#
+# Trigger: A push to main/master that changes CHANGELOG.md. Only a commit titled
+#          `chore: release vX.Y.Z`, whose newest changelog heading is the same version, is
+#          tagged; any other push ends without doing anything.
+
+name: "(RHIZA) TAG"
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [ main, master ]
+    paths: [ CHANGELOG.md ]
+
+jobs:
+  tag:
+    uses: jebel-quant/rhiza/.github/workflows/rhiza_tag.yml@v1.15.3
+    permissions:
+      contents: write   # Create the tag
+      actions: write    # Start rhiza_release.yml

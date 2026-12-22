@@ -133,7 +133,9 @@ double-colon anchors of the make layer — see [Hook Naming](#hook-naming).
 
 ```mermaid
 flowchart TD
-    tag[Push Tag v*] --> validate[Validate Tag]
+    merge[Merge release PR] --> autotag[rhiza_tag.yml tags the commit]
+    autotag --> validate[Validate Tag]
+    tag[Push Tag v* by hand] --> validate
     validate --> build[Build Package]
     build --> draft[Draft GitHub Release]
     draft --> publisher{RELEASE_PUBLISHER}
@@ -149,6 +151,12 @@ flowchart TD
     conda --> finalize
     devcontainer --> finalize
 ```
+
+On GitHub, merging the release pull request is the last manual step. `rhiza_tag.yml` tags a
+merged commit titled `chore: release vX.Y.Z` whose newest `CHANGELOG.md` heading is the same
+version, then starts `rhiza_release.yml` on that tag. This needs a squash or rebase merge,
+which keeps the title as the commit's subject. Pushing a tag by hand works as before. If the
+`release` environment has required reviewers, publishing still waits for their approval.
 
 ### Choosing a publisher
 

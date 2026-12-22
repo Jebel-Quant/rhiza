@@ -70,8 +70,9 @@ Three things worth knowing:
 - **It is a shell script rather than a list of package names**, because a list cannot survive contact with more than one package manager — `graphviz` is spelled the same on apt and brew, `libgl1-mesa-glx` is not — and cannot express "download this tarball" at all. The script puts platform detection with the people who know which platforms they build on.
 
 > Releasing is not a `make` target at all. Releases are driven by the rhiza-claude
-> `/rhiza:release` command, which bumps the version, regenerates `CHANGELOG.md`, and
-> creates the tag locally; pushing the tag triggers the release workflow.
+> `/rhiza:release` command, which bumps the version, updates `CHANGELOG.md` and opens a
+> release pull request. On GitHub, merging it is enough: `rhiza_tag.yml` tags the merged
+> commit and starts the release workflow.
 
 ## 🔒 CodeQL Configuration
 

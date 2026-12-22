@@ -1,0 +1,91 @@
+# This file is part of the jebel-quant/rhiza repository
+# (https://github.com/jebel-quant/rhiza).
+#
+# Workflow: Tag a merged release
+#
+# Purpose: Merging a release pull request is the last step a person takes. This workflow tags
+#          the merged commit and starts rhiza_release.yml on that tag.
+#
+#          The release is started with `gh workflow run`, because a tag created with
+#          GITHUB_TOKEN triggers no workflow. The run has the tag as its ref, exactly like a
+#          pushed tag, which is what the `release` environment's `v*` rule and Trusted
+#          Publishing check.
+#
+#          A tag pushed by hand still works: this workflow leaves an existing tag alone.
+#
+# Trigger: A push to main/master that changes CHANGELOG.md. Only a commit titled
+#          `chore: release vX.Y.Z`, whose newest changelog heading is the same version, is
+#          tagged; any other push ends without doing anything.
+
+name: "(RHIZA) TAG"
+
+on:
+  push:
+    branches: [ main, master ]
+    paths: [ CHANGELOG.md ]
+  workflow_call:
+
+# Queued, not cancelled: a run stopped between tagging and dispatching strands the tag.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  tag:
+    name: Tag merged release
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # Create the tag
+      actions: write    # Start rhiza_release.yml
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          # No cache: this job can start a release.
+          enable-cache: false
+          version: "0.14.0"
+
+      - name: Find an untagged release
+        id: release
+        run: uv run --no-project --with packaging python .rhiza/scripts/release_tag.py
+
+      - name: Tag the commit and start the release
+        if: steps.release.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag }}
+          SHA: ${{ github.sha }}
+        run: |
+          OBJECT=$(gh api --method POST "repos/$GH_REPO/git/tags" \
+            -f tag="$TAG" -f message="release $TAG" -f object="$SHA" -f type=commit --jq .sha)
+          if ! gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$OBJECT" --silent; then
+            # Someone pushed the same tag meanwhile. Their push already started the release.
+            if [ "$(gh api "repos/$GH_REPO/commits/$TAG" --jq .sha)" = "$SHA" ]; then
+              echo "::notice::$TAG was pushed by hand on this commit; its release is already running."
+              exit 0
+            fi
+            echo "::error::Could not create $TAG on $SHA. Push the tag by hand to release it."
+            exit 1
+          fi
+          if ! gh workflow run rhiza_release.yml --ref "$TAG"; then
+            echo "::error::$TAG exists, but its release did not start. Run the (RHIZA) RELEASE workflow on the tag $TAG."
+            exit 1
+          fi
+          echo "::notice::Tagged $SHA as $TAG and started its release."

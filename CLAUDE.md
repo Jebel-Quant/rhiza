@@ -209,7 +209,7 @@ defaults → `.rhiza/.env` → `pyproject.toml` → `RHIZA_*` environment → CL
   `semgrep` would all pass having measured nothing. `tests/utils/test_gate_scope.py`
   asserts the folder exists and holds Python.
 - `extra-source-folders = ["bundles/github/.rhiza/scripts"]` puts the release scripts the
-  `github` bundle ships (`release_publish.py`, `conda_recipe.py`) under the same gates (#1933).
+  `github` bundle ships (`release_publish.py`, `release_tag.py`, `conda_recipe.py`) under the same gates (#1933).
   The same test fails if any Python a bundle ships, other than a test, sits outside both settings.
 
 ### The rhiza checks are a dependency
@@ -281,6 +281,10 @@ Rust or Go from checksum-verified downloads. `release:build` then runs
   weekly: every consumer found by code search, its synced ref and releases behind, open
   sync PR, `CI gate` state and bundle usage. Report-only, but it fails on zero consumers or
   an API error (`tests/utils/test_fleet_report.py`).
+- Merging a release PR publishes it on GitHub: `rhiza_tag.yml` runs `release_tag.py`, tags a
+  merged `chore: release vX.Y.Z` commit whose newest changelog heading matches, and starts
+  `rhiza_release.yml` on that tag. It never touches an existing tag
+  (`tests/api/test_release_tag.py`).
 - `rhiza_release.yml`'s `Validate Tag` job refuses an existing release, a version not
   newer than every tag, and a tag on a commit no branch contains.
   `tests/api/test_release_tag_reachability.py` runs that guard's shell.

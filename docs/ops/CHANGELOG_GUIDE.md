@@ -8,7 +8,8 @@ Rhiza uses GitHub's built-in release notes generation feature via the `softprops
 
 ### How It Works
 
-When a release is triggered by pushing a version tag:
+A release starts when a release pull request is merged (`rhiza_tag.yml` tags the merged
+commit), or when a version tag is pushed by hand:
 
 ```bash
 git tag v0.8.0
