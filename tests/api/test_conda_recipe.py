@@ -29,6 +29,7 @@ import yaml
 
 _ROOT = Path(__file__).resolve().parents[2]
 _SCRIPT = _ROOT / "bundles" / "github" / ".rhiza" / "scripts" / "conda_recipe.py"
+_LOCK = _SCRIPT.with_name("grayskull-requirements.txt")
 _SPEC = importlib.util.spec_from_file_location("conda_recipe", _SCRIPT)
 assert _SPEC is not None
 assert _SPEC.loader is not None
@@ -237,7 +238,9 @@ def test_grayskull_pin_is_the_same_in_every_entry_point():
     """An unpinned grayskull changed the output format once already (#1701); both runs share one pin."""
     installs = {_step(p, job, "Install grayskull")["run"].strip() for p, job, _ in _ENTRY_POINTS}
     assert len(installs) == 1, f"grayskull is installed differently across entry points: {installs}"
-    assert re.fullmatch(r'python -m pip install "grayskull==[\d.]+"', installs.pop())
+    (install,) = installs
+    assert install == f"python -m pip install --require-hashes -r {_TOOLS}/.rhiza/scripts/{_LOCK.name}"
+    assert re.search(r"^grayskull==[\d.]+ ", _LOCK.read_text(encoding="utf-8"), re.MULTILINE)
 
 
 @pytest.mark.parametrize(("relative", "job", "tag_expr"), _ENTRY_POINTS, ids=_ENTRY_IDS)

@@ -298,3 +298,18 @@ def test_the_shipped_dockerfile_passes_the_linter_it_ships_with() -> None:
         f"every consumer's docker job reports against a file they did not write (#1651): "
         + "; ".join(f"L{item['line']} {item['code']} {item['level']}: {item['message']}" for item in findings)
     )
+
+
+def test_images_are_pinned_by_digest_without_freezing_python() -> None:
+    """A digest wins over its tag, so a digest on a `${PYTHON_VERSION}` tag ignores the argument.
+
+    Every image is pinned, and Python comes from uv, which reads the argument instead.
+    """
+    text = _DOCKERFILE.read_text(encoding="utf-8")
+    images = re.findall(r"^FROM\s+(\S+)", text, re.MULTILINE)
+    assert images, "the Dockerfile has no FROM"
+    unpinned = [image for image in images if not re.search(r"@sha256:[a-f0-9]{64}$", image)]
+    assert not unpinned, f"images not pinned by digest: {unpinned}"
+    assert not [image for image in images if "$" in image], f"a digest would override the variable tag in {images}"
+    assert 'uv python install --no-bin "${PYTHON_VERSION}"' in text
+    assert 'uv sync --python "${PYTHON_VERSION}"' in text
