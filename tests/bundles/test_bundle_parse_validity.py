@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.bundles._content import _LAYER_BUNDLES, _all_files_in_bundle
+from tests.bundles._content import LAYER_BUNDLES, _all_files_in_bundle
 
 
 def _is_mkdocs_python_tag_file(path: Path) -> bool:
@@ -193,7 +193,7 @@ class TestBundleTomlValidity:
 
     def test_the_scan_reaches_every_language_layer(self, root: Path) -> None:
         """Guard against a scan that silently covers nothing: each layer ships TOML."""
-        for layer in _LAYER_BUNDLES:
+        for layer in LAYER_BUNDLES:
             tomls = [f for f in _all_files_in_bundle(root / "bundles" / layer) if f.suffix == ".toml"]
             assert tomls, f"layer '{layer}' ships no .toml file — has the scan gone stale?"
 

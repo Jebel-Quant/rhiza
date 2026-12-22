@@ -334,11 +334,10 @@ def _mkdocs_guard_indices(runs: list[str]) -> list[int]:
 
 def _building_job_runs(doc: dict) -> list[str]:
     """Return the step scripts of the first job that builds the book, failing when none does."""
-    for job in doc["jobs"].values():
-        runs = _step_runs(job.get("steps", []))
-        if _book_build_indices(runs):
-            return runs
-    pytest.fail("no job in the book workflow builds the book")
+    job_runs = [_step_runs(job.get("steps", [])) for job in doc["jobs"].values()]
+    building = [runs for runs in job_runs if _book_build_indices(runs)]
+    assert building, "no job in the book workflow builds the book"
+    return building[0]
 
 
 def _pages_upload_guards(doc: dict) -> list[str]:

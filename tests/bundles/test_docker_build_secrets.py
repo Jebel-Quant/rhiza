@@ -31,7 +31,6 @@ import functools
 import re
 from pathlib import Path
 
-import pytest
 import yaml
 
 _ROOT = Path(__file__).resolve().parents[2]
@@ -65,11 +64,10 @@ def _builder_stage() -> str:
 def _build_step() -> dict:
     """The step that runs `docker buildx build`, found by what it does rather than its name."""
     workflow = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))
-    for job in workflow["jobs"].values():
-        for step in job.get("steps") or []:
-            if "docker buildx build" in (step.get("run") or ""):
-                return step
-    pytest.fail(f"{_WORKFLOW.name} has no step running `docker buildx build`")
+    steps = [step for job in workflow["jobs"].values() for step in job.get("steps") or []]
+    building = [step for step in steps if "docker buildx build" in (step.get("run") or "")]
+    assert building, f"{_WORKFLOW.name} has no step running `docker buildx build`"
+    return building[0]
 
 
 def _declared_secrets() -> set[str]:
