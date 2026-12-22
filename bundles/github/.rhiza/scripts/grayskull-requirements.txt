@@ -5,8 +5,11 @@
 # and rhiza_conda_recipe.yml. Bump it deliberately, together with the flags in
 # conda_recipe.py: 3.2 changed the default output format and broke the job (#1701).
 #
-#   echo 'grayskull==X.Y.Z' | uv pip compile - --universal --python-version 3.11 \
+#   echo 'grayskull==X.Y.Z' | uv pip compile - --universal --python-version 3.11.5 \
 #     --generate-hashes --no-annotate --no-header
+#
+# 3.11.5, not 3.11: soupsieve's fixed releases need it, so a lower floor also locks an old,
+# vulnerable soupsieve for the Pythons below it.
 #
 beautifulsoup4==4.15.0 \
     --hash=sha256:288e3ca7d54b06f2ac191970bc275c1939cb46d450b255bf6718b04aa37ab4f7 \
@@ -343,10 +346,7 @@ ruamel-yaml-jinja2==0.2.7 \
 setuptools==84.2.1 \
     --hash=sha256:3ff8b3b5492a0aa66960f4419365a86b84e013070d4313e4d4a6894f5d64d6bc \
     --hash=sha256:ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2
-soupsieve==2.10 ; python_full_version < '3.11.5' \
-    --hash=sha256:49e9380d7d2905463583bafe285e818c7366a9ed7b3aee221c1ac79c905d8bc0 \
-    --hash=sha256:8596eb8967d744174820280fa62b4542a2e955bfaccca73ed8a13c6eb8e9b502
-soupsieve==4.1.6 ; python_full_version >= '3.11.5' \
+soupsieve==4.1.6 \
     --hash=sha256:7bf8e1f92ffd3fffa5ed6e6bea5522ffebb7ea54e1d50e53552f3f5973bd6290 \
     --hash=sha256:85558f511c7d71e6695637939f3ff5997d54100abeca44df0d02903fe9368808
 stdlib-list==0.12.0 \
