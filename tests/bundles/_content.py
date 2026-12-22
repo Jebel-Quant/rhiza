@@ -54,4 +54,4 @@ def _language_layer_bundles(root: Path) -> list[str]:
 
 # Computed at import time: the layer-wide guards parametrise over it at collection time,
 # so it cannot be a fixture.
-_LAYER_BUNDLES = _language_layer_bundles(Path(__file__).resolve().parents[2])
+LAYER_BUNDLES = _language_layer_bundles(Path(__file__).resolve().parents[2])

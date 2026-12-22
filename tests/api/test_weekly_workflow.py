@@ -179,7 +179,8 @@ class TestLinkCheckRetry:
         """
         args = {step["with"]["args"] for step in lychee_steps}
         assert len(args) == 1, f"the two passes disagree about their arguments: {args}"
-        assert "env.LYCHEE_ARGS" in args.pop(), "argument list should come from the job's env"
+        (shared,) = args
+        assert "env.LYCHEE_ARGS" in shared, "argument list should come from the job's env"
         assert "LYCHEE_ARGS" in link_check.get("env", {})
 
 

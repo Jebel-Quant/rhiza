@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 
 import pytest
@@ -15,14 +14,6 @@ from tests.registry import resolves
 
 MULTI_OS_MATRIX = 'RHIZA_CI_OS_MATRIX=["ubuntu-latest","windows-latest"]'
 WORKFLOW_PATH = Path(".github") / "workflows" / "rhiza_ci.yml"
-
-# ci-os-matrix relies on `printf` from a POSIX shell; MinGW make on Windows
-# doesn't reproduce the same stdout, and JSON quoting in make variable
-# assignments is incompatible with cmd.exe expansion.
-_skip_on_windows = pytest.mark.skipif(
-    sys.platform == "win32", reason="ci-os-matrix requires a POSIX shell (not available on Windows)"
-)
-
 
 # The two `make -f .rhiza/rhiza.mk ci-os-matrix` tests lived here. That recipe retired with
 # `rhiza.mk`; the value now comes from `uvx rhiza-task ci-os-matrix`, which is what the workflow

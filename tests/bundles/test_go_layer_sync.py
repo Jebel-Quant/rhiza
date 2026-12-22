@@ -32,6 +32,10 @@ def _cli_task_sources() -> str:
     if not match:
         return ""
     name, _, version = match.group(1).partition("@")
+    script = (
+        "import pathlib, rhiza_task;"
+        "print('\\n'.join(p.read_text() for p in pathlib.Path(rhiza_task.__file__).parent.rglob('*.py')))"
+    )
     proc = subprocess.run(  # nosec B603
         [
             "uv",
@@ -42,8 +46,7 @@ def _cli_task_sources() -> str:
             f"{name}=={version}" if version else name,
             "python",
             "-c",
-            "import pathlib, rhiza_task;"
-            "print('\\n'.join(p.read_text() for p in pathlib.Path(rhiza_task.__file__).parent.rglob('*.py')))",
+            script,
         ],
         cwd=root,
         capture_output=True,

@@ -325,11 +325,9 @@ def _interrogate_hook() -> dict:
     import yaml
 
     config = yaml.safe_load((_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
-    for repo in config["repos"]:
-        for hook in repo["hooks"]:
-            if hook["id"] == "interrogate":
-                return hook
-    pytest.fail("the root .pre-commit-config.yaml no longer declares an interrogate hook")
+    hooks = [hook for repo in config["repos"] for hook in repo["hooks"] if hook["id"] == "interrogate"]
+    assert hooks, "the root .pre-commit-config.yaml no longer declares an interrogate hook"
+    return hooks[0]
 
 
 def test_interrogate_hook_matches_this_repos_python(source_folder: str, extra_source_folders: list[str]) -> None:

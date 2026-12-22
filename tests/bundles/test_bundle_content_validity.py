@@ -27,7 +27,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.bundles._content import _LAYER_BUNDLES, _all_files_in_bundle
+from tests.bundles._content import LAYER_BUNDLES, _all_files_in_bundle
 
 
 class TestBundleDocumentation:
@@ -66,22 +66,6 @@ class TestBundleDocumentation:
         documented = set(re.findall(r"^\|\s*`([a-z0-9-]+)`\s*\|", body, re.MULTILINE))
         stale = sorted(documented - set(bundle_names))
         assert not stale, f"README bundle tables document unknown bundles: {stale}"
-
-
-# ---------------------------------------------------------------------------
-# GitHub workflow stubs
-# ---------------------------------------------------------------------------
-
-
-# Prefix every reusable-workflow stub must call to delegate to this repository.
-_REUSABLE_WORKFLOW_PREFIX = "jebel-quant/rhiza/.github/workflows/"
-
-# rhiza_*.yml workflows that are intentionally NOT thin stubs.  rhiza_release.yml
-# is a full release-automation workflow that runs many first-party steps itself
-# rather than delegating to a reusable workflow. rhiza_conda_recipe.yml runs the
-# same synced script as the release's conda job, which it reads from the caller's own
-# commit, so it cannot delegate to a workflow in jebel-quant/rhiza either (#1746).
-_NON_STUB_RHIZA_WORKFLOWS = {"rhiza_release.yml", "rhiza_conda_recipe.yml"}
 
 
 class TestNoMakefileFragments:
@@ -269,7 +253,7 @@ class TestLayerPreCommitConfig:
     rather than skipping, which is how the earlier version went quietly dead.
     """
 
-    @pytest.mark.parametrize("layer", _LAYER_BUNDLES)
+    @pytest.mark.parametrize("layer", LAYER_BUNDLES)
     def test_default_language_version_pins_node(self, root: Path, layer: str) -> None:
         """default_language_version.node must be a non-empty pin so npm hooks get a compatible runtime."""
         versions = _layer_precommit(root, layer).get("default_language_version")
@@ -295,7 +279,7 @@ class TestLayerPreCommitConfig:
         a year-old actionlint. This fails the moment they diverge.
         """
         revs: dict[str, dict[str, str]] = {}
-        for layer in _LAYER_BUNDLES:
+        for layer in LAYER_BUNDLES:
             for repo in _layer_precommit(root, layer)["repos"]:
                 if repo["repo"] == "local":  # no rev to compare; recipes are language-specific
                     continue
@@ -307,7 +291,7 @@ class TestLayerPreCommitConfig:
             for repo, pins in sorted(drifted.items())
         )
 
-    @pytest.mark.parametrize("layer", _LAYER_BUNDLES)
+    @pytest.mark.parametrize("layer", LAYER_BUNDLES)
     def test_every_layer_enforces_template_ownership(self, root: Path, layer: str) -> None:
         """Each layer must run check-managed-files (#1462).
 
@@ -328,7 +312,7 @@ class TestLayerPreCommitConfig:
             "template-owned file and lose it at the next sync with no error at any point (#1462)"
         )
 
-    @pytest.mark.parametrize("layer", _LAYER_BUNDLES)
+    @pytest.mark.parametrize("layer", LAYER_BUNDLES)
     def test_every_layer_checks_the_pointer_against_the_lock(self, root: Path, layer: str) -> None:
         """Each layer must run check-template-lock-ref (rhiza-hooks v2.0.0).
 
@@ -368,7 +352,7 @@ class TestLayerPreCommitConfig:
     # and CI must never be narrowed to the quick subset.
     _VALID_GROUPS: frozenset[str] = frozenset(["fast", "slow", "format", "lint", "security", "python", "rust", "go"])
 
-    @pytest.mark.parametrize("layer", _LAYER_BUNDLES)
+    @pytest.mark.parametrize("layer", LAYER_BUNDLES)
     def test_every_hook_carries_groups(self, root: Path, layer: str) -> None:
         """Every non-tripwire hook must declare ``groups`` so consumers can filter runs.
 
@@ -394,7 +378,7 @@ class TestLayerPreCommitConfig:
             f"TestLayerPreCommitConfig._VALID_GROUPS."
         )
 
-    @pytest.mark.parametrize("layer", _LAYER_BUNDLES)
+    @pytest.mark.parametrize("layer", LAYER_BUNDLES)
     def test_hook_groups_use_defined_vocabulary(self, root: Path, layer: str) -> None:
         """Every group label must come from the shared vocabulary.
 
@@ -413,7 +397,7 @@ class TestLayerPreCommitConfig:
             f"{layer}: hooks use group labels outside the defined vocabulary ({sorted(self._VALID_GROUPS)}): {unknown}"
         )
 
-    @pytest.mark.parametrize("layer", _LAYER_BUNDLES)
+    @pytest.mark.parametrize("layer", LAYER_BUNDLES)
     def test_every_hook_is_in_exactly_one_speed_group(self, root: Path, layer: str) -> None:
         """Every non-tripwire hook must be in ``fast`` or ``slow``, but not both.
 
@@ -476,15 +460,6 @@ class TestLayerPreCommitConfig:
             "so it would read as a check while measuring nothing. See CLAUDE.md, "
             "'Enforcing template ownership'."
         )
-
-
-# ---------------------------------------------------------------------------
-# GitLab CI uv-image single-source pinning
-# ---------------------------------------------------------------------------
-
-
-_UV_IMAGE_LITERAL = re.compile(r"ghcr\.io/astral-sh/uv:")
-_IMAGE_LINE = re.compile(r"^\s*image:\s*(\S+)")
 
 
 class TestDevcontainerBundleContent:

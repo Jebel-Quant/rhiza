@@ -17,7 +17,6 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import pytest
 import yaml
 
 from tests.util import ZIZMOR_HOOK_FILES
@@ -29,12 +28,10 @@ _HOOK_REPO = "https://github.com/zizmorcore/zizmor-pre-commit"
 def _zizmor_hook() -> dict:
     """Return the zizmor hook entry from the root pre-commit config."""
     config = yaml.safe_load((_ROOT / ".pre-commit-config.yaml").read_text(encoding="utf-8"))
-    for repo in config["repos"]:
-        if repo["repo"] == _HOOK_REPO:
-            hooks = [hook for hook in repo["hooks"] if hook["id"] == "zizmor"]
-            assert len(hooks) == 1, f"expected one zizmor hook in {_HOOK_REPO}, got {hooks}"
-            return hooks[0]
-    pytest.fail(f"the root .pre-commit-config.yaml has no {_HOOK_REPO} hook")
+    repos = [repo for repo in config["repos"] if repo["repo"] == _HOOK_REPO]
+    hooks = [hook for repo in repos for hook in repo["hooks"] if hook["id"] == "zizmor"]
+    assert len(hooks) == 1, f"expected one zizmor hook from {_HOOK_REPO} in .pre-commit-config.yaml, got {hooks}"
+    return hooks[0]
 
 
 def _config_path(hook: dict) -> Path:
