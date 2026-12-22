@@ -1,3 +1,5 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
 """Blueprint benchmark tests for downstream repositories.
 
 This file contains example benchmark tests that demonstrate how to use
