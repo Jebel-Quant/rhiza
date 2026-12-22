@@ -1,3 +1,6 @@
+<!-- Copyright (c) 2025 Jebel Quant Research -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # GitLab CI/CD Testing Guide
 
 This document provides instructions for testing the GitLab CI/CD workflows.

@@ -1,3 +1,6 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
+#
 # revive configuration — the `docs-coverage` gate, and only that.
 #
 # golangci-lint (see .golangci.yml) is the general linter and runs revive's

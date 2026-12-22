@@ -120,7 +120,8 @@ class TestGoCoreBundleSync:
             "without it the release flow has no version location to write to"
         )
         source = version_go.read_text(encoding="utf-8")
-        assert source.startswith("// Package version"), "the package doc comment the docs-coverage gate requires"
+        # Its own comment block, below the license header (#1956).
+        assert "\n\n// Package version" in source, "the package doc comment the docs-coverage gate requires"
         assert 'const Version = "0.0.0"' in source
 
     def test_the_layer_ships_a_test_so_the_test_gate_is_not_vacuous(self):

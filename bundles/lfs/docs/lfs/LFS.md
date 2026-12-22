@@ -1,3 +1,6 @@
+<!-- Copyright (c) 2025 Jebel Quant Research -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # Git LFS (Large File Storage) Configuration
 
 This document describes the Git LFS integration in the Rhiza framework.

@@ -237,6 +237,9 @@ layer's (`test_pyproject`, `test_docstrings` for Python; `test_cargo_toml` for R
 - **Pins**: every remote hook, root and bundled, is pinned as `rev: <commit sha>  # frozen: <tag>`,
   the format Renovate rewrites. Renovate waits `minimumReleaseAge: 7 days` before proposing a
   release; only rhiza's own packages are exempt (`tests/api/test_supply_chain_pins.py`).
+- **License headers**: every file under `bundles/` starts with the copyright and SPDX lines,
+  below a shebang or a front matter's `---`. JSON, `.python-version` and `LICENSE` are exempt
+  (`tests/bundles/test_license_headers.py`, #1956, #1957).
 - **Spelling**: the [typos](https://github.com/crate-ci/typos) hook (mother repo only) checks
   every tracked text file except `CHANGELOG.md`. A real token typos mistakes for a
   misspelling goes in `[tool.typos]` in `pyproject.toml` with a comment; an entry nothing

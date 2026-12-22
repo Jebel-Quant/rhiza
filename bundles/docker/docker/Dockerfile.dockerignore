@@ -1,3 +1,6 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
+#
 # Sits beside the Dockerfile it belongs to, which is what makes it apply. BuildKit resolves
 # `--file <path>/Dockerfile` to `<path>/Dockerfile.dockerignore` before falling back to the
 # context's own `.dockerignore`, so this scopes the build context for *this* Dockerfile
