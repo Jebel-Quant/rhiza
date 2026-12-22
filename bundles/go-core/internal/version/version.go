@@ -1,3 +1,6 @@
+// Copyright (c) 2025 Jebel Quant Research
+// SPDX-License-Identifier: MIT
+
 // Package version records the version of this module.
 //
 // Go is the odd one out among rhiza's language layers: a Python project keeps its

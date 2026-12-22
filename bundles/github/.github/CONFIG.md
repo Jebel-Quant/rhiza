@@ -1,3 +1,6 @@
+<!-- Copyright (c) 2025 Jebel Quant Research -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # GitHub Actions Configuration
 
 This document describes the secrets used by the Rhiza-provided GitHub Actions workflows

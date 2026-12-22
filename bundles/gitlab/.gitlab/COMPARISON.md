@@ -1,3 +1,6 @@
+<!-- Copyright (c) 2025 Jebel Quant Research -->
+<!-- SPDX-License-Identifier: MIT -->
+
 # GitHub Actions vs GitLab CI Comparison
 
 This document provides a side-by-side comparison of GitHub Actions and GitLab CI implementations for the rhiza project.
