@@ -5,6 +5,27 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.15.4] - 2026-12-22
+
+### Bug Fixes
+- *(gates)* Bring the shipped release scripts under typecheck, docs-coverage and coverage (#1933) (#1938)
+- *(security)* Pin the images, grayskull and the Go index Scorecard flags (#1946)
+- *(security)* Drop the vulnerable soupsieve from the grayskull lock (#1948)
+
+### Documentation
+- *(paper)* Describe rhiza as it is today (#1950)
+
+### Dependencies
+- *(deps)* Update pre-commit hook jebel-quant/rhiza-hooks to v2.0.1 (#1943)
+- *(deps)* Update dependency rhiza-task to v1.17.1 (#1942)
+- *(deps)* Update renovate/renovate docker tag to v45.44.5 (#1944)
+
+### Maintenance
+- *(release)* Bring the publisher validators below CC 11 (#1934) (#1936)
+- Split the four C-ranked test blocks below CC 11 (#1935) (#1937)
+- Chore(deps)(deps): bump the github-actions group with 5 updates (#1945)
+- Fix the 13 remaining Code Quality findings (#1947)
+
 ## [1.15.3] - 2026-12-19
 
 ### Dependencies
