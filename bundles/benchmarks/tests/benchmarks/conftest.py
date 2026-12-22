@@ -1,3 +1,5 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
 """Pytest configuration for the benchmark tests.
 
 Shared fixtures for your benchmarks belong here. Keep them to what the ``benchmark`` gate

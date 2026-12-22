@@ -1,3 +1,5 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
 """Generate a conda-forge recipe for a published release and verify it against PyPI.
 
 This module *generates* a recipe. It publishes nothing: a package reaches conda-forge
