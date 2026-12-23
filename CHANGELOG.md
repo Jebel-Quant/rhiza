@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.17.0] - 2026-12-23
+
+### New Features
+- *(bundles)* [**breaking**] Make conda support an opt-in github-conda bundle (#1963)
+
+### Bug Fixes
+- *(python-core)* Import modules below namespace packages (#1962) (#1964)
+
+### Dependencies
+- *(deps)* Update renovate/renovate docker tag to v45.49.6 (#1959)
+- *(deps)* Lock file maintenance (#1960)
+
 ## [1.16.0] - 2026-12-23
 
 ### New Features
