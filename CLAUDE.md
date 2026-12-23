@@ -152,6 +152,8 @@ Rules:
   otherwise pass `make test` while running nothing. `python-core` also ships
   `tests/test_rhiza_imports.py`, which imports every module under the source folder, so a
   module-level import of an optional package fails when run with core dependencies only (#1904).
+  It walks namespace packages too, and fails if a built project's source folder holds Python but
+  no module is found (`tests/bundles/test_import_test_discovery.py`, #1962).
 
 **Two test suites cover the layers.** `tests/api/test_language_layer.py` asserts the
 contract from dry-run output — fast, offline, never invokes a toolchain. `tests/e2e/`
