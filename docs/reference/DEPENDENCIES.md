@@ -53,7 +53,7 @@ Our dependency management follows these principles:
 **Rationale**:
 - **Lower Bound (2.4.0)**: 
   - Includes all NumPy 2.0 improvements (10-20% performance boost)
-  - Supports Python 3.11-3.14
+  - Supports Python 3.11-3.15
   - Contains bug fixes and stability improvements over 2.0
   - Memory leak fixes and performance optimizations
 - **Upper Bound (<3.0)**: NumPy 3.0 will likely introduce:
