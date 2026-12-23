@@ -5,6 +5,15 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.16.0] - 2026-12-23
+
+### New Features
+- *(bundles)* Add copyright and SPDX headers to the shipped Python files (#1955)
+- *(bundles)* Add copyright and SPDX headers to every shipped file (#1956, #1957) (#1958)
+
+### Bug Fixes
+- *(book)* Drop the empty link on every code line (#1952) (#1954)
+
 ## [1.15.4] - 2026-12-22
 
 ### Bug Fixes
