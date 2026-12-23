@@ -80,7 +80,8 @@ regardless of profile.
 | `rhiza_quality_review.yml` (`github-quality-review`) | Runs | Runs | Runs | — | `CLAUDE_QUALITY_REVIEW_ENABLED` |
 | `rhiza_weekly.yml` (`github`) | Never runs on PRs | Never runs on PRs | Never runs on PRs | Monday 08:00 UTC schedule, manual dispatch | `RHIZA_SETUP_ENABLED` |
 | `rhiza_scorecard.yml` (`github`) | Never runs on PRs | Never runs on PRs | Never runs on PRs | Push to `main`/`master`, Tuesday schedule, ruleset changes, manual dispatch | `SCORECARD_ENABLED` |
-| `rhiza_release.yml` (`github`) | Never runs on PRs | Never runs on PRs | Never runs on PRs | Version tags only | `PUBLISH_CONDA`, `PUBLISH_DEVCONTAINER`, `RELEASE_PUBLISHER`, `PYPI_REPOSITORY_URL` |
+| `rhiza_release.yml` (`github`) | Never runs on PRs | Never runs on PRs | Never runs on PRs | Version tags only | `PUBLISH_DEVCONTAINER`, `RELEASE_PUBLISHER`, `PYPI_REPOSITORY_URL` |
+| `rhiza_conda_recipe.yml` (`github-conda`) | Never runs on PRs | Never runs on PRs | Never runs on PRs | After a successful `rhiza_release.yml` run, manual dispatch | Bundle selection |
 
 "Skipped" means the workflow still starts: a small **CI profile** job reads
 `[tool.rhiza.ci].profile`, because GitHub's `on:` triggers cannot read

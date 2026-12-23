@@ -73,10 +73,13 @@ layer's gates, so they require no particular one.
 **Language overlays** `github-python`, `github-rust` and `github-go` (layer group
 `github-language`) each ship `.github/dependabot.yml` with their layer's ecosystem. Every
 GitHub profile carries the one matching its layer (`tests/bundles/test_github_language_overlays.py`).
-They ship no language-neutral workflow. The one workflow in an overlay is
-`github-python`'s `rhiza_conda_recipe.yml`, which only a package on PyPI can use (#1897).
-Its script, `conda_recipe.py`, stays in `github` beside `rhiza_release.yml`, whose `conda`
-job also runs it.
+They ship no workflow.
+
+**`github-conda`** is the whole of conda support, and opt-in: no profile carries it, and
+nothing else rhiza ships may mention conda (`TestCondaIsOptIn`). It owns
+`rhiza_conda_recipe.yml`, `conda_recipe.py` and the grayskull lock. The workflow starts on
+`workflow_run` after a successful release and only generates a recipe. This repo publishes no
+package, so it has no root copy.
 
 **Profiles** (meta-bundles) are curated compositions: `github-project`,
 `rust-github-project`, `go-github-project`, `gitlab-project`, `rust-gitlab-project`,
@@ -208,8 +211,8 @@ defaults → `.rhiza/.env` → `pyproject.toml` → `RHIZA_*` environment → CL
   CLI *skips* a missing folder — `typecheck`, `security`, `docs-coverage`, `deps` and
   `semgrep` would all pass having measured nothing. `tests/utils/test_gate_scope.py`
   asserts the folder exists and holds Python.
-- `extra-source-folders = ["bundles/github/.rhiza/scripts"]` puts the release scripts the
-  `github` bundle ships (`release_publish.py`, `conda_recipe.py`) under the same gates (#1933).
+- `extra-source-folders` puts the scripts the bundles ship (`release_publish.py` in `github`,
+  `conda_recipe.py` in `github-conda`) under the same gates (#1933).
   The same test fails if any Python a bundle ships, other than a test, sits outside both settings.
 
 ### The rhiza checks are a dependency

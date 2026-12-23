@@ -77,6 +77,7 @@ flowchart LR
         github_tests["github-tests"]
         github_marimo["github-marimo"]
         github_book["github-book"]
+        github_conda["github-conda"]
         github_quality_review["github-quality-review"]
     end
 
@@ -118,6 +119,8 @@ flowchart LR
     github_marimo --> github
     github_book --> book
     github_book --> github
+    github_conda --> github
+    github_conda --> python_core
     github_quality_review --> core
     github_quality_review --> github
     gitlab_tests --> tests
@@ -270,7 +273,7 @@ Configuration for Renovate, an automated dependency update bot.
 Continuous Integration workflow that runs tests on every push and pull request.
 
 ### Release Workflow
-Multi-phase workflow triggered by version tags. Builds packages, creates GitHub releases, publishes to PyPI, optionally generates (but never publishes) a conda-forge recipe with grayskull, and can publish devcontainer images. `rhiza_conda_recipe.yml` regenerates that recipe for an existing release without republishing.
+Multi-phase workflow triggered by version tags. Builds packages, creates GitHub releases, publishes to PyPI, and can publish devcontainer images. With the opt-in `github-conda` bundle, `rhiza_conda_recipe.yml` then generates (but never publishes) a conda-forge recipe with grayskull.
 
 ### Sync Workflow (retired)
 Syncing is no longer a CI job in either platform's bundle: `/rhiza:update` runs it from a developer's machine and opens the pull request, so nothing needs a write-scoped token on a schedule.

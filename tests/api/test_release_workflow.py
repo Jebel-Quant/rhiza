@@ -19,7 +19,6 @@ EXPECTED_JOBS = {
     "build",
     "draft-release",
     "pypi",
-    "conda",
     "devcontainer",
     "finalise-release",
 }
@@ -112,22 +111,14 @@ class TestReleaseWorkflowStructure:
         jobs = workflow.get("jobs", {})
         assert EXPECTED_JOBS.issubset(set(jobs)), "Release workflow is missing expected jobs"
 
-    def test_conda_job_depends_on_pypi(self, workflow):
-        """Conda recipe generation should only run after PyPI publish decision."""
-        conda_job = workflow["jobs"]["conda"]
-        assert "pypi" in conda_job.get("needs", []), "Conda job must depend on pypi job output"
-        commands = "\n".join(_step_commands(conda_job))
-        assert "PUBLISH_CONDA" in commands
-        decision = next(step for step in conda_job["steps"] if step.get("id") == "check_conda")
-        assert decision["env"]["SHOULD_PUBLISH"] == "${{ needs.pypi.outputs.should_publish }}"
-        assert decision["env"]["PUBLIC_PYPI"] == "${{ needs.pypi.outputs.public_pypi }}"
-        assert "conda_recipe.py generate" in commands
+    @pytest.mark.parametrize("bundle", ["", "bundles/github"])
+    def test_the_release_knows_nothing_of_conda(self, root, bundle):
+        """Conda support is the opt-in ``github-conda`` bundle; the release every consumer gets has none.
 
-    def test_finalise_release_includes_conda_signal(self, workflow):
-        """Final release gating should account for conda recipe generation."""
-        finalise_job = workflow["jobs"]["finalise-release"]
-        assert "conda" in finalise_job.get("needs", [])
-        assert "needs.conda.result" not in str(finalise_job.get("if", ""))
+        Asserted on the whole text, so a job, a variable or a release note cannot return unnoticed.
+        """
+        text = (root / bundle / WORKFLOW_PATH).read_text(encoding="utf-8")
+        assert "conda" not in text.lower()
 
     @pytest.fixture
     def build_steps(self, workflow):
@@ -202,40 +193,15 @@ def _finalise_condition(root: Path, relative: Path) -> str:
 
 
 @pytest.mark.parametrize("relative", _RELEASE_WORKFLOWS, ids=lambda p: p.as_posix())
-def test_finalise_release_survives_a_failed_conda_job(root, relative):
-    """The condition must name a status function, or the OR inside it is unreachable (#1537).
-
-    GitHub combines a job's own ``if`` with an implicit ``success()`` over every entry in
-    ``needs`` **unless** the expression names one of ``always()``, ``cancelled()``,
-    ``failure()`` or ``success()``. Without one, the OR is evaluated only in runs where conda
-    already succeeded -- so a conda failure skipped ``finalise-release`` however true the OR
-    was. Releasing jointview v0.2.0 is the record of it: PyPI published, grayskull 404'd on
-    metadata that had not propagated, and the release was stranded as the draft
-    ``untagged-547fe31ec1ed6de3ef9b`` holding SBOM and provenance assets nobody could see.
-
-    ``test_finalise_release_includes_conda_signal`` cannot catch this, and that is the point
-    worth remembering: an ``if`` naming ``needs.conda.result`` reads as though it handles a
-    conda failure, and looks identical whether or not it can ever be reached.
-    """
-    condition = _finalise_condition(root, relative)
-    assert any(fn in condition for fn in ("cancelled()", "always()", "failure()")), (
-        f"{relative.as_posix()}: finalise-release's `if` is {condition!r}, which names no "
-        f"status function -- so GitHub adds an implicit success() over needs and a failed "
-        f"`conda` job skips the release finalisation regardless (#1537)."
-    )
-
-
-@pytest.mark.parametrize("relative", _RELEASE_WORKFLOWS, ids=lambda p: p.as_posix())
 def test_finalise_release_is_not_unconditional(root, relative):
     """``always()`` would finalise a release during a run somebody cancelled.
 
-    The counterpart to the test above, and why the fix is ``!cancelled()`` rather than the
-    more obvious ``always()``: a cancelled release run is the one case where publishing is
-    certainly not wanted, and ``always()`` ignores exactly that.
+    Why the condition uses ``!cancelled()`` rather than the more obvious ``always()``: a
+    cancelled release run is the one case where publishing is certainly not wanted, and
+    ``always()`` ignores exactly that.
     """
     condition = _finalise_condition(root, relative)
     assert "always()" not in condition, (
         f"{relative.as_posix()}: finalise-release uses always(), so cancelling a release run "
-        f"still publishes the GitHub release. Use `!cancelled()`, which skips on cancellation "
-        f"but survives a failed conda job (#1537)."
+        f"still publishes the GitHub release. Use `!cancelled()`, which skips on cancellation."
     )

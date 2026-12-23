@@ -163,15 +163,15 @@ ignore_missing_version = true
 # tests/utils/test_gate_scope.py asserts the outcome rather than this wiring.
 source-folder = "utils"
 
-# The second folder of Python this repo ships. `release_publish.py` and `conda_recipe.py` run
-# in every consumer's release, but they live in the `github` bundle and are delivered under
-# `.rhiza/scripts/`, so they cannot join `utils/`. With only `source-folder`, `typecheck`,
+# The other folders of Python this repo ships: `release_publish.py` in the `github` bundle and
+# `conda_recipe.py` in `github-conda`. Both are delivered into consumers, so they
+# cannot join `utils/`. With only `source-folder`, `typecheck`,
 # `docs-coverage`, `test`'s coverage, `security`, `complexity` and `semgrep` measured utils/
 # alone and stayed green while the scripts carried a `mypy --strict` error and two missing
 # docstrings (#1933). rhiza-task 1.17.0 appends each entry here to those gates' paths, and
 # under `--strict` a listed folder holding no Python fails rather than skips.
-# tests/utils/test_gate_scope.py pins the folder.
-extra-source-folders = ["bundles/github/.rhiza/scripts"]
+# tests/utils/test_gate_scope.py pins the folders.
+extra-source-folders = ["bundles/github/.rhiza/scripts", "bundles/github-conda/.github/scripts"]
 
 # DEP004 is "imported but declared as a development dependency". utils/ *is* development
 # tooling — it is the code behind `make sync-self` and the drift check — so importing a dev
@@ -265,7 +265,7 @@ mkdocs-extra-packages = ["mkdocstrings[python]"]
 # absent from both: ruff exempts test code from ANN (see ruff.toml's per-file-ignores),
 # so the annotations strict mode would demand are not there by design.
 strict = true
-files = ["utils", "bundles/github/.rhiza/scripts"]
+files = ["utils", "bundles/github/.rhiza/scripts", "bundles/github-conda/.github/scripts"]
 
 [tool.interrogate]
 # The same job [tool.mypy] does above, for the same reason (#1535). The interrogate hook

@@ -4,8 +4,8 @@
 # This file is part of the jebel-quant/rhiza repository
 # (https://github.com/jebel-quant/rhiza).
 #
-# grayskull and everything it needs, locked by hash, for the conda jobs in rhiza_release.yml
-# and rhiza_conda_recipe.yml. Bump it deliberately, together with the flags in
+# grayskull and everything it needs, locked by hash, for
+# rhiza_conda_recipe.yml. Bump it deliberately, together with the flags in
 # conda_recipe.py: 3.2 changed the default output format and broke the job (#1701).
 #
 #   echo 'grayskull==X.Y.Z' | uv pip compile - --universal --python-version 3.11.5 \

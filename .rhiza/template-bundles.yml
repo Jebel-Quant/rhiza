@@ -9,7 +9,7 @@
 #    jebel-quant/rhiza) live in dedicated github-<feature> overlay bundles.
 #
 #    File ownership is expressed through the filesystem: each bundle has a
-#    corresponding directory under bundles/<name>/ in this repository (28 bundles).
+#    corresponding directory under bundles/<name>/ in this repository (29 bundles).
 #    Symlinks point to the real files; overlay bundles (github-*, gitlab-*)
 #    contain the actual injection files directly.
 #
@@ -180,7 +180,7 @@ bundles:
   # alternatives -- one `.github/dependabot.yml` each -- so they share a layer group, and
   # each requires the language layer it describes.
   github-python:
-    description: "GitHub configuration for the Python layer: Dependabot updates for the uv ecosystem, and the on-demand conda-forge recipe workflow"
+    description: "GitHub configuration for the Python layer: Dependabot updates for the uv ecosystem"
     standalone: false
     layer: github-language
     requires: [github, python-core]
@@ -196,6 +196,22 @@ bundles:
     standalone: false
     layer: github-language
     requires: [github, go-core]
+
+  # ============================================================================
+  # GITHUB-CONDA - Conda-forge recipe generation (opt-in)
+  # ============================================================================
+  github-conda:
+    description: "GitHub Actions workflow generating a conda-forge recipe for each public PyPI release (opt-in)"
+    standalone: true
+    requires: [github, python-core]
+    notes: |
+      Opt-in only, and deliberately NOT part of any profile: without this bundle a
+      project has no conda support at all. It owns the workflow, the script it runs
+      and the hash-locked grayskull requirements, and `github` knows nothing of it.
+      The workflow starts when the release workflow succeeds, or by hand for an
+      existing tag. It generates a recipe and publishes nothing; a package reaches
+      conda-forge only through a feedstock. It needs releases on public PyPI, and
+      fails when RELEASE_PUBLISHER or PYPI_REPOSITORY_URL send them elsewhere.
 
   # ============================================================================
   # RENOVATE - Automated dependency updates
