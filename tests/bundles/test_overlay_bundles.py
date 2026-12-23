@@ -84,8 +84,7 @@ _WORKFLOW_DIR = {
 
 # Workflows that cannot be thin stubs, as in test_bundle_ci_content.py: the conda recipe
 # workflow runs the caller's own synced conda_recipe.py, read from the commit it was
-# dispatched at, so it cannot delegate to a workflow in jebel-quant/rhiza (#1746). It is
-# the one workflow a language overlay ships (#1897).
+# started from, so it cannot delegate to a workflow in jebel-quant/rhiza (#1746).
 _NON_STUB_RHIZA_WORKFLOWS = {"rhiza_conda_recipe.yml"}
 
 # Authoritative expectation for every overlay bundle.  Grounded in the actual
@@ -93,17 +92,20 @@ _NON_STUB_RHIZA_WORKFLOWS = {"rhiza_conda_recipe.yml"}
 _OVERLAYS: tuple[OverlaySpec, ...] = (
     # The language overlays (#1847) pair the platform with a *language layer* rather than
     # a feature, and ship configuration rather than workflows: each one's
-    # `.github/dependabot.yml` names its layer's ecosystem. The one workflow is Python's
-    # conda-forge recipe, which only a package on PyPI can use (#1897).
+    # `.github/dependabot.yml` names its layer's ecosystem.
     OverlaySpec(
-        bundle="github-python",
+        bundle="github-python", platform="github", feature=None, requires=("github", "python-core"), workflows=()
+    ),
+    OverlaySpec(bundle="github-rust", platform="github", feature=None, requires=("github", "rust-core"), workflows=()),
+    OverlaySpec(bundle="github-go", platform="github", feature=None, requires=("github", "go-core"), workflows=()),
+    # Opt-in and in no profile. Its workflow has no reusable counterpart to delegate to.
+    OverlaySpec(
+        bundle="github-conda",
         platform="github",
         feature=None,
         requires=("github", "python-core"),
         workflows=("rhiza_conda_recipe.yml",),
     ),
-    OverlaySpec(bundle="github-rust", platform="github", feature=None, requires=("github", "rust-core"), workflows=()),
-    OverlaySpec(bundle="github-go", platform="github", feature=None, requires=("github", "go-core"), workflows=()),
     OverlaySpec(
         bundle="github-tests",
         platform="github",

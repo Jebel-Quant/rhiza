@@ -7,16 +7,16 @@ only through a feedstock, which a conda-forge maintainer reviews and merges. The
 recipe it writes is the input to that process -- the initial ``staged-recipes``
 submission, or a comparison point for an update the feedstock's bot already proposed.
 
-Two workflows run it, so a recipe produced on release and one regenerated later come
-from the same code:
-
-* ``rhiza_release.yml``'s ``conda`` job, after the tagged version was published to PyPI;
-* ``rhiza_conda_recipe.yml``, dispatched by hand for any existing release tag, which
-  regenerates the recipe without rebuilding or republishing anything.
+``rhiza_conda_recipe.yml`` runs it, after a successful release or dispatched by hand for any
+existing release tag. Both ship in the opt-in ``github-conda`` bundle.
 
 Commands (run from the checked-out project root, Python 3.11+, no dependencies beyond
 grayskull itself for ``generate``):
 
+``check``
+    Refuse a project whose releases do not go to public PyPI: another publisher or index is
+    configured, or the project is marked private. Its name on public PyPI, if it exists
+    there, can belong to somebody else.
 ``generate``
     Ask grayskull for the exact tagged version (``name==version``) and copy the
     ``meta.yaml`` it writes to ``conda-recipe/meta.yaml``. PyPI metadata for a
@@ -27,7 +27,8 @@ grayskull itself for ``generate``):
     the tagged release, so an older release's recipe never counts as success (#1746).
 
 Configuration comes from the environment: ``TAG`` (required), ``PYPI_JSON_API``
-(default ``https://pypi.org/pypi``) and the optional ``GITHUB_STEP_SUMMARY``.
+(default ``https://pypi.org/pypi``) and the optional ``GITHUB_STEP_SUMMARY``; ``check``
+reads ``RELEASE_PUBLISHER`` and ``PYPI_REPOSITORY_URL`` instead.
 """
 
 from __future__ import annotations
@@ -76,14 +77,44 @@ def release_version(tag: str) -> str:
     return tag.removeprefix("v")
 
 
-def package_name(project: Path) -> str:
-    """Read ``[project].name`` from the project's ``pyproject.toml``."""
+def _project_table(project: Path) -> dict[str, object]:
+    """Read the ``[project]`` table of the project's ``pyproject.toml``."""
     try:
         with (project / "pyproject.toml").open("rb") as stream:
-            return str(tomllib.load(stream)["project"]["name"])
+            return dict(tomllib.load(stream)["project"])
     except (OSError, KeyError, tomllib.TOMLDecodeError) as error:
-        message = f"cannot read [project].name from {project / 'pyproject.toml'}: {error}"
+        message = f"cannot read the [project] table from {project / 'pyproject.toml'}: {error}"
         raise RecipeError(message) from error
+
+
+def package_name(project: Path) -> str:
+    """Read ``[project].name`` from the project's ``pyproject.toml``."""
+    name = _project_table(project).get("name")
+    if not name:
+        message = f"cannot read [project].name from {project / 'pyproject.toml'}"
+        raise RecipeError(message)
+    return str(name)
+
+
+def check(project: Path, publisher: str = "", endpoint: str = "") -> None:
+    """Refuse a project whose releases do not go to public PyPI.
+
+    Args:
+        project: The checked-out project root holding ``pyproject.toml``.
+        publisher: The ``RELEASE_PUBLISHER`` variable; unset means ``pypi``.
+        endpoint: The ``PYPI_REPOSITORY_URL`` variable; unset means public PyPI.
+    """
+    classifiers = _project_table(project).get("classifiers")
+    if (publisher or "pypi") != "pypi":
+        reason = "RELEASE_PUBLISHER is not pypi"
+    elif endpoint:
+        reason = "PYPI_REPOSITORY_URL points at another index"
+    elif isinstance(classifiers, list) and "Private :: Do Not Upload" in classifiers:
+        reason = "the project is marked 'Private :: Do Not Upload'"
+    else:
+        return
+    message = f"no conda recipe without a public PyPI release: {reason}. Remove the github-conda bundle"
+    raise RecipeError(message)
 
 
 def generate(
@@ -268,13 +299,16 @@ recipe with the update PR the feedstock's bot opens for an existing one.
 
 
 def main(argv: Sequence[str] | None = None, environment: Mapping[str, str] | None = None) -> int:
-    """Run ``generate`` or ``verify`` and report failures as workflow error annotations."""
+    """Run one command and report failures as workflow error annotations."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("generate", "verify"))
+    parser.add_argument("command", choices=("check", "generate", "verify"))
     parser.add_argument("--project", type=Path, default=Path(), help="project root (default: current directory)")
     args = parser.parse_args(argv)
     env = os.environ if environment is None else environment
     try:
+        if args.command == "check":
+            check(args.project, env.get("RELEASE_PUBLISHER", ""), env.get("PYPI_REPOSITORY_URL", ""))
+            return 0
         tag = env.get("TAG", "")
         if args.command == "generate":
             generate(args.project, tag)

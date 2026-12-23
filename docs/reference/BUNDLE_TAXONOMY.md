@@ -63,13 +63,14 @@ exercise instead.
 
 | Bundle | Capability → platform |
 |--------|------------------------|
-| `github-python`, `github-rust`, `github-go` | The language layer → Dependabot's `uv`, `cargo` or `gomod` ecosystem. Alternatives in the `github-language` group: a profile carries the one matching its layer. `github-python` also ships `rhiza_conda_recipe.yml`, since only a package on PyPI has a conda-forge recipe. |
+| `github-python`, `github-rust`, `github-go` | The language layer → Dependabot's `uv`, `cargo` or `gomod` ecosystem. Alternatives in the `github-language` group: a profile carries the one matching its layer. |
 | `github-tests` | CI, CodeQL and benchmark → GitHub Actions, for whichever language layer the project has |
 | `github-book` | `book` → GitHub Pages publishing |
 | `github-marimo` | Notebook publishing → GitHub Actions |
 | `github-docker` | `docker` → GitHub Actions lint/build/scan |
 | `github-devcontainer` | `devcontainer` → GitHub Actions image build validation |
 | `github-paper` | LaTeX build + PDF publishing → GitHub Actions |
+| `github-conda` | `python-core` → GitHub Actions conda-forge recipe generation after each public PyPI release (opt-in, in no profile) |
 | `github-quality-review` | `core` → GitHub Actions advisory Claude design review of PR diffs (opt-in) |
 | `gitlab-tests` | CI → GitLab CI |
 | `gitlab-book` | `book` → GitLab Pages publishing |

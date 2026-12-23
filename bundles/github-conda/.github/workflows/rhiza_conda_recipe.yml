@@ -4,11 +4,10 @@
 # This file is part of the jebel-quant/rhiza repository
 # (https://github.com/jebel-quant/rhiza).
 #
-# Conda-forge Recipe Generation for an Existing Release
+# Conda-forge Recipe Generation
 #
-# Regenerates the conda-forge recipe for a release that is already on PyPI, without
-# rebuilding, re-tagging or republishing anything. Use it when the release workflow's
-# `conda` job failed or was skipped, or when the recipe artifact from that run expired.
+# Generates a conda-forge recipe for a release that is on public PyPI. Only a project that
+# selects the opt-in `github-conda` bundle has this file; nothing else in rhiza knows conda.
 #
 # 📦 Generation, not publication:
 #   - This workflow writes a recipe and uploads it as the `conda-recipe` artifact. It
@@ -19,15 +18,17 @@
 #     feedstock maintainer reviews and merges it. See
 #     https://jebel-quant.github.io/rhiza/development/CONDA_FORGE/
 #
-# 🔁 Same code as the release:
-#   - Runs .rhiza/scripts/conda_recipe.py, exactly as rhiza_release.yml's `conda` job
-#     does: grayskull is asked for `<name>==<tag version>`, retried while PyPI metadata
-#     propagates, and the recipe's version, sdist filename and SHA256 are verified
-#     against PyPI's record of that release (#1746).
+# 🔁 Separate from the release:
+#   - It starts when a "(RHIZA) RELEASE" run for a pushed tag succeeds, so a failure here
+#     can never hold back a release (#1537).
+#   - Runs .github/scripts/conda_recipe.py: grayskull is asked for `<name>==<tag version>`,
+#     retried while PyPI metadata propagates, and the recipe's version, sdist filename and
+#     SHA256 are verified against PyPI's record of that release (#1746).
 #   - The script is read from the commit this workflow runs from, not from the tag, so
 #     a release tagged before the script was synced can still be regenerated.
 #
 # ✅ To Trigger:
+#   Automatically after a successful release, or for any existing release by hand:
 #   Actions → "(RHIZA) CONDA RECIPE" → Run workflow, with the release tag (e.g. v1.2.3).
 #   Or: gh workflow run rhiza_conda_recipe.yml -f tag=v1.2.3
 #   The tag must exist and its version must already be published on PyPI.
@@ -35,6 +36,11 @@
 name: (RHIZA) CONDA RECIPE
 
 on:
+  # Runs from the default branch. `release: published` would be the obvious trigger, but the
+  # release is published with GITHUB_TOKEN, and events that token raises start no workflow.
+  workflow_run:
+    workflows: ["(RHIZA) RELEASE"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       tag:
@@ -45,7 +51,7 @@ on:
 # A second run for the same tag supersedes the first; nothing is published, so
 # cancelling a run mid-way loses nothing but a recipe the next run regenerates.
 concurrency:
-  group: ${{ github.workflow }}-${{ inputs.tag }}
+  group: ${{ github.workflow }}-${{ inputs.tag || github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 # Generation only: no write scope, no id-token, no environment, no secrets.
@@ -55,10 +61,16 @@ permissions:
 jobs:
   recipe:
     name: Generate Conda Recipe (artifact only, not published)
+    # A failed release has nothing to describe. Only a tag pushed to this repository counts:
+    # never a run whose head is a fork.
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == github.repository) }}
     timeout-minutes: 15
     runs-on: ubuntu-latest
     permissions:
       contents: read   # Reads the tag and the code; uploads a workflow artifact only
+    env:
+      # For a workflow_run started by a tag push, head_branch is the tag's name.
+      TAG: ${{ inputs.tag || github.event.workflow_run.head_branch }}
     steps:
       - name: Harden the runner (Audit all outbound calls)
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
@@ -67,7 +79,6 @@ jobs:
 
       - name: Validate tag
         env:
-          TAG: ${{ inputs.tag }}
           GH_TOKEN: ${{ github.token }}
         run: |
           # The same release-tag pattern rhiza_release.yml's tag job enforces.
@@ -75,28 +86,38 @@ jobs:
             echo "::error::Invalid release tag '$TAG'; expected vX.Y.Z"
             exit 1
           fi
-          # Regeneration is for an existing release only: refuse a tag that was never pushed.
+          # A recipe describes an existing release: refuse a tag that was never pushed.
           if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent; then
-            echo "::error::Tag '$TAG' does not exist in $GITHUB_REPOSITORY; this workflow regenerates the recipe for an existing release only"
+            echo "::error::Tag '$TAG' does not exist in $GITHUB_REPOSITORY; a recipe is generated for an existing release only"
             exit 1
           fi
 
       - name: Checkout the release tag
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
 
       - name: Checkout conda recipe tooling
-        # The commit this workflow was read from, not the tag: conda_recipe.py is synced by
-        # the `github` bundle, which `github-python` (the bundle shipping this file) requires,
-        # so this commit always carries the matching script, while an older release tag may
-        # predate it.
+        # The commit this workflow was read from, not the tag: the `github-conda` bundle syncs
+        # the script together with this file, so this commit always carries the matching
+        # script, while an older release tag may predate it.
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           ref: ${{ github.sha }}
           path: .rhiza-conda-tools
           persist-credentials: false
+
+      - name: Require a public PyPI release
+        # After a release only. A package that went to another index must not be looked up on
+        # public PyPI, where the same name can belong to somebody else. This fails rather than
+        # skips: a project that publishes elsewhere has no use for this bundle. A run started
+        # by hand is a statement that the tag is on PyPI, and `verify` checks it.
+        if: github.event_name == 'workflow_run'
+        env:
+          RELEASE_PUBLISHER: ${{ vars.RELEASE_PUBLISHER }}
+          PYPI_REPOSITORY_URL: ${{ vars.PYPI_REPOSITORY_URL }}
+        run: python3 .rhiza-conda-tools/.github/scripts/conda_recipe.py check
 
       - name: Set up Python
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
@@ -104,20 +125,17 @@ jobs:
           python-version-file: .python-version
 
       - name: Install grayskull
-        # Locked by hash, from the file rhiza_release.yml also uses: grayskull 3.2 changed its default
-        # output to a V1 recipe.yaml, which broke the release's conda job once already (#1701).
-        run: python -m pip install --require-hashes -r .rhiza-conda-tools/.rhiza/scripts/grayskull-requirements.txt
+        # Locked by hash: grayskull 3.2 changed its default output to a V1 recipe.yaml, which
+        # broke this once already (#1701). Bump it together with the flags in conda_recipe.py.
+        run: python -m pip install --require-hashes -r .rhiza-conda-tools/.github/scripts/grayskull-requirements.txt
 
       - name: Generate conda recipe with grayskull
-        env:
-          TAG: ${{ inputs.tag }}
-        run: python .rhiza-conda-tools/.rhiza/scripts/conda_recipe.py generate
+        run: python .rhiza-conda-tools/.github/scripts/conda_recipe.py generate
 
       - name: Verify conda recipe against the published sdist
         env:
-          TAG: ${{ inputs.tag }}
           PYPI_JSON_API: https://pypi.org/pypi
-        run: python .rhiza-conda-tools/.rhiza/scripts/conda_recipe.py verify
+        run: python .rhiza-conda-tools/.github/scripts/conda_recipe.py verify
 
       - name: Upload conda recipe artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

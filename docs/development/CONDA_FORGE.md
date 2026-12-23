@@ -1,7 +1,18 @@
 # Conda-forge Recipes
 
-Rhiza **generates** a conda-forge recipe for each public PyPI release. It does **not
-publish** anything to conda-forge. A package reaches conda-forge only through a
+Conda support is opt-in. It ships in the `github-conda` bundle, which no profile includes;
+without it nothing in a project deals with conda. Add it to `.rhiza/template.yml` and run
+`/rhiza:update`:
+
+```yaml
+profiles:
+  - github-project
+templates:
+  - github-conda
+```
+
+With the bundle, Rhiza **generates** a conda-forge recipe for each public PyPI release. It
+does **not publish** anything to conda-forge. A package reaches conda-forge only through a
 *feedstock*, a repository in the `conda-forge` organisation that conda-forge's
 infrastructure builds and uploads from. Changes to a feedstock are reviewed and merged by
 its maintainers. The recipe Rhiza produces is an input to that process: the first
@@ -9,23 +20,26 @@ submission of a new package, or a reference when you review an update.
 
 | Step | Who does it | Where |
 | --- | --- | --- |
-| Generate `meta.yaml` with grayskull, verified against the PyPI sdist | Rhiza (`rhiza_release.yml`, or `rhiza_conda_recipe.yml` on demand) | `conda-recipe` workflow artifact |
+| Generate `meta.yaml` with grayskull, verified against the PyPI sdist | Rhiza (`rhiza_conda_recipe.yml`) | `conda-recipe` workflow artifact |
 | Submit the first recipe | You | PR to [conda-forge/staged-recipes](https://github.com/conda-forge/staged-recipes) |
 | Review and merge the first recipe | conda-forge reviewers | `staged-recipes` |
 | Propose each later version | conda-forge's autotick bot (`regro-cf-autotick-bot`) | PR to `conda-forge/<name>-feedstock` |
 | Review and merge updates | Feedstock maintainers (you) | `<name>-feedstock` |
 | Build and upload packages | conda-forge CI | the `conda-forge` channel |
 
-## What the release workflow does
+## What the workflow does
 
-The `conda` job in `.github/workflows/rhiza_release.yml` runs after the package was
-published to **public PyPI**. It is skipped when:
+`.github/workflows/rhiza_conda_recipe.yml` starts when the `(RHIZA) RELEASE` workflow
+succeeds for a pushed tag. It fails, before asking PyPI anything, when the package did not
+go to **public PyPI**: `RELEASE_PUBLISHER` is set to something other than `pypi`,
+`PYPI_REPOSITORY_URL` points at another index, or the project is classified
+`Private :: Do Not Upload`. Such a project should not select the bundle.
 
-- the repository variable `PUBLISH_CONDA` is set to anything other than `true` (unset means `true`),
-- `RELEASE_PUBLISHER` is `custom` or `none`, or `PYPI_REPOSITORY_URL` points at another index, or
-- the PyPI upload failed.
+GitHub reads the workflow from the default branch, so automatic runs begin with the first
+release after the bundle is merged. A repository that calls `rhiza_release.yml` from a
+workflow with another name has to start it by hand.
 
-The job runs `.rhiza/scripts/conda_recipe.py`, which:
+The workflow runs `.github/scripts/conda_recipe.py`, which:
 
 1. asks grayskull (pinned, `meta.yaml` format) for exactly `<name>==<tag version>`, never
    for whatever PyPI currently calls "latest";
@@ -33,17 +47,21 @@ The job runs `.rhiza/scripts/conda_recipe.py`, which:
    just-published version propagates (a grayskull crash is not retried);
 3. verifies the recipe's `version`, source filename and `sha256` against PyPI's record of
    that release. A recipe for an older release fails here, it does not count as success;
-4. uploads `conda-recipe/meta.yaml` as the `conda-recipe` artifact of the run.
 
-The job never blocks the release. When it fails, the GitHub release is still published
-and its notes say that recipe generation failed and how to regenerate it. When it
-succeeds, the notes say where the recipe is and that it has not been published.
+It then uploads `conda-recipe/meta.yaml` as the `conda-recipe` artifact of the run.
+
+The release is finished before this starts, so a failure here never affects it.
+
+### Upgrading from v1.16.0 or earlier
+
+Until v1.16.0 every GitHub project had a `conda` job in its release, switched off with the
+repository variable `PUBLISH_CONDA`. That job, the variable and the note in the release text
+are gone. Add `github-conda` to keep generating recipes; delete the variable either way.
 
 ## Regenerating the recipe for an existing release
 
-To regenerate a recipe without rebuilding, re-tagging or republishing the package, run
-`.github/workflows/rhiza_conda_recipe.yml`, which the `github-python` bundle ships. For example, when the `conda` job failed, was
-skipped, or its artifact has expired:
+To regenerate a recipe without rebuilding, re-tagging or republishing the package, for
+example when the run failed or its artifact has expired, start the same workflow by hand:
 
 ```bash
 gh workflow run rhiza_conda_recipe.yml -f tag=v1.2.3
@@ -53,8 +71,7 @@ gh run download <run-id> -n conda-recipe
 
 or **Actions → (RHIZA) CONDA RECIPE → Run workflow** in the GitHub UI.
 
-The tag must exist and its version must already be on PyPI. The workflow runs the same
-script as the release, with the same checks. Its only permission is `contents: read`, so
+The tag must exist and its version must already be on PyPI. Its only permission is `contents: read`, so
 it cannot publish, tag or edit a release. It reads the script from the commit you run the
 workflow from, not from the tag. You can therefore regenerate a recipe for a release
 that was tagged before the script was synced into your repository.

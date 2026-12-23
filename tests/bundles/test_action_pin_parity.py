@@ -5,7 +5,8 @@ calls a reusable workflow in this repository, so the third-party pins a consumer
 the ones in the root ``.github/workflows/`` -- one copy, bumped by Dependabot. Two files
 cannot be stubs and ship whole: ``rhiza_release.yml`` (PyPI Trusted Publishing validates
 the *calling* file, so a stub would publish under rhiza's identity) and
-``rhiza_conda_recipe.yml``. Their pins live in ``bundles/`` as well as at the root.
+``rhiza_conda_recipe.yml``. The release has a live copy at the root; the recipe workflow,
+which this repo does not run, has its pins in ``bundles/`` alone.
 
 Nothing bumps the bundle copies. Dependabot's ``github-actions`` entry scans
 ``directory: "/"`` -- the root ``.github/workflows`` only -- and Renovate's
@@ -92,9 +93,9 @@ class TestActionPinParity:
     def test_the_whole_shipped_workflows_are_in_scope(self) -> None:
         """The two files this guard exists for are found, so it cannot pass vacuously."""
         scanned = {str(p.relative_to(_ROOT)) for p in _workflow_files()}
-        for bundle, name in (("github", "rhiza_release.yml"), ("github-python", "rhiza_conda_recipe.yml")):
+        for bundle, name in (("github", "rhiza_release.yml"), ("github-conda", "rhiza_conda_recipe.yml")):
             assert f"bundles/{bundle}/.github/workflows/{name}" in scanned
-            assert f".github/workflows/{name}" in scanned
+        assert ".github/workflows/rhiza_release.yml" in scanned
 
     def test_shipped_and_live_copies_share_pins(self) -> None:
         """At least one action is pinned in both a bundle and the root, so parity is tested."""

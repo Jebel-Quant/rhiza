@@ -129,7 +129,7 @@ Adopt a Rhiza bundle and your project immediately gains:
 - **Pre-commit hooks** run by [prek](https://github.com/j178/prek) — ruff, bandit, markdownlint, interrogate, actionlint, and the `rhiza-hooks` checks
 - **pytest** with coverage, benchmarks, and property-based testing via Hypothesis
 - **Documentation** via MkDocs + zensical, with optional Marimo notebook exports
-- **Release automation** — version bumping, OIDC PyPI publishing, optional conda-forge recipe *generation* with grayskull (`vars.PUBLISH_CONDA`, defaults to `true`; publication stays with the conda-forge feedstock, see [Conda-forge Recipes](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/CONDA_FORGE.md)), SLSA provenance
+- **Release automation** — version bumping, OIDC PyPI publishing, conda-forge recipe *generation* with grayskull for projects that add the opt-in `github-conda` bundle (publication stays with the conda-forge feedstock, see [Conda-forge Recipes](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/CONDA_FORGE.md)), SLSA provenance
 - **Security scanning** — CodeQL, bandit, secret scanning, Dependabot
 
 ## 📁 Available Templates
@@ -204,7 +204,7 @@ Any bundle can be selected on its own — its dependencies are resolved and inst
 | Bundle | Description | Auto-installs |
 |--------|-------------|---------------|
 | `github` | Base GitHub repository automation (release, weekly, rulesets), language-neutral | `core` |
-| `github-python` | Dependabot for the Python layer (`uv` ecosystem), and the on-demand conda-forge recipe workflow | `github`, `python-core`, `core` |
+| `github-python` | Dependabot for the Python layer (`uv` ecosystem) | `github`, `python-core`, `core` |
 | `github-rust` | Dependabot for the Rust layer (`cargo` ecosystem) | `github`, `rust-core`, `core` |
 | `github-go` | Dependabot for the Go layer (`gomod` ecosystem) | `github`, `go-core`, `core` |
 | `github-tests` | GitHub Actions workflows for test automation (CI, CodeQL, benchmarks), for any language layer | `github`, `core` |
@@ -213,6 +213,7 @@ Any bundle can be selected on its own — its dependencies are resolved and inst
 | `github-docker` | GitHub Actions workflow for Docker image building and publishing | `github`, `docker`, `core` |
 | `github-devcontainer` | GitHub Actions workflow for DevContainer image publishing | `github`, `devcontainer`, `core` |
 | `github-paper` | GitHub Actions workflow for LaTeX paper compilation — the PDF is a run artifact, and ships durably as a book asset | `github`, `core` |
+| `github-conda` | Generates a conda-forge recipe for each public PyPI release (opt-in; in no profile) | `github`, `python-core`, `core` |
 | `github-quality-review` | Advisory Claude design review of PR diffs — architecture, complexity, test gaps (opt-in) | `github`, `core` |
 
 **Platform bundles — GitLab**

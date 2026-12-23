@@ -141,12 +141,11 @@ flowchart TD
     publisher -->|custom| custom[Repository-owned publisher]
     publisher -->|crates - Rust| crates[crates.io upload]
     publisher -->|none| finalize[Finalize Release]
-    pypi -->|Public PyPI only| conda[Generate Conda Recipe artifact<br/>with grayskull, not published]
     draft --> devcontainer[Publish Devcontainer]
     pypi --> finalize
     custom --> finalize
     crates --> finalize
-    conda --> finalize
+    finalize -.->|github-conda bundle only| conda[Generate Conda Recipe artifact<br/>with grayskull, not published]
     devcontainer --> finalize
 ```
 
@@ -191,17 +190,12 @@ own helper is never used. To upgrade the guards, first publish the new script re
 then update the tooling checkout SHA in both workflows. This pin is deliberately not
 an automatically bumped self-referential release tag.
 
-Conda recipe generation uses `bundles/github/.rhiza/scripts/conda_recipe.py`, reached
-differently. The release workflow's `conda` job and the on-demand
-`rhiza_conda_recipe.yml` both check out **the commit the workflow itself was read from**
-(`github.sha`) into `.rhiza-conda-tools` and run the synced copy there. The `github` bundle
-ships the script with `rhiza_release.yml`, and `github-python`, which ships
-`rhiza_conda_recipe.yml`, requires `github`, so that commit always carries a matching
-script. The recipe workflow sits in `github-python` because only a package on PyPI can
-use it; a Rust or Go repository does not receive it (#1897). A release tag, which can be older than the script when a recipe is
-regenerated for an existing release, is never asked for it. This needs no pin to move
-after a Rhiza release. The trade-off is that a repository that excludes
-`.rhiza/scripts/` from its sync loses the conda job. See
+Conda recipe generation is not part of the release. The opt-in `github-conda` bundle, which
+no profile selects, ships `rhiza_conda_recipe.yml`, its script and the hash-locked grayskull
+requirements; a project without the bundle has no conda support. The workflow starts on
+`workflow_run` once the release succeeded, so it cannot hold a release back. It checks out
+**the commit the workflow itself was read from** (`github.sha`) into `.rhiza-conda-tools` and
+runs the synced script there, because a release tag can be older than the script. See
 [Conda-forge Recipes](../development/CONDA_FORGE.md) for the handoff to conda-forge.
 
 The dependency-free module is directly unit-tested and scanned as ordinary Python.
@@ -278,10 +272,9 @@ OIDC variants and the AWS validation are tracked in
 Release finalization waits for the selected publisher and the devcontainer job;
 neither may fail and still allow the release to be finalized. Explicit package skips
 remain successful, and cancellation never finalizes the release.
-Conda recipe generation remains optional and only follows successful **public PyPI**
-publication with no `PYPI_REPOSITORY_URL` override. A custom or legacy private-feed
-upload must not trigger a lookup on public PyPI. A failed optional Conda recipe does
-not prevent finalization.
+With the `github-conda` bundle, recipe generation follows a successful release. It fails when
+`RELEASE_PUBLISHER` or `PYPI_REPOSITORY_URL` send the package anywhere but public PyPI: a
+custom or legacy private-feed upload must not trigger a lookup on public PyPI.
 
 This extension contract is **GitHub Actions-only**. The GitLab release template retains
 its existing token/URL publishing behaviour. It also does not configure private-feed

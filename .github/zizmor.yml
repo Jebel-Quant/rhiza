@@ -41,3 +41,11 @@ rules:
     # consumer, which is a separate change from adopting zizmor.
     ignore:
       - rhiza_release.yml
+
+  dangerous-triggers:
+    # rhiza_conda_recipe.yml starts on `workflow_run` so that a conda failure cannot touch
+    # the release (#1537). `release: published` cannot replace it: the release is published
+    # with GITHUB_TOKEN, whose events start no workflow. The job runs only after a successful
+    # tag push in the same repository, never for a fork, with `contents: read` and no secrets.
+    ignore:
+      - rhiza_conda_recipe.yml

@@ -164,7 +164,7 @@ def test_custom_action_is_required(workflow, tmp_path, action):
     ],
 )
 def test_legacy_endpoint_configuration(workflow, tmp_path, endpoint, token, valid):
-    """Fixed endpoints support tokens or OIDC and never advertise public PyPI or feed conda."""
+    """Fixed endpoints support tokens or OIDC and never advertise public PyPI."""
     step = _step(workflow, "pypi", "Validate publisher configuration")
     (tmp_path / "pyproject.toml").write_text('[project]\nname="demo"\n')
     result, text = _run(
@@ -304,25 +304,6 @@ def test_invalid_url_never_leaks(workflow, tmp_path, url):
     assert url not in result.stdout + result.stderr
 
 
-@pytest.mark.parametrize(
-    ("enabled", "publish", "public", "result"),
-    list(itertools.product(("", "true", "false"), ("true", "false"), ("true", "false"), ("success", "failure"))),
-)
-def test_conda_only_follows_public_pypi(workflow, tmp_path, enabled, publish, public, result):
-    """Conda excludes custom publishers, legacy feeds, disabled and failed uploads."""
-    completed, output = _run(
-        _step(workflow, "conda", "Check if conda recipe should be generated"),
-        tmp_path,
-        PUBLISH_CONDA=enabled,
-        SHOULD_PUBLISH=publish,
-        PUBLIC_PYPI=public,
-        PUBLISH_RESULT=result,
-    )
-    assert completed.returncode == 0
-    expected = enabled != "false" and publish == public == "true" and result == "success"
-    assert _outputs(output)["should_generate"] == str(expected).lower()
-
-
 def _condition(expression, values, *, cancelled=False):
     """Evaluate the workflow's conjunction/disjunction grammar without Python eval."""
     expression = expression.removeprefix("${{").removesuffix("}}").strip()
@@ -345,23 +326,21 @@ def _condition(expression, values, *, cancelled=False):
     return any(terms)
 
 
-@pytest.mark.parametrize("job", ["tag", "build", "draft-release", "pypi", "devcontainer", "conda"])
+@pytest.mark.parametrize("job", ["tag", "build", "draft-release", "pypi", "devcontainer"])
 @pytest.mark.parametrize("result", ["success", "failure", "skipped", "cancelled"])
 @pytest.mark.parametrize("cancelled", [True, False])
 def test_finalisation_requires_upload_success(workflow, job, result, cancelled):
-    """Optional conda cannot mask failures, including a failed local composite upload."""
+    """Every job must succeed, including a local composite upload."""
     finalise = workflow["jobs"]["finalise-release"]
-    assert set(finalise["needs"]) == {"tag", "build", "draft-release", "pypi", "devcontainer", "conda"}
+    assert set(finalise["needs"]) == {"tag", "build", "draft-release", "pypi", "devcontainer"}
     values = {f"needs.{name}.result": "success" for name in finalise["needs"]}
     values[f"needs.{job}.result"] = result
-    assert _condition(finalise["if"], values, cancelled=cancelled) == (
-        not cancelled and (job == "conda" or result == "success")
-    )
+    assert _condition(finalise["if"], values, cancelled=cancelled) == (not cancelled and result == "success")
 
 
 # The publisher contract, one property per test (#1798). These were a single E-rated function
 # (CC 38), where the first failing assertion hid every later one.
-_RELEASE_JOBS = ("build", "draft-release", "pypi", "conda", "devcontainer", "finalise-release")
+_RELEASE_JOBS = ("build", "draft-release", "pypi", "devcontainer", "finalise-release")
 _PUBLISHER_ORDER = (
     "Checkout Code",
     "Checkout publisher guards",
@@ -505,7 +484,6 @@ def test_optional_notes_do_not_abort_finalisation(workflow, tmp_path, message):
         DEVCONTAINER_MSG="",
         PYPI_MSG="",
         CUSTOM_MSG=message,
-        CONDA_MSG="",
     )
     assert result.returncode == 0, result.stderr
     assert "--draft=false" in (tmp_path / "gh-arguments").read_text()
