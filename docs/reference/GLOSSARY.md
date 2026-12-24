@@ -201,7 +201,7 @@ OpenID Connect-based authentication for PyPI publishing. Uses GitHub's identity 
 A PyPI configuration that allows a specific GitHub repository/workflow to publish packages without API tokens, using OIDC authentication.
 
 ### Matrix Testing
-Running CI tests across multiple Python versions simultaneously. Rhiza supports Python 3.11, 3.12, 3.13, and 3.14.
+Running CI tests across multiple Python versions simultaneously. Rhiza supports Python 3.11, 3.12, 3.13, 3.14, and 3.15.
 
 ### SLSA Provenance
 Supply-chain Levels for Software Artifacts. Cryptographic attestations proving that build artifacts were produced by a specific CI workflow. Enables supply chain verification.
