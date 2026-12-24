@@ -60,7 +60,7 @@ A curated collection of **battle-tested templates** that:
 ✅ Enforce best practices
 ✅ Maintain consistency across projects
 ✅ Stay up-to-date automatically
-✅ Support multiple Python versions (3.11-3.15)
+✅ Support multiple Python versions (3.12-3.15)
 
 ---
 
@@ -322,7 +322,7 @@ Control Python versions via repository variables:
 
 ### `PYTHON_MAX_VERSION`
 - Default: `'3.14'`
-- Tests on 3.11, 3.12, 3.13, 3.14, 3.15
+- Tests on 3.12, 3.13, 3.14, 3.15
 - Set to `'3.13'` to exclude 3.14
 
 ### `PYTHON_DEFAULT_VERSION`
@@ -467,7 +467,7 @@ classifiers = [
 
 ## 📈 Project Stats
 
-- 🐍 **Python Versions**: 3.11, 3.12, 3.13, 3.14, 3.15
+- 🐍 **Python Versions**: 3.12, 3.13, 3.14, 3.15
 - 📄 **License**: MIT
 - 🏷️ **Current Version**: 0.3.0
 - 🔧 **Templates**: 20+ configuration files

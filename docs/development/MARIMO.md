@@ -58,7 +58,7 @@ Each notebook includes inline metadata that specifies its dependencies:
 
 ```python
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.12"
 # dependencies = [
 #     "marimo==0.18.4",
 #     "numpy>=1.24.0",
@@ -98,7 +98,7 @@ To create a new Marimo notebook:
 2. Add inline metadata at the top:
    ```python
    # /// script
-   # requires-python = ">=3.11"
+   # requires-python = ">=3.12"
    # dependencies = [
    #     "marimo==0.18.4",
    #     # ... other dependencies

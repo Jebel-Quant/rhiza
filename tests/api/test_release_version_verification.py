@@ -104,7 +104,7 @@ def _project(directory: Path, body: str) -> Path:
     """
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "pyproject.toml").write_text(
-        f'[project]\nname = "demo"\n{body}requires-python = ">=3.11"\ndependencies = []\n',
+        f'[project]\nname = "demo"\n{body}requires-python = ">=3.12"\ndependencies = []\n',
         encoding="utf-8",
     )
     return directory

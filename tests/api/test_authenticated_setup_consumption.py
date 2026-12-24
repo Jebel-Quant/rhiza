@@ -83,7 +83,7 @@ def _write_consumer(project):
     """Create a consumer depending on the private wheel, with a setup hook exporting the index."""
     project.mkdir()
     (project / "pyproject.toml").write_text(
-        '[project]\nname="consumer"\nversion="0.1.0"\nrequires-python=">=3.11"\ndependencies=["private-demo==1.0.0"]\n'
+        '[project]\nname="consumer"\nversion="0.1.0"\nrequires-python=">=3.12"\ndependencies=["private-demo==1.0.0"]\n'
     )
     hook = project / ".github/actions/rhiza-setup/action.yml"
     hook.parent.mkdir(parents=True)

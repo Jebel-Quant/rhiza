@@ -59,7 +59,7 @@ curl --header "PRIVATE-TOKEN: <your_token>" \
 **Test trigger:** Push to any branch or create merge request
 
 **Expected behavior:**
-- Generates Python version matrix (3.11, 3.12, 3.13)
+- Generates Python version matrix (3.12, 3.13)
 - Runs tests in parallel for each Python version
 - Uses UV for dependency management
 - Supports Git LFS
