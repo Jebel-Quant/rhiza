@@ -74,7 +74,7 @@ strategy:
 ```yaml
 parallel:
   matrix:
-    - PYTHON_VERSION: ["3.11", "3.12", "3.13"]
+    - PYTHON_VERSION: ["3.12", "3.13", "3.14", "3.15"]
 ```
 
 **Note:** GitLab CI has limited dynamic matrix support. Workaround: use child pipelines or iterate in script.

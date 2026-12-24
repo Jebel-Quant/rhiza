@@ -18,14 +18,13 @@ Our dependency management follows these principles:
 
 ## Python Version
 
-**Constraint**: `>=3.11`
+**Constraint**: `>=3.12`
 
 **Rationale**:
-- Python 3.11 introduces significant performance improvements (10-60% faster than 3.10)
-- Provides modern syntax features like exception groups and `typing` improvements
+- Provides modern syntax features like type parameters and `type` statements
 - Maintains compatibility with most modern development environments
 - Balances adoption (avoiding too new) with capability (avoiding too old)
-- All dependencies support Python 3.11+
+- All dependencies support Python 3.12+
 
 ## Development Dependencies
 
@@ -120,7 +119,7 @@ These changes are now stable in 2.4.x, but we pin below 3.0 to avoid the next ma
 - **Lower Bound (6.0)**: 
   - Stable, mature YAML parser
   - Security fixes for safe loading
-  - Python 3.6+ support (well beyond our 3.11 requirement)
+  - Python 3.6+ support (well beyond our 3.12 requirement)
 - **Upper Bound (<7.0)**: Major version bump may introduce:
   - Breaking changes to parsing behavior
   - Changes to safe loading defaults

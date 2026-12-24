@@ -33,7 +33,7 @@ This directory contains GitLab CI/CD workflow configurations that mirror the fun
 
 **Key Features:**
 - Dynamic Python version matrix generation
-- Tests on Python 3.11, 3.12, 3.13
+- Tests on Python 3.12, 3.13
 - Git LFS support
 - UV package manager for dependency management
 

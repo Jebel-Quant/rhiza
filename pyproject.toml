@@ -21,7 +21,7 @@ name = "rhiza"
 dynamic = ["version"]
 description = "Reusable configuration templates for modern Python projects"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = "MIT"
 authors = [
   { name = "Thomas Schmelzer" }
@@ -31,7 +31,6 @@ classifiers = [
     # Deliberate PyPI kill-switch: rhiza_release.yml skips publish when this classifier is present.
     # Remove it to enable publishing (after configuring PyPI Trusted Publisher for the repository).
     "Private :: Do Not Upload",
-    "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",

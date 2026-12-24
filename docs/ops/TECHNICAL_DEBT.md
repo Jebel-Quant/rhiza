@@ -42,12 +42,9 @@ implementing them exists.
 
 None recorded here. Open items live in the issue tracker; see the first section.
 
-Two standing trade-offs are worth knowing about, and neither is debt to be paid down —
-each is a deliberate position, recorded so it is not rediscovered as a surprise:
+One standing trade-off is worth knowing about. It is not debt to be paid down but a
+deliberate position, recorded so it is not rediscovered as a surprise:
 
-- **Python 3.11 is still supported.** `pyproject.toml` sets
-  `requires-python = ">=3.11"`, which keeps the CI matrix wider and rules out
-  newer-only syntax. Revisit when the supported-version policy changes.
 - **The e2e suite is opt-in.** `make e2e` needs real Rust and Go toolchains, so it is
   gated behind `RHIZA_E2E=1` and runs per-layer in `.github/workflows/rhiza_e2e.yml`.
   A green local `make test` therefore does not exercise the Rust or Go layers. This is
