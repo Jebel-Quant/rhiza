@@ -14,7 +14,7 @@
 # Trigger: On push and merge requests to main/master branches.
 #
 # Components:
-#   - 🔎 Discover notebooks in MARIMO_FOLDER (default: marimo)
+#   - 🔎 Discover notebooks in MARIMO_FOLDER (default: docs/notebooks)
 #   - 🧪 Run each notebook, collecting artefacts
 #   - 📦 Publish results/ as GitLab CI artefacts
 
@@ -40,7 +40,13 @@ marimo:notebooks:
       #
       # The version is pinned rather than read from RHIZA_TASK: this pipeline cannot see a
       # consumer's Makefile, and a value a job depends on must not move under it.
-      NOTEBOOK_DIR=$(uvx rhiza-task@1.18.0 print marimo_folder 2>/dev/null || echo "marimo")
+      #
+      # A failed lookup fails the job. It used to fall back to `marimo`, hiding the error; that
+      # folder rarely exists, so the job passed without running a notebook (#1989).
+      if ! NOTEBOOK_DIR=$(uvx rhiza-task@1.18.0 print marimo_folder); then
+        echo "❌ Could not read the notebook folder from rhiza-task."
+        exit 1
+      fi
       echo "Searching notebooks in: $NOTEBOOK_DIR"
 
       if [ ! -d "$NOTEBOOK_DIR" ]; then
