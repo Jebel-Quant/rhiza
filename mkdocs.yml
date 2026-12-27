@@ -21,7 +21,6 @@ nav:
   - Reference:
     - Architecture: reference/ARCHITECTURE.md
     - Bundle Taxonomy: reference/BUNDLE_TAXONOMY.md
-    - Dependencies: reference/DEPENDENCIES.md
     - Tools Reference: reference/TOOLS_REFERENCE.md
     - Shell Scripts: reference/SHELL_SCRIPTS.md
     - Glossary: reference/GLOSSARY.md
