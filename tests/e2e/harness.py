@@ -27,13 +27,13 @@ Two properties keep this honest rather than merely expensive:
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess  # nosec B404 - drives git/make against a scratch project
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
-from defusedxml import ElementTree
 
 from tests.e2e import scaffolds
 from tests.util import run_make, strip_ansi, sync_bundles
@@ -377,5 +377,8 @@ def line_rate(coverage_xml: Path) -> float:
     Returns:
         The root element's ``line-rate`` as a float between 0 and 1.
     """
-    root = ElementTree.parse(coverage_xml).getroot()
-    return float(root.get("line-rate"))
+    # One attribute of the root element, so no XML parser is needed. Anchoring on `<coverage`
+    # keeps it from matching the `line-rate` each package and class carries as well.
+    match = re.search(r"""<coverage\s[^>]*?\bline-rate=["']([^"']+)["']""", coverage_xml.read_text(encoding="utf-8"))
+    assert match, f"{coverage_xml} has no line-rate on its root <coverage> element"
+    return float(match.group(1))
