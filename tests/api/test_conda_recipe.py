@@ -543,6 +543,41 @@ def test_verify_needs_exactly_one_sdist(tmp_path):
         conda_recipe.verify(tmp_path, f"v{_RELEASED}", (tmp_path / "pypi").as_uri())
 
 
+def test_main_generates_and_verifies_in_process(sandbox, tmp_path, capsys):
+    """The passing case without a subprocess, where coverage sees it."""
+    workspace, _ = sandbox
+    summary = tmp_path / "summary.md"
+    env = {"TAG": f"v{_RELEASED}", "PYPI_JSON_API": _pypi(tmp_path), "GITHUB_STEP_SUMMARY": str(summary)}
+    assert conda_recipe.main(["generate", "--project", str(workspace)], env) == 0
+    assert conda_recipe.main(["verify", "--project", str(workspace)], env) == 0
+    matched = f"conda recipe matches ducktide-{_RELEASED}.tar.gz ({_RELEASED}, sha256 {_SDIST_SHA})"
+    assert matched in capsys.readouterr().out
+    text = summary.read_text(encoding="utf-8")
+    assert f"**ducktide {_RELEASED}**" in text
+    assert matched in text
+
+
+@pytest.mark.parametrize(
+    ("recipe_env", "filename", "problem"),
+    [
+        ({"RECIPE_VERSION": "1.2.2"}, None, "version 1.2.2 != 1.2.3 published for v1.2.3"),
+        ({"RECIPE_SHA": "b" * 64}, None, f"sha256 {'b' * 64} != {_SDIST_SHA}"),
+        ({}, "ducktide-1.2.3.zip", "source ducktide-1.2.3.tar.gz != published sdist ducktide-1.2.3.zip"),
+    ],
+    ids=["version", "sha256", "source"],
+)
+def test_verify_refuses_a_mismatch_in_process(sandbox, tmp_path, monkeypatch, recipe_env, filename, problem):
+    """Each way a recipe can describe another release, without a subprocess, where coverage sees it."""
+    workspace, _ = sandbox
+    for name, value in recipe_env.items():
+        monkeypatch.setenv(name, value)
+    tag = f"v{_RELEASED}"
+    conda_recipe.generate(workspace, tag)
+    with pytest.raises(conda_recipe.RecipeError, match="does not match the published release") as caught:
+        conda_recipe.verify(workspace, tag, _pypi(tmp_path, filename=filename))
+    assert problem in str(caught.value)
+
+
 def test_main_reports_errors_as_annotations(tmp_path, capsys):
     """Expected failures exit 1 with a workflow ``::error::`` line, not a traceback."""
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "ducktide"\n')
