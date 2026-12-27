@@ -229,8 +229,9 @@ layer's (`test_pyproject`, `test_docstrings` for Python; `test_cargo_toml` for R
 ### Dependencies and code quality
 
 - `.python-version` is the single source of truth for the Python version; `uv.lock` pins
-  everything else. A dependency group earns its place only if `tests/` or a notebook
-  imports it — tools run through `uvx` or `--with` are not declared.
+  everything else. A dependency group earns its place only if `tests/` or `utils/`
+  imports it — tools run through `uvx` or `--with` are not declared, and a notebook declares
+  its imports in its own PEP 723 header (`[tool.deptry]` excludes `docs/notebooks`).
 - **Ruff**: `ruff.toml` holds the authoritative rule set.
 - **Docstrings**: 100% interrogate coverage over `utils`, the shipped scripts and `tests`.
 - **Tests**: the coverage floor `make test` enforces, measured over `utils` and the shipped scripts.
