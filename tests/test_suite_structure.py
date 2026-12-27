@@ -93,9 +93,10 @@ _CONTROLS = {
     # It runs the release steps with the workflow's own pin. The layer the CLI reports is
     # compared with the profile's literal language, so an empty or wrong answer fails.
     "tests/e2e/test_github_profile_e2e.py": "test_the_release_detects_the_layer_from_the_pinned_cli",
-    # It runs the publisher guards at the workflow's own pin (#1980). Every expected output is
-    # a literal, so a guard that wrote fewer outputs, or none, fails the comparison.
-    "tests/api/test_release_publishers.py": "test_publisher_modes",
+    # It runs the publisher guards at the workflow's own pin (#1980). The release tests compare
+    # against literals, so a guard that wrote fewer outputs fails them; this keeps an
+    # unrunnable pin from skipping them all in CI.
+    "tests/release_workflow.py": "require_cli",
 }
 
 # Modules the detector flags that do not derive anything from the pin. Each names the tool it

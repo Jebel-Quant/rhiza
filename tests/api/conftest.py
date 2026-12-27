@@ -12,7 +12,9 @@ import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
+from tests.release_workflow import RELEASE_WORKFLOWS, ROOT
 from tests.util import setup_rhiza_git_repo, sync_bundles
 
 # The bundles these tests assemble into a temp project. Sourced from ``bundles/`` rather
@@ -57,3 +59,11 @@ def setup_tmp_makefile(logger, root: Path, tmp_path: Path):
         yield
     finally:
         os.chdir(old_cwd)
+
+
+@pytest.fixture(params=RELEASE_WORKFLOWS)
+def workflow(request, monkeypatch):
+    """Load each workflow and export its own rhiza-task pin, as Actions does for every step."""
+    definition = yaml.safe_load((ROOT / request.param).read_text())
+    monkeypatch.setenv("RHIZA_TASK", definition["env"]["RHIZA_TASK"])
+    return definition
