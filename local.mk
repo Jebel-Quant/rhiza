@@ -21,7 +21,7 @@
 # source_folder, and `utils` is this repo's only non-test Python, so one setting replaces
 # six appends. tests/utils/test_gate_scope.py pins the outcome either way.
 
-.PHONY: explain-bundles bundle-changes sync-self sync-self-check e2e marimo-validate
+.PHONY: explain-bundles bundle-changes sync-self sync-self-check e2e
 
 # Which end-to-end modules `make e2e` runs. One per language layer, so CI can give each its
 # own job (and its own toolchain) by narrowing this:
@@ -62,14 +62,3 @@ sync-self-check: $(UV) ## fail if any dogfood symlink is stale/missing without w
 e2e: install $(UV) ## run the language-layer end-to-end suite against real toolchains (opt-in)
 	@printf "\033[36m[INFO] Running end-to-end suite: $(E2E_ARGS)\033[0m\n"
 	@RHIZA_E2E=1 $(UV) run --with pytest-timeout pytest $(E2E_ARGS) -v
-
-# Shadows rhiza-task's `marimo-validate`, which runs notebooks in the project environment.
-# This repo's notebooks declare their imports only in their PEP 723 header, so run them from
-# it, as rhiza_marimo.yml does. Finding no notebook is a failure, not a pass.
-marimo-validate: $(UV) ## check that every Marimo notebook runs in its own environment
-	@set -e; for notebook in docs/notebooks/*.py; do \
-		echo "[INFO] validating $$notebook"; \
-		out="$(CURDIR)/_tests/notebooks/$$(basename "$$notebook" .py)"; \
-		mkdir -p "$$out"; \
-		NOTEBOOK_OUTPUT_FOLDER="$$out" $(UV) run --script "$$notebook"; \
-	done

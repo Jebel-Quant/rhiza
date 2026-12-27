@@ -16,6 +16,8 @@ _tests
 _book
 _pdoc
 docs/notebooks/*.html
+# Notebook artefacts written by `make marimo-validate`
+/results/
 docs/reports
 docs/reports.md
 _mkdocs
