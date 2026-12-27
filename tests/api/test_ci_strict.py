@@ -20,13 +20,16 @@ import pytest
 
 _ROOT = Path(__file__).resolve().parents[2]
 
-# The workflows a consumer's merge gates run in: the live reusable GitHub one, and GitLab's
-# bundled templates. GitLab's quality jobs gate merge requests too; the first version of
-# this list left them out, so their deps/fmt/docs-coverage still passed on a skip.
+# The workflows merge gates run in: the live reusable GitHub one, GitLab's bundled
+# templates, and the workflow only this repository runs. GitLab's quality jobs gate merge
+# requests too; the first version of this list left them out, so their
+# deps/fmt/docs-coverage still passed on a skip.
 _CI_WORKFLOWS = (
     ".github/workflows/rhiza_ci.yml",
     "bundles/gitlab-tests/.gitlab/workflows/rhiza_ci.yml",
     "bundles/gitlab/.gitlab/workflows/rhiza_quality.yml",
+    # The mother repo's own gates, which consumers never run (#1977).
+    ".github/workflows/rhiza_e2e.yml",
 )
 
 # Tasks invoked without --strict, and why.

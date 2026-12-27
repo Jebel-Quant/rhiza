@@ -329,7 +329,7 @@ Clearly mark breaking changes:
 
 Include upgrade guidance:
 
-```markdown
+````markdown
 ## 📦 Upgrading
 
 To upgrade to v0.8.0:
@@ -343,7 +343,7 @@ make sync
 ```
 
 See [UPGRADING.md](docs/UPGRADING.md) for detailed instructions.
-```
+````
 
 ## Advanced: Automated Changelog
 

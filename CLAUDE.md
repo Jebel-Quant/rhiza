@@ -281,7 +281,9 @@ Rust or Go from checksum-verified downloads. `release:build` then runs
   `test-minimal`: `tests/test_rhiza_imports.py` in an `--isolated --no-default-groups`
   environment, so a module importing an optional package at load time fails `CI gate` (#1904).
 - `rhiza_e2e.yml` is the only place the Rust and Go layers execute in this repo. Its `E2E gate` job is
-  the mother repo's second required check, passing only when every layer succeeded.
+  the mother repo's second required check, passing only when every job succeeded. Its `docs` job runs
+  the gates only this repo has: `docs-examples`, `complexity` and local links in `README.md` and
+  `docs/` (#1977). Put a gate consumers must not inherit there, not in `rhiza_ci.yml`.
 - Python dependency advisories are audited **weekly**, not gated: `rhiza_weekly.yml`'s
   `advisories` job (and GitLab's `weekly:advisories`) runs `pip-audit` over the committed
   `uv.lock`. The Python `security` task stays bandit-only, so an advisory published today

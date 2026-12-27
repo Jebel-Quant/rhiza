@@ -266,6 +266,30 @@ class TestE2EGate:
         gate_id = self._gate_id(workflow)
         assert set(workflow["jobs"][gate_id]["needs"]) == set(workflow["jobs"]) - {gate_id}
 
+    def test_the_gate_reads_every_result_it_needs(self) -> None:
+        """A job in ``needs`` whose result the script never reads could fail and still pass the gate."""
+        workflow = self._workflow()
+        gate = workflow["jobs"][self._gate_id(workflow)]
+        script = "\n".join(step.get("run", "") for step in gate["steps"])
+        loop = next(line for line in script.splitlines() if line.strip().startswith("for result in"))
+        assert [need for need in gate["needs"] if f"needs.{need}.result" not in loop] == []
+
+    def test_the_docs_job_checks_examples_complexity_and_links(self) -> None:
+        """The three gates only this repository runs, each able to fail the job (#1977)."""
+        workflow = self._workflow()
+        # The Makefile's `RHIZA_TASK ?=` would take a workflow-wide value over the bundled pin.
+        assert "RHIZA_TASK" not in workflow.get("env", {})
+        steps = workflow["jobs"]["docs"]["steps"]
+        runs = [step.get("run") for step in steps]
+        assert 'uvx "$RHIZA_TASK" docs-examples --strict' in runs
+        assert 'uvx "$RHIZA_TASK" complexity --strict' in runs
+        links = next(step for step in steps if "lychee-action" in step.get("uses", ""))
+        # Quoted, or bash expands the glob and stops one folder deep.
+        assert "'docs/**/*.md'" in links["with"]["args"]
+        assert "--offline" in links["with"]["args"]
+        assert not {"fail", "failIfEmpty"} & set(links["with"]), "the action fails on both by default; keep it so"
+        assert not any(step.get("continue-on-error") for step in steps)
+
     def test_the_gate_runs_even_when_a_layer_fails(self) -> None:
         """Without ``always()`` a failed layer skips the gate, and a skipped check is not a red one."""
         workflow = self._workflow()

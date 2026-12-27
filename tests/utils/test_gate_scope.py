@@ -55,11 +55,9 @@ _BUNDLES = _ROOT / "bundles"
 # never gets the file. That half is silent, so it is asserted rather than acknowledged.
 #
 # ``docs_folder`` arrived with rhiza-task 1.1.0 and scopes the new ``docs-examples`` gate,
-# which executes the fenced examples in the docs tree. This repo does not run it: `all` does
-# not name it, and the fences here are checked by tests/docs/test_doc_consistency.py instead.
-# Acknowledged rather than asserted for that reason -- if `docs-examples` is ever wired in,
-# the folder needs the same existence guard `source_folder` has above, because the gate skips
-# a missing tree rather than failing.
+# which checks the fenced examples in the docs tree. rhiza_e2e.yml's `docs` job runs it
+# (#1977). Acknowledged rather than asserted, because that job passes `--strict`: a missing
+# tree is a skip, and the skip fails the run. tests/api/test_ci_strict.py holds the flag.
 #
 # ``extra_source_folders`` arrived with rhiza-task 1.17.0: a list every gate scoped by
 # ``source_folder`` appends to its paths. It is asserted individually below, because it is

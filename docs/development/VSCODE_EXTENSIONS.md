@@ -1,6 +1,6 @@
 # VSCode Extensions
 
-This document describes the VSCode extensions that are automatically configured when using the [Dev Container](../../.devcontainer/) or [GitHub Codespaces](https://github.com/features/codespaces) environment.
+This document describes the VSCode extensions that are automatically configured when using the [Dev Container](DEVCONTAINER.md) or [GitHub Codespaces](https://github.com/features/codespaces) environment.
 
 ## Extension Overview
 
