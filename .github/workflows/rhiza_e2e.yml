@@ -15,6 +15,11 @@
 #     when a compiler is absent, so a developer's green local run proves nothing
 #     about the two layers they have no toolchain for
 #
+# The `docs` job is not end to end. It runs the documentation and complexity gates
+# (#1977) and lives here because this workflow is the mother repo's own: rhiza_ci.yml is
+# called by every consumer, so a gate added there would change their CI. Rolling it into
+# `E2E gate`, already a required check, makes it block a merge.
+#
 # The suite is opt-in via RHIZA_E2E=1, which `make e2e` sets. E2E_ARGS narrows the
 # run to one layer so each job installs only the toolchain it needs.
 #
@@ -225,14 +230,61 @@ jobs:
       - name: Run the GitLab pipeline's go gates in its image
         run: make e2e E2E_ARGS="tests/e2e/test_gitlab_toolchain_e2e.py -k go"
 
+  docs:
+    name: Docs and complexity
+    # CI budget: <=10 min (each gate takes seconds; the rest is provisioning).
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    # Renovate moves this pin with every other copy. Set on this job alone: the shipped
+    # Makefile reads `RHIZA_TASK ?=`, so a workflow-wide value would replace the pin the
+    # layer jobs exist to test.
+    env:
+      RHIZA_TASK: rhiza-task@1.18.0
+
+    steps:
+      - name: Harden the runner (Audit all outbound calls)
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          version: "0.14.0"
+          python-version: "3.12"
+
+      # --strict: a gate that skips measured nothing, so it fails.
+      - name: Check the documentation examples
+        run: uvx "$RHIZA_TASK" docs-examples --strict
+
+      - name: Check the complexity ceiling
+        if: ${{ !cancelled() }}
+        run: uvx "$RHIZA_TASK" complexity --strict
+
+      # What `make links` runs, through the action rhiza_weekly.yml already pins, because
+      # that task skips without a lychee binary. The glob stays quoted: lychee expands it,
+      # while bash would stop one folder deep. The action fails when it finds no links at
+      # all. --offline checks local links only, so somebody else's outage cannot block a
+      # merge; the weekly job checks the README's external links.
+      - name: Check local links in README.md and docs/
+        if: ${{ !cancelled() }}
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --offline --no-progress README.md 'docs/**/*.md'
+
   e2e-gate:
     name: E2E gate
-    # Roll-up gate: one status check aggregating all three layers, so a ruleset can
-    # require this context instead of every per-language name.
+    # Roll-up gate: one status check aggregating all three layers and the docs job, so a
+    # ruleset can require this context instead of every per-job name.
     # CI budget: <=5 min (result aggregation only).
     timeout-minutes: 5
     if: always()
-    needs: [python, rust, go]
+    needs: [python, rust, go, docs]
     runs-on: ubuntu-latest
 
     steps:
@@ -241,18 +293,19 @@ jobs:
         with:
           egress-policy: audit
 
-      - name: Verify every language layer succeeded
+      - name: Verify every job succeeded
         run: |
           echo "python result: ${{ needs.python.result }}"
           echo "rust result:   ${{ needs.rust.result }}"
           echo "go result:     ${{ needs.go.result }}"
+          echo "docs result:   ${{ needs.docs.result }}"
           # Only "success" passes. This gate is a required check (#1813), and a job that
           # exceeds its timeout-minutes concludes "cancelled" -- accepting that would let
           # a hung Rust or Go layer through. CI gate treats "cancelled" the same way.
-          for result in "${{ needs.python.result }}" "${{ needs.rust.result }}" "${{ needs.go.result }}"; do
+          for result in "${{ needs.python.result }}" "${{ needs.rust.result }}" "${{ needs.go.result }}" "${{ needs.docs.result }}"; do
             if [[ "$result" != "success" ]]; then
-              echo "::error::a language layer did not succeed ($result); failing the E2E gate."
+              echo "::error::a job did not succeed ($result); failing the E2E gate."
               exit 1
             fi
           done
-          echo "All language layers succeeded."
+          echo "Every job succeeded."

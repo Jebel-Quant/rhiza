@@ -28,7 +28,8 @@ This directly improves two Scorecard checks that cannot be fixed by workflow fil
   skipped, so the pre-commit, deptry, docs-coverage, security, licence and test jobs all block a merge through it.
 - **Required status check (this repository only)** — `E2E gate`, the aggregate job of `rhiza_e2e.yml`. That
   workflow is the only place the Rust and Go layers execute, so without it a PR that breaks either layer for every
-  consumer merges past a green `CI gate` (#1813). It passes only when all three layer jobs succeeded; a job past its
+  consumer merges past a green `CI gate` (#1813). Its `docs` job also checks the documentation examples, the
+  complexity ceiling and local links (#1977). It passes only when every job succeeded; a job past its
   `timeout-minutes` concludes `cancelled` and fails it. The bundle copy does not carry it: consumers have no e2e
   workflow, and a required check that never reports wedges every PR.
 - **No force-pushes** (`non_fast_forward`) and **no deletion** of the default branch.
