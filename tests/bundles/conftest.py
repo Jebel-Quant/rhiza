@@ -5,9 +5,8 @@ split (#1514): three sibling suites now need it, and a fixture imported from ano
 module is a fixture that silently stops being applied the moment the import is tidied
 away.
 
-Security: this conftest takes no security exceptions. Unlike ``tests/conftest.py`` and
-``tests/integration/conftest.py``, it spawns no subprocess and needs no ``S603``/``S607``
-suppressions — it only reads ``.rhiza/template-bundles.yml`` from the repository tree. The
+Security: this conftest takes no security exceptions. It spawns no subprocess and needs no
+``S603``/``S607`` suppressions — it only reads ``.rhiza/template-bundles.yml`` from the repository tree. The
 note is here because ``tests/security/test_security_patterns.py`` requires every conftest
 to state its posture, and "none required" is a posture worth stating explicitly.
 """
