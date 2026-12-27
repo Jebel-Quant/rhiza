@@ -204,7 +204,7 @@ release:pypi:
   image: $UV_IMAGE
   before_script:
     - uv python install $(cat .python-version)
-    - uv pip install twine
+    - uv pip install twine==7.0.0
   script:
     - |
       # Only a Python wheel or sdist goes to PyPI. A Rust release leaves .crate files in

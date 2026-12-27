@@ -264,7 +264,7 @@ jobs:
           --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
 
       - name: Audit them against the advisory database
-        run: uvx pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+        run: uvx pip-audit@2.10.1 --disable-pip -r "$RUNNER_TEMP/requirements.txt"
 
   # The committed ruleset file changes no live setting: GitHub reads branch protection from
   # repository settings, and the file is only what an admin re-applies with `gh api PUT`.
