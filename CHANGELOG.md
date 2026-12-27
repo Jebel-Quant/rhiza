@@ -5,6 +5,22 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.18.0] - 2026-12-27
+
+### New Features
+- Support Python 3.15 (#1966)
+- Support Python 3.11 again (#1973)
+
+### Dependencies
+- *(deps)* Lock file maintenance (#1970)
+- *(deps)* Update renovate/renovate docker tag to v45.55.1 (#1969)
+- *(deps)* Drop the notebook-only docs dependency group (#1971)
+- *(deps)* Drop defusedxml and packaging from the test group (#1972)
+- *(deps)* Move rhiza-task to 1.18.0 and drop the marimo-validate override (#1974)
+
+### Maintenance
+- Drop Python 3.11 support (#1967)
+
 ## [1.17.0] - 2026-12-23
 
 ### New Features
