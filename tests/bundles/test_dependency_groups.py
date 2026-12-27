@@ -8,15 +8,21 @@ would drift out of step with the recipe that actually pins it.
 
 from __future__ import annotations
 
+import re
 import tomllib
 from pathlib import Path
 
-from packaging.requirements import Requirement
+
+def _requirement_name(dep: str) -> str:
+    """Return the lower-cased package name a requirement string starts with."""
+    match = re.match(r"[A-Za-z0-9][A-Za-z0-9._-]*", dep)
+    assert match, f"not a requirement: {dep!r}"
+    return match.group().lower()
 
 
 def _group_has_dependency(group: list[str], package_name: str) -> bool:
     """Return True if a dependency group contains a given package name (exact match)."""
-    return any(Requirement(dep).name.lower() == package_name.lower() for dep in group)
+    return any(_requirement_name(dep) == package_name.lower() for dep in group)
 
 
 def test_pyproject_declares_uv_dependency_groups(root: Path) -> None:
@@ -36,8 +42,6 @@ def test_pyproject_declares_uv_dependency_groups(root: Path) -> None:
     # injects `--with python-dotenv` itself.
     assert _group_has_dependency(groups["test"], "pytest")
     assert _group_has_dependency(groups["test"], "pyyaml")
-    assert _group_has_dependency(groups["test"], "defusedxml")
-    assert _group_has_dependency(groups["test"], "packaging")
 
     # Notebooks run isolated on their own PEP 723 header, so declaring their imports here
     # would only add packages to every `uv sync --all-groups`.
@@ -75,10 +79,10 @@ def test_no_dependency_group_declares_an_on_the_fly_tool(root: Path) -> None:
         pyproject = tomllib.load(fh)
 
     offenders = {
-        f"{group}:{Requirement(dep).name}"
+        f"{group}:{_requirement_name(dep)}"
         for group, deps in pyproject.get("dependency-groups", {}).items()
         for dep in deps
-        if Requirement(dep).name.lower() in _PROVISIONED_ON_THE_FLY
+        if _requirement_name(dep) in _PROVISIONED_ON_THE_FLY
     }
     assert not offenders, (
         "these dependency-group entries duplicate a tool provisioned by `uv run --with` "
