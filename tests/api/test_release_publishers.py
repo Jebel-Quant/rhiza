@@ -1,12 +1,19 @@
-"""Execute the publisher guards from both shipped GitHub release workflows."""
+"""Execute the publisher guards from both shipped GitHub release workflows.
+
+The guards are rhiza-task tasks (#1980). These tests run the workflows' own ``run:`` lines
+at the workflows' own pin, so they cover what a consumer's release does: the pin, the
+environment each step passes, and the decision that comes back.
+"""
 
 from __future__ import annotations
 
+import functools
 import itertools
 import os
 import re
 import shutil
 import subprocess  # nosec B404 - executes repository-owned workflow scripts in fixture projects
+import sys
 from pathlib import Path
 
 import pytest
@@ -17,20 +24,40 @@ _PATHS = (
     ".github/workflows/rhiza_release.yml",
     "bundles/github/.github/workflows/rhiza_release.yml",
 )
-_HELPER = Path("bundles/github/.rhiza/scripts/release_publish.py")
+
+
+@functools.cache
+def _cli_unavailable(pin):
+    """Return why the pinned CLI cannot run here, or an empty string when it can."""
+    probe = subprocess.run(["uvx", pin, "--help"], capture_output=True, text=True, check=False)
+    return probe.stderr[-400:] if probe.returncode else ""
+
+
+def _require_cli(pin):
+    """Skip a local offline run; in CI an unrunnable pin fails, or the guards go untested in green."""
+    reason = _cli_unavailable(pin)
+    if reason and os.environ.get("CI"):
+        pytest.fail(f"could not run {pin}:\n{reason}")
+    if reason:
+        pytest.skip(f"could not run {pin} (offline?):\n{reason}")
+
+
+def test_an_unrunnable_pin_fails_in_ci_and_skips_elsewhere(monkeypatch):
+    """The offline skip must never hide a broken pin from the pull request that broke it."""
+    monkeypatch.setattr(sys.modules[__name__], "_cli_unavailable", lambda pin: f"no {pin}")
+    monkeypatch.setenv("CI", "true")
+    with pytest.raises(pytest.fail.Exception, match="could not run"):
+        _require_cli("broken")
+    monkeypatch.delenv("CI")
+    with pytest.raises(pytest.skip.Exception, match="offline"):
+        _require_cli("broken")
 
 
 @pytest.fixture(params=_PATHS)
-def workflow(request, tmp_path):
-    """Load each workflow and materialize its independent sparse tooling checkout."""
+def workflow(request, monkeypatch):
+    """Load each workflow and export its own rhiza-task pin, as Actions does for every step."""
     definition = yaml.safe_load((_ROOT / request.param).read_text())
-    checkout = _step(definition, "pypi", "Checkout publisher guards")["with"]
-    script = tmp_path / checkout["path"] / _HELPER
-    script.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(_ROOT / _HELPER, script)
-    assert not script.is_symlink()
-    # The API autouse fixture syncs today's bundles; model an older caller instead.
-    (tmp_path / ".rhiza/scripts/release_publish.py").unlink(missing_ok=True)
+    monkeypatch.setenv("RHIZA_TASK", definition["env"]["RHIZA_TASK"])
     return definition
 
 
@@ -41,6 +68,8 @@ def _step(workflow, job, name):
 
 def _run(step, directory, **environment):
     """Run the actual shell with Actions' fail-fast flags and isolated outputs."""
+    if '"$RHIZA_TASK"' in step["run"]:
+        _require_cli(os.environ["RHIZA_TASK"])
     output = directory / "github-output"
     output.write_text("")
     result = subprocess.run(
@@ -343,7 +372,7 @@ def test_finalisation_requires_upload_success(workflow, job, result, cancelled):
 _RELEASE_JOBS = ("build", "draft-release", "pypi", "devcontainer", "finalise-release")
 _PUBLISHER_ORDER = (
     "Checkout Code",
-    "Checkout publisher guards",
+    "Install uv",
     "Validate publisher configuration",
     "Download dist artifact",
     "Require built distributions",
@@ -394,11 +423,25 @@ def test_publisher_steps_run_in_order(workflow):
 
 
 @pytest.mark.parametrize(("name", "command"), _GUARD_COMMANDS)
-def test_publisher_guards_run_the_pinned_helper(workflow, name, command):
-    """Each guard runs the helper from the independent tooling checkout."""
-    assert _step(workflow, "pypi", name)["run"].strip() == (
-        f"python3 .rhiza-release-tools/bundles/github/.rhiza/scripts/release_publish.py {command}"
-    )
+def test_publisher_guards_run_the_pinned_cli(workflow, name, command):
+    """Each guard is a rhiza-task task at the workflow's own pin, unconditional on a skip."""
+    assert _step(workflow, "pypi", name)["run"].strip() == f'uvx "$RHIZA_TASK" {command} --strict'
+    assert re.fullmatch(r"rhiza-task@\d+\.\d+\.\d+", workflow["env"]["RHIZA_TASK"])
+
+
+def test_the_publisher_installs_uv_without_a_cache(workflow):
+    """The job holding release OIDC must not restore a cache a pull request could have written."""
+    step = _step(workflow, "pypi", "Install uv")
+    assert re.fullmatch(r"astral-sh/setup-uv@[0-9a-f]{40}", step["uses"])
+    assert step["with"]["enable-cache"] is False
+    assert not step.get("if")
+
+
+def test_the_publisher_checks_out_only_the_release_tag(workflow):
+    """The guards come with the CLI, so no second repository is checked out beside the tag."""
+    checkouts = [s for s in workflow["jobs"]["pypi"]["steps"] if s.get("uses", "").startswith("actions/checkout@")]
+    assert [c["name"] for c in checkouts] == ["Checkout Code"]
+    assert "path" not in checkouts[0]["with"]
 
 
 def test_draft_release_download_is_required_when_buildable(workflow):
@@ -553,72 +596,6 @@ def test_no_package_metadata_is_required_when_disabled(workflow, tmp_path, mode,
     assert _condition(finalise["if"], {f"needs.{job}.result": "success" for job in finalise["needs"]})
 
 
-@pytest.mark.parametrize("caller_helper", [None, "raise RuntimeError('wrong caller helper')\n"])
-@pytest.mark.parametrize("mode", ["", "custom", "none"])
-def test_caller_helper_is_never_required_or_executed(workflow, tmp_path, caller_helper, mode):
-    """Old tags and unsynced or incompatible caller helpers cannot break publishing guards."""
-    helper = tmp_path / ".rhiza/scripts/release_publish.py"
-    if caller_helper is not None:
-        helper.parent.mkdir(parents=True, exist_ok=True)
-        helper.write_text(caller_helper)
-    result, output = _plan(workflow, tmp_path, mode=mode)
-    assert result.returncode == 0, result.stderr
-    assert output["publisher"] == (mode or "pypi")
-    assert output["should_publish"] == str(mode != "none").lower()
-    assert helper.exists() == (caller_helper is not None)
-    if caller_helper is not None:
-        assert helper.read_text() == caller_helper
-
-
-# The already-published provider revision is distinct from the caller's tag checkout.
-# One property per test (#1807).
-
-
-@pytest.fixture
-def caller_checkout(workflow):
-    """Return the publisher job's checkout of the caller's tag."""
-    return _step(workflow, "pypi", "Checkout Code")
-
-
-@pytest.fixture
-def tooling_checkout(workflow):
-    """Return the publisher job's independent checkout of the guard scripts."""
-    return _step(workflow, "pypi", "Checkout publisher guards")
-
-
-def test_tooling_checkout_uses_the_caller_checkout_action(caller_checkout, tooling_checkout):
-    """Both checkouts use the same pinned checkout action."""
-    assert tooling_checkout["uses"] == caller_checkout["uses"]
-
-
-def test_tooling_checkout_is_a_sparse_credential_free_provider_checkout(tooling_checkout):
-    """The tooling checkout fetches only the guard scripts from rhiza, beside the caller's tree."""
-    assert tooling_checkout["with"] == {
-        "repository": "jebel-quant/rhiza",
-        "ref": tooling_checkout["with"]["ref"],
-        "path": ".rhiza-release-tools",
-        "sparse-checkout": "bundles/github/.rhiza/scripts",
-        "persist-credentials": False,
-    }
-
-
-def test_tooling_checkout_is_pinned_to_a_commit(tooling_checkout):
-    """The provider revision is an immutable commit SHA, not a movable ref."""
-    assert re.fullmatch(r"[0-9a-f]{40}", tooling_checkout["with"]["ref"])
-
-
-def test_caller_checkout_is_the_tag_at_the_workspace_root(caller_checkout):
-    """The caller's checkout stays the verified tag, in the default path."""
-    assert "path" not in caller_checkout["with"]
-    assert caller_checkout["with"]["ref"] == "refs/tags/${{ needs.tag.outputs.tag }}"
-
-
-def test_tooling_checkout_is_unconditional(tooling_checkout):
-    """The guards are always fetched, and a failed fetch fails the job."""
-    assert not tooling_checkout.get("if")
-    assert not tooling_checkout.get("continue-on-error")
-
-
 def test_publisher_steps_run_from_the_workspace_root(workflow):
     """No working-directory default or override moves the guards' relative paths."""
     assert not workflow.get("defaults", {}).get("run", {}).get("working-directory")
@@ -627,24 +604,45 @@ def test_publisher_steps_run_from_the_workspace_root(workflow):
         assert "working-directory" not in step
 
 
-def test_pinned_helper_matches_tested_source(workflow):
-    """When history is available, the immutable tooling pin must contain the tested implementation."""
-    revision = _step(workflow, "pypi", "Checkout publisher guards")["with"]["ref"]
-    available = subprocess.run(
-        ["git", "cat-file", "-e", f"{revision}^{{commit}}"],
-        cwd=_ROOT,
-        capture_output=True,
-        check=False,
-    )
-    if available.returncode:
-        pytest.skip("Pinned tooling commit unavailable in this checkout; requires full git history")
-    result = subprocess.run(
-        ["git", "show", f"{revision}:{_HELPER.as_posix()}"],
-        cwd=_ROOT,
-        capture_output=True,
-        check=True,
-    )
-    assert result.stdout == (_ROOT / _HELPER).read_bytes()
+_SAFE_ERROR = "::error::Missing or invalid publisher configuration or output file"
+
+
+@pytest.mark.parametrize("contents", [None, "credential = [broken", "project = 1", "[project]\nclassifiers = 1"])
+def test_bad_metadata_fails_without_echoing_it(workflow, tmp_path, contents):
+    """Missing or malformed metadata stops a PyPI release and is never printed."""
+    metadata = tmp_path / "pyproject.toml"
+    metadata.unlink(missing_ok=True)  # the API suite's autouse sandbox may have written one
+    if contents is not None:
+        metadata.write_text(contents)
+    step = _step(workflow, "pypi", "Validate publisher configuration")
+    result, output = _run(step, tmp_path, RELEASE_PUBLISHER="", BUILDABLE="true", TAG="v1.2.3", PYPI_REPOSITORY_URL="")
+    assert result.returncode != 0
+    assert not output
+    assert "credential" not in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize("name", [name for name, _ in _GUARD_COMMANDS])
+def test_a_guard_without_its_environment_fails(workflow, tmp_path, monkeypatch, name):
+    """A step that lost its ``env:`` is a broken workflow, not a reason to publish unchecked."""
+    step = _step(workflow, "pypi", name)
+    for variable in step["env"]:
+        monkeypatch.delenv(variable, raising=False)
+    result, output = _run(step, tmp_path)
+    assert result.returncode != 0
+    assert not output
+    assert _SAFE_ERROR in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(("filename", "ok"), [("demo-1.2.3.crate", True), ("demo.whl", False), (None, False)])
+def test_the_crates_publisher_requires_a_crate(workflow, tmp_path, filename, ok):
+    """A wheel does not count as something crates.io can publish."""
+    dist = tmp_path / "release-dist"
+    dist.mkdir()
+    if filename:
+        (dist / filename).write_bytes(b"built")
+    step = _step(workflow, "pypi", "Require built distributions")
+    result, _ = _run(step, tmp_path, ARTIFACTS_DIR=str(dist), RELEASE_PUBLISHER="crates")
+    assert (result.returncode == 0) == ok
 
 
 @pytest.mark.parametrize("mode", ["custom", "none"])
@@ -712,7 +710,7 @@ def test_crates_on_a_python_release_fails_closed(workflow, tmp_path):
     """A mis-set variable on a Python project fails the release rather than skipping it."""
     result, outputs = _plan(workflow, tmp_path, mode="crates", LAYER="python", ARTIFACTS="true")
     assert result.returncode == 1
-    assert "requires the Rust layer" in result.stderr
+    assert "requires the Rust layer" in result.stdout + result.stderr
     assert not outputs
 
 
@@ -760,3 +758,72 @@ def test_cargo_publish_follows_the_lockfile(workflow, tmp_path, lockfile, expect
     )
     assert result.returncode == 0, result.stderr
     assert log.read_text().strip() == expected
+
+
+# The documented custom action (#1980): run, not just parsed, so the example cannot rot.
+
+
+@pytest.fixture(scope="module")
+def example_action():
+    """Return the example composite action from the architecture page."""
+    page = (_ROOT / "docs/reference/ARCHITECTURE.md").read_text(encoding="utf-8")
+    fences = re.findall(r"<!-- release-publish-example -->\n```yaml\n(.*?)```", page, re.DOTALL)
+    assert len(fences) == 1
+    return yaml.safe_load(fences[0])
+
+
+def test_the_example_action_takes_what_the_workflow_passes(workflow, example_action):
+    """Its inputs are exactly the ones the release job supplies."""
+    assert set(example_action["inputs"]) == set(_step(workflow, "pypi", "Publish with repository action")["with"])
+
+
+@pytest.fixture
+def run_example(example_action, tmp_path):
+    """Return a runner for the example's upload step, with a fake ``uv`` recording its arguments."""
+    dist, bindir, log = tmp_path / "release-dist", tmp_path / "bin", tmp_path / "uv.log"
+    dist.mkdir()
+    bindir.mkdir()
+    for name in ("demo-1.2.3.whl", "demo-1.2.3.tar.gz", "provenance.intoto.jsonl"):
+        (dist / name).write_bytes(b"built")
+    fake = bindir / "uv"
+    fake.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > "{log}"\n')
+    fake.chmod(0o755)
+
+    def run(token, variables):
+        """Run the step and return its exit status and the arguments ``uv`` received."""
+        result, _ = _run(
+            example_action["runs"]["steps"][0],
+            tmp_path,
+            PATH=f"{bindir}{os.pathsep}{os.environ['PATH']}",
+            ARTIFACTS_DIR=str(dist),
+            UV_PUBLISH_TOKEN=token,
+            RHIZA_RELEASE_PUBLISH_VARS=variables,
+        )
+        return result.returncode, log.read_text().splitlines() if log.exists() else []
+
+    return run
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="the example reads its variables with jq")
+def test_the_example_action_uploads_only_the_distributions(run_example, tmp_path):
+    """The wheel and sdist go to the configured index; the provenance stays behind."""
+    status, arguments = run_example("token", '{"PACKAGE_INDEX_URL": "https://packages.example.org/upload/"}')
+    dist = tmp_path / "release-dist"
+    assert status == 0
+    assert arguments == [
+        "publish",
+        "--publish-url",
+        "https://packages.example.org/upload/",
+        str(dist / "demo-1.2.3.whl"),
+        str(dist / "demo-1.2.3.tar.gz"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("token", "variables"), [("", '{"PACKAGE_INDEX_URL": "https://packages.example.org/"}'), ("token", "{}")]
+)
+def test_the_example_action_fails_when_unconfigured(run_example, token, variables):
+    """A missing secret or variable stops the release before anything is uploaded."""
+    status, arguments = run_example(token, variables)
+    assert status != 0
+    assert arguments == []

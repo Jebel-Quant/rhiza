@@ -145,17 +145,17 @@ The SAST baseline captures the security state of production code and ensures no 
 uv tool install bandit
 
 # Generate baseline for production code (excluding tests)
-uv tool run bandit -r book/ .rhiza/scripts/ --ini .bandit -f json -o .bandit-baseline.json
+uv tool run bandit -r utils/ bundles/github-conda/.github/scripts/ --ini .bandit -f json -o .bandit-baseline.json
 
 # Or generate text report
-uv tool run bandit -r book/ .rhiza/scripts/ --ini .bandit -f txt -o .bandit-baseline.txt
+uv tool run bandit -r utils/ bundles/github-conda/.github/scripts/ --ini .bandit -f txt -o .bandit-baseline.txt
 ```
 
 ### Interpreting the Baseline
 
 The baseline should show **zero security findings** in production code:
-- `book/` - Marimo notebooks
-- Any future production Python modules
+- `utils/` - this repository's own tooling
+- `bundles/github-conda/.github/scripts/` - the script a bundle ships
 
 Test code (`tests/`) is excluded from the baseline as it has different security requirements.
 

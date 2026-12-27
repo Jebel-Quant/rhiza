@@ -213,8 +213,8 @@ defaults → `.rhiza/.env` → `pyproject.toml` → `RHIZA_*` environment → CL
   CLI *skips* a missing folder — `typecheck`, `security`, `docs-coverage`, `deps` and
   `semgrep` would all pass having measured nothing. `tests/utils/test_gate_scope.py`
   asserts the folder exists and holds Python.
-- `extra-source-folders` puts the scripts the bundles ship (`release_publish.py` in `github`,
-  `conda_recipe.py` in `github-conda`) under the same gates (#1933).
+- `extra-source-folders` puts the script a bundle ships (`conda_recipe.py` in `github-conda`)
+  under the same gates (#1933).
   The same test fails if any Python a bundle ships, other than a test, sits outside both settings.
 
 ### The rhiza checks are a dependency

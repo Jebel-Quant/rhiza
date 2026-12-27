@@ -132,15 +132,15 @@ def extra_source_folders() -> list[str]:
 
 # Where the Python this repo ships to consumers lives. Outside utils/, so only
 # extra-source-folders can put it under the gates.
-_SHIPPED_SCRIPTS = {"bundles/github/.rhiza/scripts", "bundles/github-conda/.github/scripts"}
+_SHIPPED_SCRIPTS = {"bundles/github-conda/.github/scripts"}
 
 
 def test_extra_source_folders_name_the_shipped_scripts(extra_source_folders: list[str]) -> None:
     """The release scripts every consumer runs must sit under every gate ``utils/`` does.
 
-    ``release_publish.py`` and ``conda_recipe.py`` are delivered into every project that
-    selects their bundle, so they cannot move into ``utils/``. Until #1933 only ruff and bandit reached them:
-    ``typecheck``, ``docs-coverage`` and coverage all reported green while the scripts held a
+    ``conda_recipe.py`` is delivered into every project that selects its bundle, so it
+    cannot move into ``utils/``. Until #1933 only ruff and bandit reached the shipped scripts:
+    ``typecheck``, ``docs-coverage`` and coverage all reported green while they held a
     ``mypy --strict`` error and two undocumented functions.
     """
     assert set(extra_source_folders) >= _SHIPPED_SCRIPTS, (
