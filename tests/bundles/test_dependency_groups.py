@@ -20,14 +20,14 @@ def _group_has_dependency(group: list[str], package_name: str) -> bool:
 
 
 def test_pyproject_declares_uv_dependency_groups(root: Path) -> None:
-    """pyproject.toml should expose test/docs uv groups for focused installs."""
+    """pyproject.toml should expose a test group, and no group for the notebooks."""
     with (root / "pyproject.toml").open("rb") as fh:
         pyproject = tomllib.load(fh)
 
     groups = pyproject.get("dependency-groups", {})
-    # 'lint' is deliberately not in this set (#1484) — prek/uvx provision every linter,
+    # 'lint' is deliberately not expected (#1484) — prek/uvx provision every linter,
     # so the group had nothing to hold and existed only as `lint = []`.
-    assert {"test", "docs"} <= set(groups)
+    assert "test" in groups
 
     # The test group declares exactly the third-party libraries `tests/` imports.
     # python-dotenv used to sit here too, and was the clearest case of the drift this
@@ -39,11 +39,11 @@ def test_pyproject_declares_uv_dependency_groups(root: Path) -> None:
     assert _group_has_dependency(groups["test"], "defusedxml")
     assert _group_has_dependency(groups["test"], "packaging")
 
-    # The docs group declares the notebook imports so deptry can resolve them.
-    assert _group_has_dependency(groups["docs"], "marimo")
-    assert _group_has_dependency(groups["docs"], "numpy")
-    assert _group_has_dependency(groups["docs"], "pandas")
-    assert _group_has_dependency(groups["docs"], "plotly")
+    # Notebooks run isolated on their own PEP 723 header, so declaring their imports here
+    # would only add packages to every `uv sync --all-groups`.
+    for name, group in groups.items():
+        for package in ("marimo", "numpy", "pandas", "plotly"):
+            assert not _group_has_dependency(group, package), f"{name} declares {package}, a notebook-only import"
 
 
 _PROVISIONED_ON_THE_FLY = frozenset(

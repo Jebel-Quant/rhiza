@@ -63,3 +63,16 @@ def test_the_notebook_folder_is_configurable_and_resolves() -> None:
         f"marimo_folder resolves to {folder!r}, which is not a directory — the notebook tasks "
         f"would find nothing to run and report success"
     )
+
+
+def test_marimo_validate_runs_notebooks_from_their_own_header() -> None:
+    """``marimo-validate`` must use the PEP 723 header, not the project environment.
+
+    The project declares no notebook imports, so the pinned CLI's version of this task, which
+    runs ``python <notebook>`` in the project environment, fails on a fresh checkout. A
+    developer's old ``.venv`` hides that, because installs are ``--inexact``.
+    """
+    proc = subprocess.run(  # nosec B603
+        ["make", "-n", "marimo-validate"], cwd=_ROOT, capture_output=True, text=True, check=False
+    )
+    assert "run --script" in proc.stdout, f"marimo-validate no longer runs notebooks in isolation: {proc.stdout}"

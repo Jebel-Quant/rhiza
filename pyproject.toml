@@ -43,10 +43,11 @@ dependencies = []
 [dependency-groups]
 # Since #1380 every *tool* is provisioned where it is used — `uv run --with pytest`,
 # `uvx deptry`, `uvx prek` — so a group here earns its place only when something has
-# to be present in the project environment itself. Two things qualify, and nothing
-# else does: a library the `tests/` suite imports, and a notebook import deptry would
-# otherwise report as DEP001. A tool named by a `--with` flag does not, which is what
-# retired the `typecheck` group (ty/mypy) in #1484.
+# to be present in the project environment itself. One thing qualifies: a library the
+# `tests/` suite or `utils/` imports. A notebook import does not, because each notebook
+# declares its own in a PEP 723 header (see [tool.deptry] below). A tool named by a
+# `--with` flag does not either, which is what retired the `typecheck` group (ty/mypy)
+# in #1484.
 #
 # That same rule is why there is no `lint` group. It held ruff, interrogate and
 # pre-commit until #1330 commented all three out, and every one of them runs through
@@ -60,16 +61,6 @@ test = [
     "pyyaml>=6.0.1,<7.0",
     "defusedxml>=0.7,<1",
     "packaging>=26,<27",
-]
-docs = [
-    # Load-bearing, and not for running anything: this repo has no src/, so
-    # DEPTRY_FOLDERS is docs/notebooks alone and these are the imports `make deps`
-    # resolves there. Drop one and deptry reports DEP001.
-    # The notebook also pins these via its PEP 723 header.
-    "marimo>=0.18.0,<1.0",   # Reactive notebook runtime for book/ examples (v0.18+ for streaming, <1.0 for API stability)
-    "numpy>=2.4.0,<3.0",     # Numerical computing for notebook data analysis (v2.4+ includes 2.0 improvements, <3.0 avoids breaking changes)
-    "plotly>=7,<7.3",    # Interactive visualization in notebooks (v6.5+ mature features, <7.0 for API stability)
-    "pandas>=3,<3.2",        # Data manipulation for notebook examples (v3+ for modern APIs, <3.1 conservative after major release)
 ]
 
 [project.urls]
@@ -252,6 +243,14 @@ pytest-rhiza = "pytest-rhiza==0.8.0"
 #
 # Bare specs, not flags: the CLI passes these as `withs=`, adding `--with` itself.
 mkdocs-extra-packages = ["mkdocstrings[python]"]
+
+[tool.deptry]
+# `make deps` passes docs/notebooks to deptry, which does not read PEP 723 headers. Every
+# notebook run is isolated on that header (`uv run --script`, `marimo export --sandbox`),
+# so its imports are not this project's dependencies. An import missing from the header
+# fails rhiza_marimo.yml, which executes each notebook. `extend_exclude` keeps deptry's
+# default exclusions.
+extend_exclude = ["docs/notebooks"]
 
 [tool.mypy]
 # `make typecheck` passes both the strictness flag and the paths on the command line
