@@ -65,7 +65,7 @@ case "$LAYER" in
     # one -- it exits 2 ("We cannot get or set dynamic project versions"), which would fail
     # every release of such a project. The check moves to the built distribution below,
     # which is where a derived version can actually be wrong.
-    DYNAMIC=$(uv run --with packaging --no-project python3 -c "
+    DYNAMIC=$(uv run --with packaging==26.4 --no-project python3 -c "
 import pathlib, tomllib
 project = tomllib.loads(pathlib.Path('pyproject.toml').read_text()).get('project') or {}
 print('dynamic' if 'version' in (project.get('dynamic') or []) else 'written')")
@@ -75,7 +75,7 @@ print('dynamic' if 'version' in (project.get('dynamic') or []) else 'written')")
         ;;
       written)
         PROJECT_VERSION=$(uv version --short)
-        NORMALIZED=$(uv run --with packaging --no-project python3 -c \
+        NORMALIZED=$(uv run --with packaging==26.4 --no-project python3 -c \
           'import sys; from packaging.version import Version; print(Version(sys.argv[1]))' "$TAG_VERSION")
         [ "$PROJECT_VERSION" = "$NORMALIZED" ] ||
           fail "Version mismatch: pyproject.toml has '$PROJECT_VERSION' but tag is '$NORMALIZED' (from '$TAG')"
@@ -97,7 +97,7 @@ print('dynamic' if 'version' in (project.get('dynamic') or []) else 'written')")
       # The only place a version *derived* from the VCS can be caught being wrong:
       # hatch-vcs and setuptools-scm fall back rather than fail, so a shallow clone builds
       # `0.1.dev1+g<sha>` and publishes it with a green pipeline. GIT_DEPTH must reach the tag.
-      uv run --with packaging --no-project python3 -c '
+      uv run --with packaging==26.4 --no-project python3 -c '
 import pathlib
 import sys
 
