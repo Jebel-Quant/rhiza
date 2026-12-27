@@ -180,15 +180,10 @@ publishing action, or actual distribution files is an error. An expected artifac
 that fails to download is also an error, not a successful skip.
 
 Publisher selection, distribution-presence checks and public artifact-URL validation
-are implemented in `bundles/github/.rhiza/scripts/release_publish.py`; the mother
-repository's `.rhiza/scripts/release_publish.py` is a relative symlink to that source.
-Both release workflows independently sparse-check out an already-published, immutable
-Rhiza commit into `.rhiza-release-tools`, with credentials persistence disabled, and
-invoke its helper without changing the caller's working directory. Old release tags
-and callers that have not synced the helper therefore remain supported; a caller's
-own helper is never used. To upgrade the guards, first publish the new script revision,
-then update the tooling checkout SHA in both workflows. This pin is deliberately not
-an automatically bumped self-referential release tag.
+are the rhiza-task tasks `validate-publisher`, `require-distributions` and
+`validate-artifact-url`, run at the `RHIZA_TASK` pin the workflow carries for its other
+tasks. The pin is the workflow's, not the release tag's, so an old tag gets the current
+guards. They used to be a script in the `github` bundle (#1980).
 
 Conda recipe generation is not part of the release. The opt-in `github-conda` bundle, which
 no profile selects, ships `rhiza_conda_recipe.yml`, its script and the hash-locked grayskull
@@ -198,9 +193,8 @@ requirements; a project without the bundle has no conda support. The workflow st
 runs the synced script there, because a release tag can be older than the script. See
 [Conda-forge Recipes](../development/CONDA_FORGE.md) for the handoff to conda-forge.
 
-The dependency-free module is directly unit-tested and scanned as ordinary Python.
-Workflow integration tests exercise the commands with absent or incompatible caller
-helpers and verify the independent checkout contract.
+rhiza-task unit-tests the guards. `tests/api/test_release_publishers.py` runs the workflow's
+own steps against fixture projects, so the pin and the environment passed in are tested too.
 
 ### Repository-owned publishing action
 
@@ -239,6 +233,51 @@ The extension does not receive all repository secrets: only the explicit credent
 input is forwarded. When invoking the workflow through `workflow_call`, pass that
 secret explicitly if needed. Mask generated secrets immediately, keep credentials
 out of logs and public outputs, and pin external actions used by the extension.
+
+A complete action for a package index that accepts a token. Set the Actions variable
+`PACKAGE_INDEX_URL` to the index's upload URL and the secret
+`RELEASE_PUBLISH_CREDENTIALS` to the token. The job has already installed `uv`:
+
+<!-- release-publish-example -->
+```yaml
+name: Publish package
+description: Upload the release's distributions to a private package index
+
+inputs:
+  artifacts-dir:
+    description: Directory holding the built distributions
+    required: true
+  tag:
+    description: Release tag, including the leading v
+    required: true
+  version:
+    description: Release tag without the leading v
+    required: true
+  credentials:
+    description: Upload token for the index
+    required: false
+
+runs:
+  using: composite
+  steps:
+    - name: Upload the distributions
+      shell: bash
+      env:
+        ARTIFACTS_DIR: ${{ inputs.artifacts-dir }}
+        UV_PUBLISH_TOKEN: ${{ inputs.credentials }}
+      run: |
+        set -euo pipefail
+        : "${UV_PUBLISH_TOKEN:?set the RELEASE_PUBLISH_CREDENTIALS secret}"
+        url=$(jq -r '.PACKAGE_INDEX_URL // empty' <<< "$RHIZA_RELEASE_PUBLISH_VARS")
+        : "${url:?set the PACKAGE_INDEX_URL Actions variable}"
+        # Name the files: the directory also holds the provenance.
+        shopt -s nullglob
+        uv publish --publish-url "$url" "$ARTIFACTS_DIR"/*.whl "$ARTIFACTS_DIR"/*.tar.gz
+```
+
+For an index with its own login, such as CodeArtifact, replace the token check with the
+provider's OIDC login. To link the package from the release notes, add an `artifact-url`
+output, described below.
 
 Upload only the intended distribution files; `artifacts-dir` can also contain
 provenance. Do not rebuild or silently ignore authentication/upload failures.
