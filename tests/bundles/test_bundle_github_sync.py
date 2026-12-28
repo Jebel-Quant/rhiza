@@ -274,21 +274,31 @@ class TestE2EGate:
         loop = next(line for line in script.splitlines() if line.strip().startswith("for result in"))
         assert [need for need in gate["needs"] if f"needs.{need}.result" not in loop] == []
 
-    def test_the_docs_job_checks_examples_complexity_and_links(self) -> None:
-        """The three gates only this repository runs, each able to fail the job (#1977)."""
-        workflow = self._workflow()
-        # The Makefile's `RHIZA_TASK ?=` would take a workflow-wide value over the bundled pin.
-        assert "RHIZA_TASK" not in workflow.get("env", {})
-        steps = workflow["jobs"]["docs"]["steps"]
-        runs = [step.get("run") for step in steps]
-        assert 'uvx "$RHIZA_TASK" docs-examples --strict' in runs
-        assert 'uvx "$RHIZA_TASK" complexity --strict' in runs
-        links = next(step for step in steps if "lychee-action" in step.get("uses", ""))
+    @classmethod
+    def _docs_steps(cls) -> list[dict]:
+        """Return the steps of the ``docs`` job, the gates only this repository runs (#1977)."""
+        return cls._workflow()["jobs"]["docs"]["steps"]
+
+    def test_the_cli_pin_is_not_workflow_wide(self) -> None:
+        """The Makefile's ``RHIZA_TASK ?=`` would take a workflow-wide value over the bundled pin."""
+        assert "RHIZA_TASK" not in self._workflow().get("env", {})
+
+    @pytest.mark.parametrize("task", ["docs-examples", "complexity"])
+    def test_the_docs_job_runs_the_gate_strictly(self, task: str) -> None:
+        """Each gate can fail the job, a skip included."""
+        assert f'uvx "$RHIZA_TASK" {task} --strict' in [step.get("run") for step in self._docs_steps()]
+
+    def test_the_docs_job_checks_every_local_link(self) -> None:
+        """The link check reads all of ``docs/`` offline and keeps failing on a broken link."""
+        options = next(step["with"] for step in self._docs_steps() if "lychee-action" in step.get("uses", ""))
         # Quoted, or bash expands the glob and stops one folder deep.
-        assert "'docs/**/*.md'" in links["with"]["args"]
-        assert "--offline" in links["with"]["args"]
-        assert not {"fail", "failIfEmpty"} & set(links["with"]), "the action fails on both by default; keep it so"
-        assert not any(step.get("continue-on-error") for step in steps)
+        assert "'docs/**/*.md'" in options["args"]
+        assert "--offline" in options["args"]
+        assert not {"fail", "failIfEmpty"} & set(options), "the action fails on both by default; keep it so"
+
+    def test_no_docs_step_may_continue_on_error(self) -> None:
+        """A swallowed failure would leave the job green."""
+        assert not any(step.get("continue-on-error") for step in self._docs_steps())
 
     def test_the_gate_runs_even_when_a_layer_fails(self) -> None:
         """Without ``always()`` a failed layer skips the gate, and a skipped check is not a red one."""
