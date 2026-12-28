@@ -1,6 +1,6 @@
 """Tests that documentation stays consistent with the repository state.
 
-Two gated invariants:
+Three gated invariants:
 
 1. Every relative markdown link (and image) resolves to an existing file or
    directory — either in this repository's layout or in the downstream layout
@@ -9,6 +9,8 @@ Two gated invariants:
 2. Every bundle defined in ``.rhiza/template-bundles.yml`` is documented in
    CLAUDE.md, so the bundle overview cannot silently drift as bundles are
    added or renamed.
+3. Every bundle and profile a documented ``template.yml`` example selects is
+   defined in ``.rhiza/template-bundles.yml``, so a reader can copy it.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ import functools
 import os
 import re
 import subprocess  # nosec B404
+import textwrap
 from pathlib import Path
 
 import pytest
@@ -211,6 +214,48 @@ class TestBundleTaxonomyDoc:
             f"profile '{profile_name}' is defined in .rhiza/template-bundles.yml but not documented in "
             "docs/reference/BUNDLE_TAXONOMY.md"
         )
+
+
+_YAML_FENCE_RE = re.compile(r"^([ \t]*)```ya?ml[ \t]*\n(.*?)^\1```", re.DOTALL | re.MULTILINE)
+_ADR_DIR = _ROOT / "docs" / "adr"
+
+
+def _template_examples(text: str) -> list[dict]:
+    """Return the fenced YAML blocks in *text* that select bundles or profiles."""
+    blocks = [yaml.safe_load(textwrap.dedent(body)) for _, body in _YAML_FENCE_RE.findall(text)]
+    return [block for block in blocks if isinstance(block, dict) and block.keys() & {"profiles", "templates"}]
+
+
+def _template_example_cases() -> list[tuple[str, dict]]:
+    """Return every documented ``template.yml`` example, labelled by its file.
+
+    ADRs are left out: they record what was selected at the time (#2002).
+    """
+    return [
+        (path.relative_to(_ROOT).as_posix(), example)
+        for path in _markdown_files()
+        if _ADR_DIR not in path.parents
+        for example in _template_examples(path.read_text(encoding="utf-8"))
+    ]
+
+
+class TestTemplateYmlExamples:
+    """A documented ``template.yml`` must select only what the template offers (#2002)."""
+
+    def test_the_scan_finds_the_examples_a_newcomer_copies(self) -> None:
+        """Positive control: an empty scan would leave the test below with no cases."""
+        assert {
+            "README.md",
+            "docs/guides/QUICK_REFERENCE.md",
+            "bundles/presentation/docs/development/PRESENTATION.md",
+        } <= {path for path, _ in _template_example_cases()}
+
+    @pytest.mark.parametrize(("path", "example"), _template_example_cases())
+    def test_every_selected_name_exists(self, path: str, example: dict) -> None:
+        """A removed or misspelled bundle fails the reader's first sync."""
+        unknown = set(example.get("profiles") or []) - set(_load_profile_names())
+        unknown |= set(example.get("templates") or []) - set(_load_bundle_names())
+        assert not unknown, f"{path} selects {sorted(unknown)}, which .rhiza/template-bundles.yml does not define"
 
 
 class TestReadmeBundleList:

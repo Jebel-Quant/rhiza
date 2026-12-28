@@ -105,7 +105,6 @@ profiles:
 
 # ...optionally add extra bundles on top:
 templates:
-  - paper
   - github-paper
 ```
 
@@ -114,7 +113,7 @@ or take full manual control with bundles only:
 ```yaml
 templates:
   - core
-  - tests
+  - python-core  # or: rust-core, go-core
   - github
   - github-tests
 ```

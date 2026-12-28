@@ -156,7 +156,7 @@ Templates stay up-to-date with Rhiza's latest improvements:
 
 ```yaml
 repository: "Jebel-Quant/rhiza"
-ref: "v1.5.1"
+ref: "vX.Y.Z"  # the latest tag from https://github.com/Jebel-Quant/rhiza/releases
 
 profiles:
   - github-project

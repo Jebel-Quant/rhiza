@@ -402,8 +402,8 @@ def inspect(gh: Gh, repo: str, known: Sequence[tuple[int, int, int]]) -> Consume
         _read_selection(gh, consumer, known)
         _read_sync_pr(gh, consumer)
         branch = _json(gh, f"repos/{repo}")["default_branch"]
-        runs = _json(gh, f"repos/{repo}/commits/{branch}/check-runs", per_page="100")["check_runs"]
-        consumer.ci = _ci_state(runs)
+        pages = _json(gh, f"repos/{repo}/commits/{branch}/check-runs", paginate=True, per_page="100")
+        consumer.ci = _ci_state([run for page in pages for run in page["check_runs"]])
     except (GhError, yaml.YAMLError, KeyError, TypeError, AttributeError, ValueError) as exc:
         consumer.error = f"{type(exc).__name__}: {exc}"
     return consumer
