@@ -94,12 +94,11 @@ class RateLimitedError(GhError):
 
 _TRY_AGAIN = re.compile(r"try again in ([\d.]+)s")
 
-#: The longest single wait honoured, and the total a run may spend waiting. The workflow
-#: token's code-search quota is small and shared, so the very first search of a run can be
-#: told to wait (#1851). GitHub has answered both one fixed 731s back-off, twice in a row
-#: (#1871), and a string of short ones that a count of three retries ran out on: so the
-#: limit is time, not attempts. A longer single wait than the cap fails at once.
-MAX_WAIT = 900.0
+#: The total a run may spend waiting. The workflow token's code-search quota is small and
+#: shared, so the very first search of a run can be told to wait (#1851). GitHub has answered
+#: one fixed 731s back-off, twice in a row (#1871), a string of short ones that a count of
+#: three retries ran out on, and a single 1027s one that a cap of 900s on each wait refused
+#: (#2030): so the only limit is the total. A wait that does not fit in it fails at once.
 BUDGET = 1800.0
 
 
@@ -125,7 +124,7 @@ def classify(message: str) -> GhError:
     return GhError(message)
 
 
-def patient(gh: Gh, sleep: Callable[[float], None], budget: float = BUDGET, max_wait: float = MAX_WAIT) -> Gh:
+def patient(gh: Gh, sleep: Callable[[float], None], budget: float = BUDGET) -> Gh:
     """Wrap *gh* so a rate-limited call waits as GitHub asks and tries again.
 
     Args:
@@ -133,7 +132,6 @@ def patient(gh: Gh, sleep: Callable[[float], None], budget: float = BUDGET, max_
         sleep: Called with the seconds to wait; ``time.sleep`` in production.
         budget: Seconds of waiting the wrapper may spend, over all its calls together;
             a wait that would overspend it is raised instead.
-        max_wait: The longest single wait honoured; a longer one is raised at once.
 
     Returns:
         A ``gh`` runner with the same contract.
@@ -147,7 +145,7 @@ def patient(gh: Gh, sleep: Callable[[float], None], budget: float = BUDGET, max_
                 return gh(args)
             except RateLimitedError as error:
                 wait = (60.0 if error.retry_after is None else error.retry_after) + 5
-                if wait > max_wait + 5 or wait > left[0]:
+                if wait > left[0]:
                     raise
                 left[0] -= wait
                 print(f"rate limited; waiting {wait:.0f}s ({left[0]:.0f}s of waiting left)")
