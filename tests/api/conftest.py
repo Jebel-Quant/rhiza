@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from tests.ci_planner import init_consumer
 from tests.release_workflow import RELEASE_WORKFLOWS, ROOT
 from tests.util import setup_rhiza_git_repo, sync_bundles
 
@@ -67,3 +68,18 @@ def workflow(request, monkeypatch):
     definition = yaml.safe_load((ROOT / request.param).read_text())
     monkeypatch.setenv("RHIZA_TASK", definition["env"]["RHIZA_TASK"])
     return definition
+
+
+@pytest.fixture
+def consumer(tmp_path):
+    """Create a consumer with a committed application and primary Python version."""
+    return init_consumer(tmp_path)
+
+
+@pytest.fixture(scope="module")
+def workflows_dir(root: Path) -> Path:
+    """Return the path to .github/workflows/ or skip if absent."""
+    d = root / ".github" / "workflows"
+    if not d.is_dir():
+        pytest.skip(".github/workflows/ not found — github bundle not synced")
+    return d

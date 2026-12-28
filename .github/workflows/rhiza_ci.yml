@@ -18,7 +18,9 @@ name: "(RHIZA) CI"
 
 # Cancel superseded in-progress runs of this workflow for the same ref.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # A run for a pull request that has just merged carries the default branch as its ref, so
+  # the ref alone let it cancel that branch's own run (#2016).
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:

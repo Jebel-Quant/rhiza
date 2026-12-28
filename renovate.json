@@ -101,7 +101,7 @@
     },
     {
       "customType": "regex",
-      "description": "The `UV_VERSION` pin in `bundles/core/Makefile`: the uv the shim's bootstrap installs (`astral.sh/uv/$(UV_VERSION)/install.sh`) on a runner with no uv on PATH. Before #1797 the URL was unversioned, so a fresh runner got whatever uv astral released last -- the one unpinned step in a toolchain that pins everything else, inherited by every consumer. Root renovate.json only, for the same reason as the RHIZA_TASK manager: in a consumer the shim is template-owned and the next sync would overwrite the bump. The root `Makefile` is not matched because it is the dogfood symlink. The same manager also owns every `astral-sh/setup-uv` `version:` in the live and bundled GitHub workflows and the GitLab `UV_IMAGE` tag (#1818): with only the shim watched, the shim moved to 0.13.x while CI and every GitLab consumer sat on 0.11.16 -- the drift #1383 had already fixed once. One manager, one dep name, so Renovate moves them in one PR. The Dockerfile's uv image (`astral/uv:X.Y.Z@sha256:...`) belongs here too: left to the dockerfile manager it sat on 0.11.16 while everything else moved to 0.13.10, so the dockerfile manager is disabled for that image above. That pin is why the datasource is Docker Hub and not PyPI: PyPI cannot supply an image digest, and a tag bumped without its digest still pulls the old uv. Docker Hub rather than ghcr.io because `minimumReleaseAge` needs a release timestamp and ghcr.io gives none. The uv-pre-commit hook is a separate dependency and still arrives as its own PR. tests/api/test_renovate_managers.py holds these claims.",
+      "description": "The `UV_VERSION` pin in `bundles/core/Makefile`: the uv the shim's bootstrap installs (`astral.sh/uv/$(UV_VERSION)/install.sh`) on a runner with no uv on PATH. Before #1797 the URL was unversioned, so a fresh runner got whatever uv astral released last -- the one unpinned step in a toolchain that pins everything else, inherited by every consumer. Root renovate.json only, for the same reason as the RHIZA_TASK manager: in a consumer the shim is template-owned and the next sync would overwrite the bump. The root `Makefile` is not matched because it is the dogfood symlink. The same manager also owns every `astral-sh/setup-uv` `version:` in the live and bundled GitHub workflows and the GitLab `UV_IMAGE` tag (#1818): with only the shim watched, the shim moved to 0.13.x while CI and every GitLab consumer sat on 0.11.16 -- the drift #1383 had already fixed once. One manager, one dep name, so Renovate moves them in one PR. The Dockerfile's uv image (`astral/uv:X.Y.Z@sha256:...`) belongs here too: left to the dockerfile manager it sat on 0.11.16 while everything else moved to 0.13.10, so the dockerfile manager is disabled for that image above. That pin is why the datasource is Docker Hub and not PyPI: PyPI cannot supply an image digest, and a tag bumped without its digest still pulls the old uv. Docker Hub rather than ghcr.io because `minimumReleaseAge` needs a release timestamp and ghcr.io gives none. The GitLab image is pulled from ghcr.io and looked up on Docker Hub, which serves the same digest for a tag; its `-debian` suffix is part of the captured tag, because the digest of the plain tag is another image (#2017). The uv-pre-commit hook is a separate dependency and still arrives as its own PR. tests/api/test_renovate_managers.py holds these claims.",
       "managerFilePatterns": [
         "/^bundles/core/Makefile$/",
         "/^\\.github/workflows/[^/]+\\.ya?ml$/",
@@ -112,7 +112,7 @@
       "matchStrings": [
         "UV_VERSION \\?= (?<currentValue>\\d+\\.\\d+\\.\\d+)",
         "astral-sh/setup-uv@[^\\n]*\\n(?:[^\\n]*\\n){0,6}?\\s+version: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"",
-        "UV_IMAGE: \"ghcr\\.io/astral-sh/uv:(?<currentValue>\\d+\\.\\d+\\.\\d+)-",
+        "UV_IMAGE: \"ghcr\\.io/astral-sh/uv:(?<currentValue>\\d+\\.\\d+\\.\\d+-debian)@(?<currentDigest>sha256:[a-f0-9]{64})\"",
         "FROM astral/uv:(?<currentValue>\\d+\\.\\d+\\.\\d+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "depNameTemplate": "uv",
@@ -133,6 +133,17 @@
         "uv pip install (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)"
       ],
       "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "description": "The npm tools the GitLab templates install by name: `npm install -g <package>@X.Y.Z` (#2015). The review job installed Claude Code unpinned next to the project's API key, so it ran whatever was published that day. tests/api/test_workflow_tool_pins.py fails on an npm install without an exact version, or on one this pattern does not read. Root renovate.json only, for the reason the RHIZA_TASK manager gives.",
+      "managerFilePatterns": [
+        "/^bundles/[^/]+/\\.gitlab/.*\\.(ya?ml|sh)$/"
+      ],
+      "matchStrings": [
+        "npm install -g (?<depName>(?:@[a-z0-9-]+/)?[a-z0-9-]+)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "npm"
     }
   ]
 }

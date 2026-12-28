@@ -201,8 +201,7 @@ def _reachable(hook: dict) -> bool:
     """Report whether prek can hand this hook at least one file.
 
     ``always_run`` is the documented way to say a hook needs no file at all -- it is what
-    ``update-readme-help`` uses here, and what upstream's
-    ``check-python-version-consistency`` ships with.
+    upstream's ``check-python-version-consistency`` ships with.
 
     Args:
         hook: The effective hook config.
@@ -285,13 +284,13 @@ def test_the_symlink_rule_is_what_makes_this_test_bite() -> None:
     Without this, a change that stopped excluding symlinks would make every assertion above
     pass vacuously -- and the #1581 route would reopen with the guard still green. Asserted
     against the real root Makefile, which is a tracked symlink, so it also fails if the
-    dogfood link is ever replaced by a real file (at which point the override in
-    ``.pre-commit-config.yaml`` is no longer needed and its comment is wrong).
+    dogfood link is ever replaced by a real file (at which point it no longer proves anything
+    and needs another tracked symlink to probe).
     """
     modes = {path: mode for mode, path in _tracked()}
     assert modes.get("Makefile") == _SYMLINK_MODE, (
-        "the root Makefile is no longer a tracked symlink, so update-readme-help's "
-        "`always_run: true` override and its comment in .pre-commit-config.yaml are stale"
+        "the root Makefile is no longer a tracked symlink, so this control has nothing to "
+        "probe; point it at another tracked symlink"
     )
     assert not _matches({"id": "probe", "files": r"^Makefile$"}), (
         "a hook matching ^Makefile$ with pre-commit's default types now resolves to a file, "

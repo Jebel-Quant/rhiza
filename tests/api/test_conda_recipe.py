@@ -509,12 +509,33 @@ def test_package_name_requires_a_named_project(tmp_path, pyproject, message):
 
 @pytest.mark.parametrize(
     ("text", "message"),
-    [("{{ other }}", "unsupported expression"), ("{{ version|upper }}", "unsupported filter")],
+    [
+        ("{{ other }}", "unsupported expression"),
+        ("{{ version|upper }}", "unsupported filter"),
+        ("{{ version[9] }}", "reads past the end"),
+    ],
 )
 def test_render_refuses_what_it_cannot_verify(text, message):
     """An expression outside the supported set fails as "cannot verify" rather than passing."""
     with pytest.raises(conda_recipe.RecipeError, match=message):
         conda_recipe._render(text, {"version": "1.2.3"})
+
+
+def test_render_applies_the_lower_filter():
+    """Grayskull lower-cases a name in the source URL with ``|lower``."""
+    assert conda_recipe._render("{{ name|lower }}", {"name": "DuckTide"}) == "ducktide"
+
+
+@pytest.mark.parametrize("metadata", [None, "not json"], ids=["missing", "malformed"])
+def test_verify_with_unreadable_pypi_metadata_fails(tmp_path, metadata):
+    """A release PyPI does not list, or answers with something else, is an error naming it."""
+    (tmp_path / "pyproject.toml").write_text('[project]\nname = "ducktide"\n')
+    answer = tmp_path / "pypi" / "ducktide" / _RELEASED / "json"
+    answer.parent.mkdir(parents=True)
+    if metadata is not None:
+        answer.write_text(metadata)
+    with pytest.raises(conda_recipe.RecipeError, match=f"could not read PyPI metadata for ducktide {_RELEASED}"):
+        conda_recipe.verify(tmp_path, f"v{_RELEASED}", (tmp_path / "pypi").as_uri())
 
 
 def test_verify_without_a_recipe_fails(tmp_path):
