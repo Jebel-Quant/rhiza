@@ -426,7 +426,7 @@ jobs:
 
 
           # BEGIN ci-profile resolution. Copied verbatim into the profile gates of
-          # rhiza_codeql.yml and rhiza_marimo.yml; tests/api/test_ci_profiles.py
+          # rhiza_codeql.yml and rhiza_marimo.yml; tests/api/test_ci_profile_gates.py
           # fails if any copy differs from this one.
           # pyproject.toml, or rhiza.toml for a Rust or Go project. pyproject.toml wins
           # where both exist, as it does for rhiza-task; neither means the defaults.
