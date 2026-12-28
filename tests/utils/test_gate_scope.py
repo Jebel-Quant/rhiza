@@ -176,6 +176,48 @@ def test_every_shipped_python_file_is_gated(source_folder: str, extra_source_fol
     )
 
 
+def _malformed_nosec(line: str) -> bool:
+    """Return whether *line* carries a ``nosec`` comment naming anything but test ids.
+
+    Bandit reads every word up to the next ``#`` as a test id, so a reason has to follow a
+    second ``#``.
+    """
+    match = re.search(r"#\s*nosec\b:?([^#]*)", line)
+    return match is not None and re.fullmatch(r"\s*(B\d{3}[\s,]*)*", match.group(1)) is None
+
+
+@pytest.mark.parametrize(
+    ("line", "malformed"),
+    [
+        ("import subprocess  # nosec B404 -- fixed arguments", True),
+        ("import subprocess  # nosec B404 - fixed arguments", True),
+        ("import subprocess  # nosec fixed arguments", True),
+        ("import subprocess  # nosec B404  # fixed arguments", False),
+        ("import subprocess  # noqa: S603  # nosec B404, B603", False),
+        ("import subprocess  # nosec", False),
+        ("import subprocess", False),
+    ],
+)
+def test_the_nosec_scan_tells_the_two_forms_apart(line: str, malformed: bool) -> None:
+    """Positive control: a scan that matches nothing would pass the test below."""
+    assert _malformed_nosec(line) is malformed
+
+
+def test_every_nosec_comment_names_only_test_ids(source_folder: str, extra_source_folders: list[str]) -> None:
+    """A reason after ``--`` makes bandit warn on every word of it.
+
+    ``make security`` still passes, so the noise came back twice (#1520, #1878, #2004).
+    """
+    malformed = [
+        f"{path.relative_to(_ROOT).as_posix()}:{number}"
+        for folder in (source_folder, *extra_source_folders)
+        for path in sorted((_ROOT / folder).rglob("*.py"))
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1)
+        if _malformed_nosec(line)
+    ]
+    assert not malformed, f"write `# nosec B404  # reason`, with a second `#`: {malformed}"
+
+
 def test_source_folder_resolves_to_something(source_folder: str) -> None:
     """The setting must not be empty, or every path-scoped gate measures nothing."""
     assert source_folder, (

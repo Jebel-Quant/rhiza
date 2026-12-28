@@ -38,7 +38,7 @@ import json
 import os
 import re
 import shutil
-import subprocess  # nosec B404 -- runs grayskull with a fixed argument list, never a shell
+import subprocess  # nosec B404  # runs grayskull with a fixed argument list, never a shell
 import sys
 import tempfile
 import time
@@ -151,7 +151,7 @@ def generate(
         attempt = 0
         while True:
             attempt += 1
-            status = subprocess.run(  # noqa: S603  # nosec B603 -- fixed argv, no shell
+            status = subprocess.run(  # noqa: S603  # nosec B603  # fixed argv, no shell
                 [grayskull, "pypi", requirement, *GRAYSKULL_FLAGS],
                 cwd=scratch,
                 check=False,
@@ -220,7 +220,7 @@ def _published_sdist(api: str, name: str, version: str) -> tuple[str, dict[str, 
     """Return PyPI's published version string and its single sdist entry for a release."""
     url = f"{api.rstrip('/')}/{name}/{version}/json"
     try:
-        with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310  # nosec B310 -- PyPI JSON API
+        with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310  # nosec B310  # PyPI JSON API
             release = json.load(response)
     except (urllib.error.URLError, OSError, ValueError) as error:
         message = f"could not read PyPI metadata for {name} {version}: {error}"
