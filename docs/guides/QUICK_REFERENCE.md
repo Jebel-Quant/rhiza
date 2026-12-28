@@ -39,7 +39,7 @@ A concise reference for common Rhiza operations.
 
 ```yaml
 repository: Jebel-Quant/rhiza
-ref: v0.14.0
+ref: "vX.Y.Z"  # the latest tag from https://github.com/Jebel-Quant/rhiza/releases
 
 profiles:
   - github-project   # or: local, gitlab-project
@@ -49,11 +49,11 @@ profiles:
 
 ```yaml
 repository: Jebel-Quant/rhiza
-ref: v0.14.0
+ref: "vX.Y.Z"  # the latest tag from https://github.com/Jebel-Quant/rhiza/releases
 
 templates:
   - core
-  - tests
+  - python-core  # or: rust-core, go-core
   - github
   - github-tests
 ```
