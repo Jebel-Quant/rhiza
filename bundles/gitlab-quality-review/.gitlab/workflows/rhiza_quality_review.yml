@@ -60,7 +60,7 @@ quality-review:claude:
         exit 0
       fi
     - npm install -g @anthropic-ai/claude-code
-    - git fetch --depth=0 origin "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"
+    - git fetch origin "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"
     - |
       echo "### 🤖 Claude design review (advisory)" > review.md
       echo "" >> review.md
