@@ -393,11 +393,13 @@ test keeps it from re-accumulating, and the entries it lost went by rewriting th
 which is what this is.
 
 **The `mutation` row in README.md went with it, and it went the way this paragraph said it
-would.** That block lives between the `MAKE_HELP_START`/`MAKE_HELP_END` markers and is
+would.** That block lives between the `MAKE_HELP_START`/`MAKE_HELP_END` markers and was then
 regenerated from `make help` by the `update-readme-help` hook on every `make fmt`, so it
-reports the pinned CLI's task list rather than this repo's policy — deleting the row by
-hand only ever made the hook put it straight back. Moving the pin is what removed it, and
-that is the shape to expect for anything else the generated block carries.
+reported the pinned CLI's task list rather than this repo's policy — deleting the row by
+hand only ever made the hook put it straight back. Moving the pin is what removed it. This
+repo's config no longer carries that hook (the language bundles still ship it), and the block
+went stale again (#1996). It is now refreshed by hand, and
+`tests/docs/test_readme_make_help.py` fails when its targets differ from what `make help` prints.
 
 **Where Go differs from both.** A Go module has no manifest: its version *is* the git
 tag, so unlike `pyproject.toml` and `Cargo.toml` there is no file in the tree for
