@@ -201,7 +201,11 @@ def _render(text: str, variables: Mapping[str, str]) -> str:
             raise RecipeError(message)
         value = variables[head.group(1)]
         if head.group(2) is not None:
-            value = value[int(head.group(2))]
+            try:
+                value = value[int(head.group(2))]
+            except IndexError as error:
+                message = f"cannot verify recipe: {{{{ {match.group(1).strip()} }}}} reads past the end of {value!r}"
+                raise RecipeError(message) from error
         for pipe in parts[1:]:
             replace = re.fullmatch(r"replace\(\s*[\"']([^\"']*)[\"']\s*,\s*[\"']([^\"']*)[\"']\s*\)", pipe)
             if pipe == "lower":
