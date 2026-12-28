@@ -10,11 +10,8 @@
 #
 #   weekly:semgrep    — Semgrep static analysis (numpy rules).
 #   weekly:advisories — Audits the committed uv.lock against the PyPI advisory database.
-#   weekly:link-check — Verifies hyperlinks in README.md are reachable.
-#                       Also runs on push/MR when README.md changes.
 #
-# Trigger: Scheduled pipeline (configure weekly in GitLab CI/CD Schedules),
-#          or manually via the web UI.
+# Trigger: Scheduled pipeline (configure weekly in GitLab CI/CD Schedules).
 
 #
 # RHIZA_TASK is the pin every gate below runs through. v1.4.0 retired the synced make
