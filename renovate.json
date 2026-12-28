@@ -133,6 +133,17 @@
         "uv pip install (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)"
       ],
       "datasourceTemplate": "pypi"
+    },
+    {
+      "customType": "regex",
+      "description": "The npm tools the GitLab templates install by name: `npm install -g <package>@X.Y.Z` (#2015). The review job installed Claude Code unpinned next to the project's API key, so it ran whatever was published that day. tests/api/test_workflow_tool_pins.py fails on an npm install without an exact version, or on one this pattern does not read. Root renovate.json only, for the reason the RHIZA_TASK manager gives.",
+      "managerFilePatterns": [
+        "/^bundles/[^/]+/\\.gitlab/.*\\.(ya?ml|sh)$/"
+      ],
+      "matchStrings": [
+        "npm install -g (?<depName>(?:@[a-z0-9-]+/)?[a-z0-9-]+)@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "datasourceTemplate": "npm"
     }
   ]
 }
