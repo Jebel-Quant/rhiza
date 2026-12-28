@@ -51,9 +51,9 @@ def _consumer_api(repo: str, *, lock: str | None = _LOCK, pulls: list[dict[str, 
         f"repos/{repo}/contents/.rhiza/template.yml": _TEMPLATE_YML,
         f"repos/{repo}/pulls": [pulls or []],
         f"repos/{repo}": {"default_branch": "main"},
-        f"repos/{repo}/commits/main/check-runs": {
-            "check_runs": [{"name": "ci / CI gate", "status": "completed", "conclusion": "success"}]
-        },
+        f"repos/{repo}/commits/main/check-runs": [
+            {"check_runs": [{"name": "ci / CI gate", "status": "completed", "conclusion": "success"}]}
+        ],
     }
     if lock is not None:
         api[f"repos/{repo}/contents/.rhiza/template.lock"] = lock
@@ -123,6 +123,24 @@ class TestInspect:
         gh = _fake_gh(fleet, _consumer_api("a/one", pulls=pulls))
         row = fleet.inspect(gh, "a/one", [])
         assert (row.sync_pr, row.sync_pr_opened) == ("#7", "2026-11-20")
+
+    def test_a_ci_gate_beyond_the_first_page_is_found(self, fleet: ModuleType) -> None:
+        """A commit with over 100 check runs must not read as having no gate (#2005)."""
+        api = _consumer_api("a/one")
+        lint = {"name": "lint", "status": "completed", "conclusion": "success"}
+        gate = {"name": "ci / CI gate", "status": "completed", "conclusion": "failure"}
+        api["repos/a/one/commits/main/check-runs"] = [{"check_runs": [lint] * 100}, {"check_runs": [gate]}]
+        answer = _fake_gh(fleet, api)
+        calls: list[Sequence[str]] = []
+
+        def gh(args: Sequence[str]) -> str:
+            """Answer from *api*, recording the arguments."""
+            calls.append(args)
+            return answer(args)
+
+        assert fleet.inspect(gh, "a/one", []).ci == "failure"
+        request = next(args for args in calls if "repos/a/one/commits/main/check-runs" in args)
+        assert "--paginate" in request
 
     def test_an_api_error_is_recorded_not_raised(self, fleet: ModuleType) -> None:
         """One unreachable consumer must not hide the rest of the report."""
@@ -202,9 +220,9 @@ class TestMain:
         """Report-only: being behind or red is information, not a failure."""
         monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
         api = _fleet_api(fleet, ["a/one"])
-        api["repos/a/one/commits/main/check-runs"] = {
-            "check_runs": [{"name": "ci / CI gate", "status": "completed", "conclusion": "failure"}]
-        }
+        api["repos/a/one/commits/main/check-runs"] = [
+            {"check_runs": [{"name": "ci / CI gate", "status": "completed", "conclusion": "failure"}]}
+        ]
         assert fleet.main([], gh=_fake_gh(fleet, api)) == 0
 
     def test_no_consumers_found_fails(self, fleet: ModuleType, capsys: pytest.CaptureFixture[str]) -> None:
