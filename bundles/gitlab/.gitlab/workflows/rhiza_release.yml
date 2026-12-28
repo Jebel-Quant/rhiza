@@ -254,25 +254,34 @@ release:finalize:
   script:
     - |
       TAG="$CI_COMMIT_TAG"
-      RELEASE_BODY=""
+      # The rules release:pypi publishes by: a wheel or sdist, in a package not marked
+      # private. Without both there is no package page to link to (#2045).
+      PUBLISHED=false
+      for dist in dist/*.whl dist/*.tar.gz; do
+        if [ -e "$dist" ]; then PUBLISHED=true; fi
+      done
+      if [ ! -f pyproject.toml ] || grep -q "Private :: Do Not Upload" pyproject.toml; then
+        PUBLISHED=false
+      fi
 
-      # Add PyPI link if published
-      if [ -f "pyproject.toml" ]; then
-        PACKAGE_NAME=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['name'])" 2>/dev/null || echo "")
-        if [ -n "$PACKAGE_NAME" ]; then
-          VERSION="${TAG#v}"
-          if [ -z "$PYPI_REPOSITORY_URL" ]; then
-            RELEASE_BODY="${RELEASE_BODY}\n\n### PyPI Package\n\n[$PACKAGE_NAME](https://pypi.org/project/$PACKAGE_NAME/$VERSION/)"
-          else
-            RELEASE_BODY="${RELEASE_BODY}\n\n### Custom Feed Package\n\n[$PACKAGE_NAME]($PYPI_REPOSITORY_URL)"
-          fi
+      # printf writes the line breaks: in a double-quoted string `\n` stays two characters.
+      DESCRIPTION="Release $TAG"
+      if [ "$PUBLISHED" = true ]; then
+        PACKAGE_NAME=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['name'])")
+        if [ -z "$PYPI_REPOSITORY_URL" ]; then
+          HEADING="PyPI Package"
+          URL="https://pypi.org/project/$PACKAGE_NAME/${TAG#v}/"
+        else
+          HEADING="Custom Feed Package"
+          URL="$PYPI_REPOSITORY_URL"
         fi
+        DESCRIPTION=$(printf '%s\n\n### %s\n\n[%s](%s)' "$DESCRIPTION" "$HEADING" "$PACKAGE_NAME" "$URL")
       fi
 
       # Update release with additional information
       curl --fail-with-body --silent --show-error --request PUT \
         --header "JOB-TOKEN: $CI_JOB_TOKEN" \
-        --data "description=Release $TAG$RELEASE_BODY" \
+        --data-urlencode "description=$DESCRIPTION" \
         "${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/releases/${TAG}"
 
       echo "✅ Release finalized"
