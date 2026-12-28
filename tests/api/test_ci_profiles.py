@@ -343,7 +343,6 @@ def test_consumer_triggers_preserve_feature_branch_prs_and_manual_full_validatio
     """Consumers schedule compatibility checks and offer full validation without filtering PR targets."""
     triggers = workflow.get("on", workflow.get(True))
     assert triggers["pull_request"] is None
-    assert triggers["push"] is None
     assert triggers["schedule"]
     assert triggers["workflow_dispatch"]["inputs"]["full-validation"]["type"] == "boolean"
 
@@ -353,6 +352,21 @@ def test_consumer_suppresses_branch_pushes():
     assert _STUB["jobs"]["ci"]["if"] == _DEFAULT_BRANCH_ONLY_PUSH
     assert _JOBS["generate-matrix"]["if"] == _DEFAULT_BRANCH_ONLY_PUSH
     assert _JOBS["ci-gate"]["if"] == f"always() && ({_DEFAULT_BRANCH_ONLY_PUSH})"
+
+
+def test_a_branch_push_reports_no_gate_check():
+    """No branch push may report a skipped gate, which satisfies the required check (#2001).
+
+    A skipped job still creates a check run under its own name. The live workflow holds the
+    gate itself, so its trigger must not fire at all. The stub cannot name a consumer's default
+    branch, so it fires and skips the caller job, which reports as ``ci`` and never reaches
+    the required ``ci / CI gate``.
+    """
+    live = _WORKFLOW.get("on", _WORKFLOW.get(True))
+    assert live["push"] == {"branches": ["main"]}
+    stub = _STUB.get("on", _STUB.get(True))
+    assert stub["push"] is None
+    assert _STUB["jobs"]["ci"]["if"] == _DEFAULT_BRANCH_ONLY_PUSH
 
 
 def test_manual_full_validation_reaches_the_planner():
