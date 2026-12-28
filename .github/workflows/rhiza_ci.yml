@@ -257,6 +257,171 @@ jobs:
           import subprocess
           import tomllib
           from pathlib import Path
+          from typing import Any
+
+          # The planner stays inline: a reusable call must run the planner of its own tag, and the
+          # checkout holds the consumer's code. tests/api/test_ci_planner_static.py holds it to the
+          # complexity ceiling and to `mypy --strict` (#2000).
+          DOC_SUFFIXES = {".md", ".rst", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"}
+
+
+          def read_layer() -> str:
+              layer = os.environ["LAYER"]
+              if layer not in ("python", "rust", "go"):
+                  raise SystemExit(f"Expected exactly one language layer (python, rust or go), got {layer!r}")
+              return layer
+
+
+          def read_platforms() -> list[str]:
+              platforms = json.loads(os.environ["PLATFORMS"])
+              if not isinstance(platforms, list) or not platforms or any(
+                  not isinstance(p, str) or not p.strip() for p in platforms
+              ):
+                  raise SystemExit("Expected a non-empty OS matrix")
+              return platforms
+
+
+          def read_python_versions() -> tuple[list[str], str]:
+              # The supported versions, and the primary one the single-version jobs use.
+              versions = json.loads(os.environ["VERSIONS"])
+              if not isinstance(versions, list) or not versions or any(
+                  not isinstance(v, str) or not re.fullmatch(r"3\.\d+", v) for v in versions
+              ):
+                  raise SystemExit("Expected a non-empty Python classifier matrix")
+              version_file = Path(".python-version")
+              primary = version_file.read_text().strip() if version_file.exists() else versions[0]
+              if not re.fullmatch(r"3\.\d+(?:\.\d+)?", primary):
+                  raise SystemExit(".python-version must contain a single numeric Python version")
+              primary = ".".join(primary.split(".")[:2])
+              if primary not in versions:
+                  raise SystemExit("Primary Python version must appear in the supported classifiers")
+              return versions, primary
+
+
+          def changed_files(event: dict[str, Any], event_name: str) -> list[Path]:
+              # Missing/unavailable history returns nothing, never a guessed diff.
+              base = event.get("pull_request", {}).get("base", {}).get("sha", "")
+              if event_name == "push":
+                  base = event.get("before", "")
+              if event_name not in ("pull_request", "push"):
+                  return []
+              if not re.fullmatch(r"[0-9a-f]{40}", base) or set(base) == {"0"}:
+                  return []
+              revision = f"{base}...HEAD" if event_name == "pull_request" else base
+              command = ["git", "diff", "--name-only", "-z", "--no-renames", revision]
+              if event_name == "push":
+                  command.append("HEAD")
+              result = subprocess.run(command, capture_output=True, check=False)
+              if result.returncode != 0:
+                  return []
+              return [Path(p) for p in result.stdout.decode().split("\0") if p]
+
+
+          def is_docs(path: Path) -> bool:
+              if path.parent == Path(".") and path.suffix == ".md":
+                  return True
+              return path.parts[0] == "docs" and path.suffix.lower() in DOC_SUFFIXES
+
+
+          def is_label(item: object) -> bool:
+              return isinstance(item, str) and bool(item.strip()) and "\n" not in item
+
+
+          def is_labels(item: object) -> bool:
+              return is_label(item) or (isinstance(item, list) and bool(item) and all(is_label(i) for i in item))
+
+
+          def is_group(value: object) -> bool:
+              if not isinstance(value, dict) or not value or not set(value) <= {"group", "labels"}:
+                  return False
+              if "group" in value and not is_label(value["group"]):
+                  return False
+              return "labels" not in value or is_labels(value["labels"])
+
+
+          def read_runner(name: str) -> object:
+              # A bare label, or JSON in any shape `runs-on` accepts; empty keeps the default.
+              raw = os.environ.get(name, "").strip()
+              if not raw:
+                  return "ubuntu-latest"
+              try:
+                  value: object = json.loads(raw) if raw[0] in "[{\"" else raw
+              except json.JSONDecodeError as error:
+                  raise SystemExit(f"{name} is not valid JSON: {error}") from None
+              if not (is_labels(value) or is_group(value)):
+                  raise SystemExit(
+                      f"{name} must be a runner label, a non-empty list of labels, "
+                      'or an object with "group" and/or "labels"'
+                  )
+              return value
+
+
+          def select_jobs(*, consolidated: bool, run_tests: bool, run_lowest: bool, run_minimal: bool) -> list[str]:
+              required = ["generate-matrix"]
+              if run_tests:
+                  required.append("test")
+                  if not consolidated:
+                      required.append("typecheck")
+              if run_lowest:
+                  required.append("lowest-deps")
+              if run_minimal:
+                  required.append("minimal-deps")
+              return required + (["quality"] if consolidated else [
+                  "deptry", "rhiza-test", "pre-commit", "docs-coverage", "security", "license", "dist-check"
+              ])
+
+
+          def is_docs_only(event: dict[str, Any], event_name: str) -> bool:
+              # An empty diff is no evidence of a docs-only change, so it retains application tests.
+              changed = changed_files(event, event_name)
+              return bool(changed) and all(is_docs(p) for p in changed)
+
+
+          def build_plan(profile: str, *, full: bool, docs_only: bool) -> dict[str, object]:
+              layer = read_layer()
+              platforms = read_platforms()
+              # Rust and Go have one toolchain, pinned by rust-toolchain.toml or go.mod rather than a
+              # matrix of interpreters. The entry is named for the layer so the jobs still have a
+              # `python-version` key to select their primary entry by.
+              versions, primary = read_python_versions() if layer == "python" else ([layer], layer)
+              test_runner = read_runner("TEST_RUNNER")
+              quality_runner = read_runner("QUALITY_RUNNER")
+
+              consolidated = profile == "lean"
+              narrow = consolidated and not full
+              run_tests = not docs_only
+              # test-lowest resolves Python's lowest-direct dependencies; cargo and go have no
+              # equivalent the layers run.
+              run_lowest = run_tests and layer == "python" and (full or profile == "comprehensive")
+              # test-minimal imports every module with only the core dependencies installed
+              # (#1904): Python's extras and dependency groups have no Rust or Go equivalent the
+              # layers sync. Every profile runs it -- it is one resolve and one import per module.
+              run_minimal = run_tests and layer == "python"
+              return {
+                  "layer": layer,
+                  "profile": profile,
+                  "primary": primary,
+                  "test_matrix": [primary] if narrow else versions,
+                  "test_os": ["ubuntu-latest"] if narrow else platforms,
+                  "typecheck_matrix": versions,
+                  "run_tests": run_tests,
+                  "run_lowest": run_lowest,
+                  "run_minimal": run_minimal,
+                  "consolidated": consolidated,
+                  "required_jobs": select_jobs(
+                      consolidated=consolidated, run_tests=run_tests, run_lowest=run_lowest, run_minimal=run_minimal
+                  ),
+                  # Dumped here so a bare label still reaches `fromJSON` as a JSON string.
+                  "test_runner": json.dumps(test_runner),
+                  "quality_runner": json.dumps(quality_runner),
+              }
+
+
+          def write_outputs(plan: dict[str, object]) -> None:
+              with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
+                  for key, value in plan.items():
+                      output.write(f"{key}={value if isinstance(value, str) else json.dumps(value)}\n")
+
 
           # BEGIN ci-profile resolution. Copied verbatim into the profile gates of
           # rhiza_codeql.yml and rhiza_marimo.yml; tests/api/test_ci_profiles.py
@@ -272,134 +437,11 @@ jobs:
           if profile not in ("lean", "standard", "comprehensive"):
               raise SystemExit("CI profile must be lean, standard or comprehensive")
           # END ci-profile resolution
-          layer = os.environ["LAYER"]
-          if layer not in ("python", "rust", "go"):
-              raise SystemExit(f"Expected exactly one language layer (python, rust or go), got {layer!r}")
-          platforms = json.loads(os.environ["PLATFORMS"])
-          if not isinstance(platforms, list) or not platforms or any(
-              not isinstance(p, str) or not p.strip() for p in platforms
-          ):
-              raise SystemExit("Expected a non-empty OS matrix")
-          if layer == "python":
-              versions = json.loads(os.environ["VERSIONS"])
-              if not isinstance(versions, list) or not versions or any(
-                  not isinstance(v, str) or not re.fullmatch(r"3\.\d+", v) for v in versions
-              ):
-                  raise SystemExit("Expected a non-empty Python classifier matrix")
-              version_file = Path(".python-version")
-              primary = version_file.read_text().strip() if version_file.exists() else versions[0]
-              if not re.fullmatch(r"3\.\d+(?:\.\d+)?", primary):
-                  raise SystemExit(".python-version must contain a single numeric Python version")
-              primary = ".".join(primary.split(".")[:2])
-              if primary not in versions:
-                  raise SystemExit("Primary Python version must appear in the supported classifiers")
-          else:
-              # One toolchain, pinned by rust-toolchain.toml or go.mod rather than a matrix of
-              # interpreters. The entry is named for the layer so the jobs still have a
-              # `python-version` key to select their primary entry by.
-              versions = [layer]
-              primary = layer
-
-          # Missing/unavailable history retains application tests, never a guessed docs-only diff.
-          event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
           event_name = os.environ["GITHUB_EVENT_NAME"]
           full = event_name == "schedule" or os.environ["FULL_VALIDATION"] == "true"
-          docs_only = False
-          base = event.get("pull_request", {}).get("base", {}).get("sha", "")
-          if event_name == "push":
-              base = event.get("before", "")
-          if (
-              not full and event_name in ("pull_request", "push")
-              and re.fullmatch(r"[0-9a-f]{40}", base) and set(base) != {"0"}
-          ):
-              revision = f"{base}...HEAD" if event_name == "pull_request" else base
-              command = ["git", "diff", "--name-only", "-z", "--no-renames", revision]
-              if event_name == "push":
-                  command.append("HEAD")
-              result = subprocess.run(command, capture_output=True, check=False)
-              if result.returncode == 0:
-                  changed = [Path(p) for p in result.stdout.decode().split("\0") if p]
-                  docs_only = bool(changed) and all(
-                      (p.parent == Path(".") and p.suffix == ".md")
-                      or (p.parts[0] == "docs" and p.suffix.lower() in {
-                          ".md", ".rst", ".txt", ".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp"
-                      })
-                      for p in changed
-                  )
-
-          def runner(name):
-              # A bare label, or JSON in any shape `runs-on` accepts; empty keeps the default.
-              raw = os.environ.get(name, "").strip()
-              if not raw:
-                  return "ubuntu-latest"
-              try:
-                  value = json.loads(raw) if raw[0] in "[{\"" else raw
-              except json.JSONDecodeError as error:
-                  raise SystemExit(f"{name} is not valid JSON: {error}") from None
-
-              def label(item):
-                  return isinstance(item, str) and bool(item.strip()) and "\n" not in item
-
-              def labels(item):
-                  return label(item) or (
-                      isinstance(item, list) and bool(item) and all(label(i) for i in item)
-                  )
-
-              group = isinstance(value, dict) and bool(value) and set(value) <= {"group", "labels"}
-              if group and "group" in value and not label(value["group"]):
-                  group = False
-              if group and "labels" in value and not labels(value["labels"]):
-                  group = False
-              if not (labels(value) or group):
-                  raise SystemExit(
-                      f"{name} must be a runner label, a non-empty list of labels, "
-                      'or an object with "group" and/or "labels"'
-                  )
-              return value
-
-          test_runner = runner("TEST_RUNNER")
-          quality_runner = runner("QUALITY_RUNNER")
-
-          consolidated = profile == "lean"
-          run_tests = not docs_only
-          # test-lowest resolves Python's lowest-direct dependencies; cargo and go have no
-          # equivalent the layers run.
-          run_lowest = run_tests and layer == "python" and (full or profile == "comprehensive")
-          # test-minimal imports every module with only the core dependencies installed
-          # (#1904): Python's extras and dependency groups have no Rust or Go equivalent the
-          # layers sync. Every profile runs it -- it is one resolve and one import per module.
-          run_minimal = run_tests and layer == "python"
-          required = ["generate-matrix"]
-          if run_tests:
-              required.append("test")
-              if not consolidated:
-                  required.append("typecheck")
-          if run_lowest:
-              required.append("lowest-deps")
-          if run_minimal:
-              required.append("minimal-deps")
-          required += ["quality"] if consolidated else [
-              "deptry", "rhiza-test", "pre-commit", "docs-coverage", "security", "license", "dist-check"
-          ]
-          plan = {
-              "layer": layer,
-              "profile": profile,
-              "primary": primary,
-              "test_matrix": [primary] if consolidated and not full else versions,
-              "test_os": ["ubuntu-latest"] if consolidated and not full else platforms,
-              "typecheck_matrix": versions,
-              "run_tests": run_tests,
-              "run_lowest": run_lowest,
-              "run_minimal": run_minimal,
-              "consolidated": consolidated,
-              "required_jobs": required,
-              # Dumped here so a bare label still reaches `fromJSON` as a JSON string.
-              "test_runner": json.dumps(test_runner),
-              "quality_runner": json.dumps(quality_runner),
-          }
-          with Path(os.environ["GITHUB_OUTPUT"]).open("a") as output:
-              for key, value in plan.items():
-                  output.write(f"{key}={value if isinstance(value, str) else json.dumps(value)}\n")
+          docs_only = not full and is_docs_only(json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text()), event_name)
+          plan = build_plan(profile, full=full, docs_only=docs_only)
+          write_outputs(plan)
           print(json.dumps({**plan, "docs_only": docs_only, "full_validation": full}, indent=2))
 
   test:
