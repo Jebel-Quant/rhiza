@@ -204,7 +204,6 @@ release:pypi:
   image: $UV_IMAGE
   before_script:
     - uv python install $(cat .python-version)
-    - uv pip install twine==7.0.0
   script:
     - |
       # Only a Python wheel or sdist goes to PyPI. A Rust release leaves .crate files in
@@ -221,15 +220,17 @@ release:pypi:
         exit 0
       fi
 
-      # Publish to PyPI
+      # Publish to PyPI. `uvx`, because `uv pip install` needs a virtual environment and
+      # this job has none: it failed every release before twine ran (#2044).
       if [ -n "$PYPI_REPOSITORY_URL" ]; then
         echo "📦 Publishing to custom repository: $PYPI_REPOSITORY_URL"
-        twine upload --repository-url "$PYPI_REPOSITORY_URL" \
+        # No --skip-existing: twine supports it for PyPI only and refuses to run elsewhere.
+        uvx twine@7.0.0 upload --repository-url "$PYPI_REPOSITORY_URL" \
           --username __token__ --password "$PYPI_TOKEN" \
-          --skip-existing "${DISTS[@]}"
+          "${DISTS[@]}"
       else
         echo "📦 Publishing to PyPI"
-        twine upload --username __token__ --password "$PYPI_TOKEN" \
+        uvx twine@7.0.0 upload --username __token__ --password "$PYPI_TOKEN" \
           --skip-existing "${DISTS[@]}"
       fi
 

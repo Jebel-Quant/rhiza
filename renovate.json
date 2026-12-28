@@ -147,7 +147,7 @@
         "/^bundles/devcontainer/\\.devcontainer/bootstrap\\.sh$/"
       ],
       "matchStrings": [
-        "uvx (?<depName>git-cliff|pip-audit)@(?<currentValue>\\d+(?:\\.\\d+)+)",
+        "uvx (?<depName>git-cliff|pip-audit|twine)@(?<currentValue>\\d+(?:\\.\\d+)+)",
         "--with (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)",
         "uv pip install (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)",
         "tool install (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)"
