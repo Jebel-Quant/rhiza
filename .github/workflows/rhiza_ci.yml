@@ -1072,13 +1072,14 @@ jobs:
         run: uvx "$RHIZA_TASK" license --strict
 
       # pip-licenses reads a Python environment; the other layers' `license` task already
-      # checked every dependency, and there is no Python environment to list.
+      # checked every dependency, and there is no Python environment to list. Pinned to 5.x:
+      # 6.x rejects many patch releases of the Pythons consumers run (3.11.0 to 3.11.14, 3.13.0).
       - name: Generate LICENSES.md
         if: needs.generate-matrix.outputs.layer == 'python'
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
         run: |
-          uv run --with pip-licenses pip-licenses --format markdown --output-file LICENSES.md
+          uv run --with pip-licenses==5.5.5 pip-licenses --format markdown --output-file LICENSES.md
 
       - name: Upload LICENSES.md
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

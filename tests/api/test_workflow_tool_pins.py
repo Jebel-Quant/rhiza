@@ -1,0 +1,126 @@
+"""Every tool a workflow downloads names an exact version that Renovate updates (#1988).
+
+Actions, images and rhiza-task were pinned while ``uvx git-cliff``, ``--with packaging`` and
+three ``setup-uv`` steps were not, so a release ran whatever had been published that day.
+The scan covers the live workflows and everything the bundles ship into a pipeline. An
+unpinned download fails, and so does a pinned one no Renovate manager reads, which would
+only age (#1579).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+_ROOT = Path(__file__).resolve().parents[2]
+_WORKFLOWS = sorted(
+    path.relative_to(_ROOT).as_posix()
+    for pattern in (
+        ".github/workflows/*.yml",
+        "bundles/*/.github/workflows/*.yml",
+        "bundles/*/.gitlab-ci.yml",
+        "bundles/*/.gitlab/**/*.yml",
+        "bundles/*/.gitlab/**/*.sh",
+    )
+    for path in _ROOT.glob(pattern)
+)
+
+# What follows each way of downloading a package: one shell word, quotes included.
+_DOWNLOAD = re.compile(r"(?:\buvx|--with|\buv pip install|\buv tool install) +(\S+)")
+_PINNED = re.compile(r"([a-z0-9-]+)(?:@|==)(\d+(?:\.\d+)+)")
+
+# Pins held in a variable, and what keeps the variable exact.
+_VARIABLES = {
+    '"$RHIZA_TASK"': "the workflow's own env, checked by test_renovate_managers.py",
+    '"zizmor@$version"': "read from the hook's rev, checked by test_weekly_zizmor.py",
+}
+
+
+def _unpinned(text: str) -> list[str]:
+    """Return the downloads in shell or workflow text that name no exact version.
+
+    Args:
+        text: The file's contents. Comment lines are ignored.
+
+    Returns:
+        The offending words, as written.
+    """
+    code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+    return [word for word in _DOWNLOAD.findall(code) if word not in _VARIABLES and not _PINNED.fullmatch(word)]
+
+
+def _read(path: str) -> str:
+    """Return a scanned file's text."""
+    return (_ROOT / path).read_text(encoding="utf-8")
+
+
+def _setup_uv_steps(path: str) -> list[dict]:
+    """Return the ``setup-uv`` steps of a GitHub workflow."""
+    jobs = yaml.safe_load(_read(path)).get("jobs", {})
+    return [
+        step
+        for job in jobs.values()
+        for step in job.get("steps", [])
+        if step.get("uses", "").startswith("astral-sh/setup-uv@")
+    ]
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uvx git-cliff --latest",
+        "uv run --with packaging --no-project python3",
+        "uv run --with 'packaging>=26' python3",
+        "- uv pip install twine",
+        "uvx git-cliff@latest",
+    ],
+)
+def test_the_scan_catches_an_unpinned_download(command):
+    """Positive control: each shape the workflows once carried is reported."""
+    assert len(_unpinned(command)) == 1
+
+
+def test_the_scan_reads_the_files_that_download_tools():
+    """Positive control: an empty scan would pass every assertion below."""
+    downloading = {path for path in _WORKFLOWS if _DOWNLOAD.search(_read(path))}
+    assert {
+        ".github/workflows/rhiza_release.yml",
+        "bundles/github/.github/workflows/rhiza_release.yml",
+        "bundles/gitlab/.gitlab/scripts/rhiza_release_build.sh",
+    } <= downloading
+
+
+@pytest.mark.parametrize("path", _WORKFLOWS)
+def test_every_downloaded_tool_is_pinned(path):
+    """A floating tool changes what a release does without a commit."""
+    assert _unpinned(_read(path)) == []
+
+
+@pytest.mark.parametrize("path", [path for path in _WORKFLOWS if "/.github/" in f"/{path}"])
+def test_every_setup_uv_step_names_a_version(path):
+    """Without ``version:`` the step installs the newest uv, and Renovate never sees it."""
+    unpinned = [step for step in _setup_uv_steps(path) if not step.get("with", {}).get("version")]
+    assert unpinned == []
+
+
+@pytest.mark.parametrize("path", _WORKFLOWS)
+def test_renovate_reads_every_pin(path):
+    """A pin no manager captures only ages."""
+    config = json.loads((_ROOT / "renovate.json").read_text(encoding="utf-8"))
+    captured = set()
+    for manager in config["customManagers"]:
+        if manager["datasourceTemplate"] != "pypi":
+            continue
+        if not any(re.search(pattern.strip("/"), path) for pattern in manager["managerFilePatterns"]):
+            continue
+        for pattern in manager["matchStrings"]:
+            # Renovate's named groups are JavaScript's `(?<name>`; Python spells them `(?P<name>`.
+            for match in re.finditer(pattern.replace("(?<", "(?P<"), _read(path)):
+                groups = match.groupdict()
+                captured.add((groups.get("depName") or manager["depNameTemplate"], groups["currentValue"]))
+    pins = {_PINNED.fullmatch(word).groups() for word in _DOWNLOAD.findall(_read(path)) if _PINNED.fullmatch(word)}
+    assert pins <= captured
