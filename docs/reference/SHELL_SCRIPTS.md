@@ -1,279 +1,91 @@
-# Shell Scripts Documentation
+# Shell Scripts
 
-This document describes the shell scripts used in the Rhiza project, their purpose, error handling, and troubleshooting guides.
+The shell scripts Rhiza ships into projects: what each one does, how it fails, and how it is
+tested. The repository runs none of them itself.
 
-## Overview
+| Script | Shipped by | Runs |
+| --- | --- | --- |
+| `bundles/devcontainer/.devcontainer/bootstrap.sh` | `devcontainer` | once, when a dev container or Codespace is created |
+| `bundles/gitlab/.gitlab/scripts/rhiza_toolchain.sh` | `gitlab` | sourced at the start of every GitLab job that runs a gate |
+| `bundles/gitlab/.gitlab/scripts/rhiza_release_build.sh` | `gitlab` | in GitLab's `release:build` job |
 
-Rhiza uses minimal, focused shell scripts for critical automation tasks. All scripts follow strict bash practices:
+A synced project has them without the `bundles/<name>/` prefix.
 
-- ✅ **Strict error handling**: `set -euo pipefail` (fail on error, undefined variables, pipe failures)
-- ✅ **Descriptive error messages**: Clear error descriptions with remediation steps
-- ✅ **Recovery options**: Fallback strategies for non-critical failures
-- ✅ **Comprehensive testing**: Automated test suite validates functionality
+## `bootstrap.sh`
 
-## Shell Scripts
+Prepares a dev container. It
 
-### 1. `.devcontainer/bootstrap.sh`
+1. reads the Python version from `.python-version`,
+2. sets uv's environment variables, for itself and in `~/.bashrc`,
+3. installs the project with `make install`,
+4. installs the marimo notebook tool,
+5. installs the pre-commit hook, if the project has a `.pre-commit-config.yaml`.
 
-**Purpose**: Initializes the development environment in DevContainers and GitHub Codespaces.
+| Step that fails | Result |
+| --- | --- |
+| `.python-version` is missing | stops with exit code 1 and a suggested fix |
+| `make install` fails | stops with exit code 1 and a suggested fix |
+| marimo cannot be installed | warns and continues |
+| the pre-commit hook cannot be installed | warns and continues |
 
-**Location**: `.devcontainer/bootstrap.sh` (92 lines)
+Two environment variables change what it does:
 
-**What it does**:
-1. Reads Python version from `.python-version`
-2. Configures UV package manager environment variables
-3. Installs project dependencies via `make install`
-4. Installs Marimo notebook tool (with fallback)
-5. Sets up pre-commit hooks (with fallback)
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `INSTALL_DIR` | `./bin` | Where uv is installed. The dev container sets `/home/vscode/.local/bin`, so the host's copy is left alone. |
+| `UV_SYNC_ARGS` | `--group test` | The dependency groups `make install` installs. |
 
-**Error Handling**:
+If the container starts without its dependencies, run `make install` in it to see the full
+error. The usual causes are no network and a full disk (`df -h`).
 
-The script includes an `error_with_recovery()` function that provides:
-- Clear error descriptions
-- Suggested remediation steps
-- Contextual help for common issues
+## `rhiza_toolchain.sh`
 
-**Recovery Options**:
+GitLab chooses a job's image before the job can ask which language the project uses. Every job
+therefore starts on the same image and sources this script, which asks `rhiza-task print layers`
+and installs what is missing:
 
-| Component | Behavior on Failure | Recovery |
-|-----------|---------------------|----------|
-| `.python-version` missing | ❌ Fatal error | Shows remediation: ensure file exists |
-| `make install` fails | ❌ Fatal error | Shows steps: check connectivity, disk space |
-| Marimo installation fails | ⚠️ Warning, continues | User can install manually later |
-| Pre-commit setup fails | ⚠️ Warning, continues | User can install manually later |
+- **Python**: nothing, because uv provides the interpreter.
+- **Rust**: `rustup-init`, then the toolchain `rust-toolchain.toml` names.
+- **Go**: the newest stable release matching the `go` line in `go.mod`.
 
-**Environment Variables**:
+Downloads are checked against the published sha256 before they run. The script exports
+`RHIZA_LAYER`. A failed download, a wrong checksum or an unknown language fails the job. It does
+not set strict mode, because it is sourced and would change the job's own shell.
 
-```bash
-INSTALL_DIR="${INSTALL_DIR:-./bin}"  # UV installation directory
-UV_BIN="${INSTALL_DIR}/uv"           # Path to uv binary
-UVX_BIN="${INSTALL_DIR}/uvx"         # Path to uvx binary
-UV_VENV_CLEAR=1                      # Clear venv on install
-UV_LINK_MODE=copy                    # Use copy mode for cross-filesystem support
-PYTHON_VERSION                       # Read from .python-version file
-```
+## `rhiza_release_build.sh`
 
-**Example Output**:
+Builds a release and checks it against the tag:
 
-```bash
-✓ Using Python version from .python-version: 3.13
-📦 Installing project dependencies...
-✓ Dependencies installed successfully
-📓 Installing Marimo notebook tool...
-✓ Marimo installed successfully
-🔧 Setting up pre-commit hooks...
-✓ Pre-commit hooks configured successfully
-✅ Bootstrap completed successfully!
-```
+- **Python**: the written version, then the version of every wheel and sdist built.
+- **Rust**: the version of every packaged crate.
+- **Go**: the version in `internal/version/version.go`, if the file exists.
 
-**Common Issues**:
+It then writes a software bill of materials, `sbom.cdx.json`. Any mismatch stops the release.
+A project without its language's manifest has nothing to build, and the script says so and
+succeeds.
 
-| Issue | Symptom | Solution |
-|-------|---------|----------|
-| Internet connectivity | `make install` fails downloading packages | Check network, retry |
-| Insufficient disk space | Installation fails with write errors | Run `df -h`, free up space |
-| `.python-version` missing | Error on startup | Ensure file exists in repo root |
-| UV installation fails | Commands not found | Check UV installer, verify PATH |
+## Tests
 
-## Testing
+All of these run in `make test`, except the last:
 
-### Test Suite: `tests/shell/test_scripts.sh`
+- `tests/bundles/test_shipped_shell_scripts.py` finds every `.sh` file in the bundles. It checks
+  the syntax, strict mode, and that this page describes the script. It also runs `bootstrap.sh`
+  with fake tools, including each failure in the table above.
+- `tests/bundles/test_gitlab_release.py` runs `rhiza_release_build.sh` against fixture projects.
+- `tests/bundles/test_gitlab_layers.py` covers how the GitLab jobs use `rhiza_toolchain.sh`.
+- `tests/e2e/test_gitlab_toolchain_e2e.py` runs the toolchain script for real, in `make e2e`.
 
-**Purpose**: Validates shell script correctness and error handling.
+The `shellcheck` hook lints every script in `make fmt`.
 
-**Location**: `tests/shell/test_scripts.sh` (265 lines)
-
-**What it tests**:
-- ✅ Proper shebang (`#!/bin/bash`)
-- ✅ Strict error handling (`set -euo pipefail`)
-- ✅ Error recovery functions
-- ✅ Remediation messages
-- ✅ Bash syntax validation
-- ✅ Script behavior in valid environments
-
-**Running Tests**:
+To run the first file alone:
 
 ```bash
-# Normal mode (summary only)
-bash tests/shell/test_scripts.sh
-
-# Verbose mode (show each test)
-bash tests/shell/test_scripts.sh --verbose
+uv run pytest tests/bundles/test_shipped_shell_scripts.py -v
 ```
 
-**Example Output**:
+## Adding a script
 
-```bash
-=== Shell Script Test Suite ===
-Repository: /home/runner/work/rhiza/rhiza
-
-Testing: bootstrap.sh
-✓ PASS: bootstrap.sh has bash shebang
-✓ PASS: bootstrap.sh uses strict error handling
-[... more tests ...]
-
-Testing: Syntax validation
-✓ PASS: bootstrap.sh has valid bash syntax
-
-=== Test Summary ===
-All tests passed!
-```
-
-**Test Framework**:
-
-The test suite uses a custom bash-based framework with:
-- `assert_equal()` - Compare expected vs actual values
-- `assert_contains()` - Check if output contains text
-- `assert_exit_code()` - Verify exit codes
-
-No external dependencies required (no bats-core needed).
-
-## Best Practices
-
-### For Script Authors
-
-1. **Always use strict mode**:
-   ```bash
-   set -euo pipefail
-   IFS=$'\n\t'
-   ```
-
-2. **Provide descriptive errors with remediation**:
-   ```bash
-   echo "[script] [ERROR] Something failed"
-   echo "[script] [INFO] Remediation: Try this solution"
-   echo "[script] [INFO] Alternative: Or try this"
-   ```
-
-3. **Use clear exit codes**:
-   - `0` - Success
-   - `1` - Fatal error
-   - For warnings, print message but don't exit
-
-4. **Validate syntax**:
-   ```bash
-   bash -n script.sh  # Syntax check
-   shellcheck script.sh  # Linting (if available)
-   ```
-
-### For Script Users
-
-1. **Read error messages carefully**:
-   - Look for `[ERROR]` lines
-   - Follow `[INFO]` Remediation steps in order
-
-2. **Check environment variables**:
-   ```bash
-   echo $INSTALL_DIR
-   echo $UV_BIN
-   ```
-
-3. **Run tests after modifications**:
-   ```bash
-   bash tests/shell/test_scripts.sh --verbose
-   ```
-
-## Troubleshooting
-
-### Bootstrap Script Issues
-
-#### Issue: "make install" fails
-
-**Symptoms**:
-```
-[ERROR] Dependency installation failed
-```
-
-**Solutions**:
-1. Check internet connectivity: `ping github.com`
-2. Check disk space: `df -h`
-3. Manually run `make install` to see detailed errors
-4. Check UV installation: `command -v uv` or `ls -la ./bin/uv`
-5. Check `.python-version` file exists
-
-#### Issue: Marimo installation warning
-
-**Symptoms**:
-```
-[WARN] Marimo installation failed (non-critical)
-```
-
-**Solutions**:
-1. This is non-critical; bootstrap continues
-2. Install manually later: `uv tool install marimo`
-3. Verify UV is working: `uv --version`
-
-#### Issue: Pre-commit setup warning
-
-**Symptoms**:
-```
-[WARN] Pre-commit hook installation failed (non-critical)
-```
-
-**Solutions**:
-1. This is non-critical; bootstrap continues
-2. Install manually later: `uvx prek install`
-3. Ensure `.pre-commit-config.yaml` exists
-
-## Advanced Usage
-
-### Custom Error Handlers
-
-When creating new scripts, use the `error_with_recovery()` pattern:
-
-```bash
-error_with_recovery() {
-    local step="$1"
-    local error_msg="$2"
-    local remediation="$3"
-    
-    echo "[ERROR] $step failed"
-    echo "   Details: $error_msg"
-    echo "   [INFO] Suggested fix: $remediation"
-    return 1
-}
-
-# Usage
-if ! some_command; then
-    error_with_recovery \
-        "Step name" \
-        "What went wrong" \
-        "How to fix it"
-fi
-```
-
-### Extending Test Suite
-
-To add new tests to `tests/shell/test_scripts.sh`:
-
-```bash
-# Test N: Description
-output=$(bash "$REPO_ROOT/path/to/script.sh" 2>&1) || true
-assert_contains "$output" "expected text" "test description"
-```
-
-### Integration with CI/CD
-
-Shell scripts integrate with GitHub Actions:
-
-- `.github/workflows/*.yml` - Can use scripts in CI
-
-## References
-
-- [Bash Strict Mode](http://redsymbol.net/articles/unofficial-bash-strict-mode/)
-- [Shell Style Guide](https://google.github.io/styleguide/shellguide.html)
-- [UV Documentation](https://docs.astral.sh/uv/)
-- [GitHub Codespaces](https://docs.github.com/en/codespaces)
-- [VS Code Dev Containers](https://code.visualstudio.com/docs/devcontainers/containers)
-
-## Version History
-
-- **v0.7.5** - Initial shell script documentation
-  - Added recovery options to bootstrap.sh
-  - Improved error messaging with remediation steps
-  - Created comprehensive test suite
-  - Added this documentation
-- **v0.8.0** - Simplified shell scripts
-  - Removed dry-run mode functionality
-  - Reduced test count from 19 to 13 tests
-  - Updated documentation to reflect changes
+- Put it in the bundle that ships it, starting with a bash shebang and the license header.
+- Use `set -euo pipefail`, unless the script is sourced.
+- Say in an error message what failed and what to do about it.
+- Add it to the table at the top. The tests fail until you do.
