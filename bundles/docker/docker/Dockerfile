@@ -93,17 +93,18 @@ RUN --mount=type=secret,id=gh_pat,uid=10001 \
     # Install the package itself (non-editable, so src/ is not required afterwards) \
     uv pip install --no-deps .
 
-# Remove source to shrink image
+# Remove source and caches to shrink the image. The packages' *.dist-info stays: Trivy finds
+# installed Python packages by it, and importlib.metadata reads versions and entry points from
+# it. `-prune` stops find descending into a folder it has just deleted, which it would report
+# as an error; nothing here may be excused with `|| true`, which hides every failure before it.
 RUN rm -rf ./src/ ~/.cache/ && \
     rm -rf /app/.venv/CACHEDIR.TAG && \
     rm -rf /app/.venv/bin/activate* && \
     rm -rf /app/.venv/bin/deactivate.bat && \
     rm -rf /app/.venv/bin/pydoc.bat && \
     rm -rf /app/.venv/.gitignore /app/.venv/.lock && \
-    find /app/.venv -path "*/site-packages/*dist-info" -type d -exec rm -rf {} + && \
-    find /app/.venv -path "*/site-packages/*egg-info" -type d -exec rm -rf {} + && \
     find /app/.venv -name "_virtualenv.*" -delete && \
-    find /app/.venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true && \
+    find /app/.venv -name "__pycache__" -type d -prune -exec rm -rf {} + && \
     find /app/.venv -name "*.pyc" -delete
 
 
