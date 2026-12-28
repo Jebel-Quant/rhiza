@@ -107,20 +107,31 @@ def test_every_setup_uv_step_names_a_version(path):
     assert unpinned == []
 
 
+def _pypi_patterns(path: str) -> list[tuple[dict, str]]:
+    """Return each PyPI manager in renovate.json that reads *path*, once per match string."""
+    config = json.loads((_ROOT / "renovate.json").read_text(encoding="utf-8"))
+    return [
+        (manager, pattern)
+        for manager in config["customManagers"]
+        if manager["datasourceTemplate"] == "pypi"
+        and any(re.search(file_pattern.strip("/"), path) for file_pattern in manager["managerFilePatterns"])
+        for pattern in manager["matchStrings"]
+    ]
+
+
+def _captured_pins(path: str) -> set[tuple[str, str]]:
+    """Return the ``(package, version)`` pairs Renovate's managers capture in *path*."""
+    captured = set()
+    for manager, pattern in _pypi_patterns(path):
+        # Renovate's named groups are JavaScript's `(?<name>`; Python spells them `(?P<name>`.
+        for match in re.finditer(pattern.replace("(?<", "(?P<"), _read(path)):
+            groups = match.groupdict()
+            captured.add((groups.get("depName") or manager["depNameTemplate"], groups["currentValue"]))
+    return captured
+
+
 @pytest.mark.parametrize("path", _WORKFLOWS)
 def test_renovate_reads_every_pin(path):
     """A pin no manager captures only ages."""
-    config = json.loads((_ROOT / "renovate.json").read_text(encoding="utf-8"))
-    captured = set()
-    for manager in config["customManagers"]:
-        if manager["datasourceTemplate"] != "pypi":
-            continue
-        if not any(re.search(pattern.strip("/"), path) for pattern in manager["managerFilePatterns"]):
-            continue
-        for pattern in manager["matchStrings"]:
-            # Renovate's named groups are JavaScript's `(?<name>`; Python spells them `(?P<name>`.
-            for match in re.finditer(pattern.replace("(?<", "(?P<"), _read(path)):
-                groups = match.groupdict()
-                captured.add((groups.get("depName") or manager["depNameTemplate"], groups["currentValue"]))
     pins = {_PINNED.fullmatch(word).groups() for word in _DOWNLOAD.findall(_read(path)) if _PINNED.fullmatch(word)}
-    assert pins <= captured
+    assert pins <= _captured_pins(path)
