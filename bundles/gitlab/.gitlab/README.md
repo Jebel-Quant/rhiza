@@ -1,256 +1,92 @@
 <!-- Copyright (c) 2025 Jebel Quant Research -->
 <!-- SPDX-License-Identifier: MIT -->
 
-# GitLab CI/CD Workflows for Rhiza
+# GitLab CI/CD Pipelines
 
-This directory contains GitLab CI/CD workflow configurations that mirror the functionality of the GitHub Actions workflows in `.github/workflows/`.
+`.gitlab-ci.yml` defines the pipeline and includes the files in `.gitlab/workflows/`. Which of
+them your project has depends on the Rhiza bundles it syncs, and which run depends on the rules
+in both places.
 
-## Structure
+These files are owned by the template. Change them in
+[jebel-quant/rhiza](https://github.com/Jebel-Quant/rhiza), not in your project, or the next sync
+overwrites the change.
 
-```
-.gitlab/
-├── workflows/
-│   ├── rhiza_ci.yml           # Continuous Integration - Python matrix testing
-│   ├── rhiza_quality.yml      # Quality checks (deptry, pre-commit, docs coverage, link check)
-│   ├── rhiza_marimo.yml       # Marimo notebook execution and artefact publishing
-│   ├── rhiza_book.yml         # Documentation building (GitLab Pages)
-│   └── rhiza_release.yml      # Release workflow
-├── template/                  # GitLab CI job templates
-│   └── marimo_job_template.yml.jinja
-└── README.md                  # This file
+## Pipelines
 
-.gitlab-ci.yml                 # Main GitLab CI configuration (includes all workflows)
-```
+| File | Bundle | Runs on | What it does |
+| --- | --- | --- | --- |
+| `rhiza_ci.yml` | `gitlab-tests` | branches, merge requests | Tests, type checking, docstring coverage, dependency, hook, security and license checks |
+| `rhiza_quality.yml` | `gitlab` | branches, merge requests | Dependency check, pre-commit hooks, distribution check, docstring coverage |
+| `rhiza_marimo.yml` | `gitlab-marimo` | default branch, merge requests | Runs every notebook |
+| `rhiza_paper.yml` | `gitlab` | default branch, merge requests, when `docs/paper/` changes | Compiles the LaTeX paper to a PDF |
+| `rhiza_book.yml` | `gitlab-book` | default branch | Builds the documentation and publishes it to GitLab Pages |
+| `rhiza_release.yml` | `gitlab` | tags starting with `v` | Checks, builds and publishes a release |
+| `rhiza_weekly.yml` | `gitlab` | schedules | Semgrep and a dependency advisory audit, for Python projects |
+| `rhiza_renovate.yml` | `gitlab` | schedules | Opens merge requests for dependency updates |
+| `rhiza_quality_review.yml` | `gitlab-quality-review` | merge requests | Advisory Claude design review (opt-in) |
 
-## Workflows
+Every gate calls the pinned [rhiza-task](https://github.com/Jebel-Quant/rhiza-task) CLI, the same
+one `make` runs on your machine. A gate that would skip fails instead.
 
-### 1. CI (`rhiza_ci.yml`)
-**Purpose:** Run tests on multiple Python versions to ensure compatibility.
+A job first sources `.gitlab/scripts/rhiza_toolchain.sh`, which asks rhiza-task for the project's
+language and installs Rust or Go when it needs to. On Python projects `ci:test` runs once for
+each Python version in its matrix; on the others `ci:test:toolchain` runs the tests once.
 
-**Trigger:**
-- On push to any branch
-- On merge requests to main/master
+### Notebooks
 
-**Key Features:**
-- Dynamic Python version matrix generation
-- Tests on Python 3.11, 3.12, 3.13, 3.14, 3.15
-- Git LFS support
-- UV package manager for dependency management
+`marimo:notebooks` runs each notebook in the folder the `marimo-folder` setting names
+(default: `docs/notebooks`). It runs them all even if one fails, and keeps `results/` for a week.
 
-**Equivalent GitHub Action:** `.github/workflows/rhiza_ci.yml`
+### Releases
 
----
+Pushing a tag such as `v1.2.3` runs these jobs in order:
 
-### 3. Quality (`rhiza_quality.yml`)
-**Purpose:** Run quality checks including dependency validation, pre-commit hooks, documentation coverage, and link checking.
+1. `release:validate-tag` refuses an existing release, a version that is not newer than every
+   other tag, and a tag on a commit no branch contains.
+2. `release:build` checks the version, builds the distribution and writes an SBOM.
+3. `release:draft` creates the GitLab release.
+4. `release:pypi` publishes a Python wheel or sdist. It skips a package marked
+   `Private :: Do Not Upload`. Rust crates are kept as job artifacts, not published.
+5. `release:finalize` completes the release description.
 
-**Trigger:**
-- On push to any branch
-- On merge requests to main/master
+## Variables
 
-**Key Features:**
-- Dependency checking with deptry (`make deps`)
-- Pre-commit hooks for code formatting and linting (`make fmt`)
-- Documentation coverage validation (`make docs-coverage`)
-- Link checking on README.md with lychee
+Set these under **Settings > CI/CD > Variables**. Mark tokens as masked, and as protected where
+only protected branches and tags need them.
 
-**Equivalent GitHub Action:** `.github/workflows/rhiza_quality.yml`
+| Variable | Needed for | Meaning |
+| --- | --- | --- |
+| `PYPI_TOKEN` | Python releases | Token that uploads the package |
+| `PYPI_REPOSITORY_URL` | optional | Package index to upload to instead of PyPI |
+| `UV_EXTRA_INDEX_URL` | optional | Extra package index for private dependencies |
+| `RENOVATE_TOKEN` | Renovate | Project or group access token with the `api`, `read_repository` and `write_repository` scopes |
+| `GITHUB_COM_TOKEN` | Renovate | GitHub token for looking up releases on github.com |
+| `RENOVATE_ENABLED` | optional | Set to `false` to switch Renovate off |
+| `GITHUB_TOKEN` | optional | Raises GitHub's rate limit when the paper and book jobs download the LaTeX engine |
+| `CLAUDE_QUALITY_REVIEW_ENABLED` | design review | Set to `true` to switch the review on |
+| `ANTHROPIC_API_KEY` | design review | API key the review runs with |
+| `CLAUDE_REVIEW_GITLAB_TOKEN` | optional | Access token with the `api` scope. Without it the review stays in the job log |
 
----
+## Setup
 
-### 4. Semgrep (`rhiza_semgrep.yml`)
-**Purpose:** Run static analysis using Semgrep with local numpy rules to detect common NumPy-related bugs and security issues.
+- [ ] Set the variables above that your project needs.
+- [ ] Create a weekly schedule under **Build > Pipeline schedules**. Without one,
+      `rhiza_weekly.yml` and `rhiza_renovate.yml` never run.
+- [ ] For `rhiza_book.yml`, add a root `mkdocs.yml` and enable GitLab Pages.
+- [ ] Try the release with a test tag, as [TESTING.md](TESTING.md) describes.
 
-**Trigger:**
-- On push to any branch
-- On merge requests to main/master
-
-**Key Features:**
-- Runs `rhiza-task semgrep --strict` using `.rhiza/semgrep.yml` local rules
-- Runs for Python projects only, and fails if the source folder holds no Python
-
-**Equivalent GitHub Action:** `.github/workflows/rhiza_validate.yml` (semgrep job)
-
----
-
-### 5. License (`rhiza_license.yml`)
-**Purpose:** Check that no copyleft-licensed dependencies (GPL, LGPL, AGPL) have been introduced via transitive updates.
-
-**Trigger:**
-- On push to any branch
-- On merge requests to main/master
-
-**Key Features:**
-- Runs `make license` to fail on forbidden licenses
-- Generates `LICENSES.md` markdown report of all dependency licenses
-- Publishes `LICENSES.md` as a GitLab CI artifact (retained 30 days)
-
-**Equivalent GitHub Action:** `.github/workflows/rhiza_validate.yml` (license job)
-
----
-
-### 6. Marimo (`rhiza_marimo.yml`)
-**Purpose:** Discover and execute all Marimo notebooks in the repository, publishing results as artefacts.
-
-**Trigger:**
-- On push to main/master branch
-- On merge requests to main/master
-
-**Key Features:**
-- Discovers notebooks dynamically from `MARIMO_FOLDER` (default: `marimo`)
-- Runs each notebook sequentially with `uv run`
-- `fail-fast: false` equivalent — all notebooks are attempted even if one fails
-- Publishes `results/` as GitLab CI artefacts (retained for 1 week)
-- Git LFS support
-
-**Equivalent GitHub Action:** `.github/workflows/rhiza_marimo.yml`
-
----
-
-### 7. Book (`rhiza_book.yml`)
-**Purpose:** Build and deploy documentation to GitLab Pages.
-
-**Trigger:**
-- On push to main/master branch
-
-**Key Features:**
-- Combines API docs, test coverage, and notebooks
-- Deploys to GitLab Pages
-
-**Equivalent GitHub Action:** `.github/workflows/rhiza_book.yml`
-
-**GitLab-specific:** Outputs to `public/` directory for GitLab Pages.
-
----
-
-### 9. Release (`rhiza_release.yml`)
-**Purpose:** Create releases and publish packages to PyPI.
-
-**Trigger:**
-- On version tags (e.g., `v1.2.3`)
-
-**Key Features:**
-- Version validation
-- Python package building with Hatch
-- PyPI publishing with twine
-- GitLab release creation
-
-**Equivalent GitHub Action:** `.github/workflows/rhiza_release.yml`
-
-**GitLab-specific:**
-- Uses GitLab Releases API instead of GitHub Releases
-- Uses PYPI_TOKEN instead of OIDC Trusted Publishing
-
----
-
-## Key Differences from GitHub Actions
-
-For a detailed side-by-side syntax comparison and per-feature breakdown, see [COMPARISON.md](COMPARISON.md).
-
----
-
-## Configuration Variables
-
-These variables can be set in GitLab CI/CD settings (Settings > CI/CD > Variables):
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `UV_EXTRA_INDEX_URL` | `""` | Extra index URL for UV package manager |
-| `PYPI_REPOSITORY_URL` | `""` | Custom PyPI repository URL (empty = pypi.org) |
-| `PYPI_TOKEN` | N/A | **Secret** - PyPI authentication token |
-| `CREATE_MR` | `true` | Whether to create merge request on sync |
-| `PAT_TOKEN` | N/A | **Secret** - Project/Group Access Token for sync |
-
-### Setting Variables
-
-1. Navigate to your GitLab project
-2. Go to **Settings > CI/CD > Variables**
-3. Click **Add variable**
-4. Enter the variable name and value
-5. Mark as **Protected** for production variables
-6. Mark as **Masked** for sensitive values
-
----
-
-## Testing GitLab CI Locally
-
-You can validate the GitLab CI configuration syntax using:
-
-```bash
-# Install GitLab CI Lint tool
-curl --header "PRIVATE-TOKEN: <your_access_token>" \
-  "https://gitlab.com/api/v4/projects/<project_id>/ci/lint" \
-  --data-urlencode "content@.gitlab-ci.yml"
-```
-
-Or use the GitLab UI:
-1. Go to **CI/CD > Pipelines**
-2. Click **CI Lint** button (or go to `/ci/lint`)
-3. Paste your `.gitlab-ci.yml` content
-4. Click **Validate**
-
----
-
-## Migration Checklist
-
-When migrating from GitHub Actions to GitLab CI:
-
-- [ ] Set required CI/CD variables (especially secrets like `PYPI_TOKEN`)
-- [ ] Configure Project/Group Access Token for `PAT_TOKEN` (if using sync)
-- [ ] Enable GitLab Pages in project settings (if using book)
-- [ ] Configure scheduled pipelines for sync workflow
-- [ ] Update any repository-specific configurations
-- [ ] Test each workflow individually
-- [ ] Verify release workflow with a test tag
-- [ ] Update documentation links
-
----
+Template updates do not come from a pipeline. Run `/rhiza:update` locally; it opens the merge
+request.
 
 ## Troubleshooting
 
-### Common Issues
+| Problem | Check |
+| --- | --- |
+| The pipeline does not start | `.gitlab-ci.yml` is at the repository root and passes the pipeline editor's validation |
+| Weekly checks or Renovate never run | A pipeline schedule exists |
+| The book job fails at once | There is a root `mkdocs.yml` |
+| The site is not published | GitLab Pages is enabled, and the `pages` job ran on the default branch |
+| The release fails at validation | The tag starts with `v`, is newer than every other tag, and is on a branch |
+| The upload to PyPI fails | `PYPI_TOKEN` is set, and available to the tag if it is protected |
 
-1. **Pipeline fails with "permission denied"**
-   - Check if required variables are set
-   - Verify token permissions
-
-2. **Pages deployment doesn't work**
-   - Ensure job is named `pages`
-   - Verify artifacts are in `public/` directory
-   - Check if GitLab Pages is enabled
-
-3. **Matrix jobs don't run in parallel**
-   - GitLab CI has limitations on dynamic matrices
-   - Consider using child pipelines for true parallelism
-
-4. **Release workflow fails**
-   - Verify `PYPI_TOKEN` is set
-   - Check tag format (must start with `v`)
-   - Ensure version in pyproject.toml matches tag
-
----
-
-## Support
-
-For issues specific to:
-- **GitLab CI syntax:** Refer to [GitLab CI/CD Documentation](https://docs.gitlab.com/ee/ci/)
-- **Rhiza workflows:** See main repository README
-- **Workflow behavior:** Compare with corresponding GitHub Actions workflows
-
----
-
-## Contributing
-
-When adding or modifying workflows:
-
-1. Update both `.gitlab/workflows/*.yml` and `.github/workflows/*.yml`
-2. Keep feature parity between GitHub Actions and GitLab CI
-3. Document any platform-specific differences
-4. Test changes in a fork before merging
-5. Update this README with new workflows or variables
-
----
-
-## License
-
-These workflows are part of the jebel-quant/rhiza repository and follow the same license.
+[COMPARISON.md](COMPARISON.md) lists the differences from the GitHub workflows.

@@ -7,12 +7,12 @@
 # Workflow: Quality (GitLab CI)
 #
 # Purpose: Run quality checks including dependency validation, pre-commit hooks,
-#          documentation coverage, and link checking.
+#          a distribution check and documentation coverage.
 #
 # Trigger: This workflow runs on every push and on merge requests to main/master
 #          branches (including from forks)
 #
-# Equivalent GitHub Action: .github/workflows/rhiza_quality.yml
+# On GitHub these gates are jobs of .github/workflows/rhiza_ci.yml.
 
 #
 # RHIZA_TASK is the pin every gate below runs through. v1.4.0 retired the synced make
