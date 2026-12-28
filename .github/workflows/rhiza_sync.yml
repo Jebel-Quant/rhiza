@@ -35,7 +35,7 @@ permissions:
 # The rhiza-claude release whose sync scripts run here. Pinned so a synced repo runs
 # exactly the sync engine its template release was tested against.
 env:
-  RHIZA_CLAUDE_REF: v1.0.0
+  RHIZA_CLAUDE_REF: v1.1.0
 
 on:
   workflow_dispatch:

@@ -322,6 +322,21 @@ class TestTheTectonicPin:
         )
 
 
+# The sync engine's pin, as rhiza_sync.yml spells it: `RHIZA_CLAUDE_REF: v1.1.0`.
+_SYNC_ENGINE = re.compile(r"^\s*RHIZA_CLAUDE_REF: (\S+)$", re.MULTILINE)
+
+
+def test_the_sync_engine_pin_is_read_by_its_manager() -> None:
+    """The rhiza-claude release that syncs every consumer had no manager and aged (#2038)."""
+    path = ".github/workflows/rhiza_sync.yml"
+    manager = _manager("Jebel-Quant/rhiza-claude")
+    text = (_ROOT / path).read_text(encoding="utf-8")
+    pins = _SYNC_ENGINE.findall(text)
+    assert len(pins) == 1, f"expected one RHIZA_CLAUDE_REF pin in {path}, found {pins}"
+    assert any(_as_regex(p).search(path) for p in manager["managerFilePatterns"])
+    assert [m.group("currentValue") for s in manager["matchStrings"] for m in _match_string(s).finditer(text)] == pins
+
+
 # The uv pin in the shim, as written: `UV_VERSION ?= 0.13.10`.
 _UV_VERSION = re.compile(r"^UV_VERSION \?= (\d+\.\d+\.\d+)$", re.MULTILINE)
 _SHIM = "bundles/core/Makefile"
