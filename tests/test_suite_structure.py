@@ -106,6 +106,7 @@ _CONTROLS = {
 # actually runs, because "it runs uvx" is the whole reason it was flagged.
 _NOT_DERIVERS = {
     "tests/security/test_security_patterns.py": "runs `uvx bandit` out-of-tree; the pin is not involved",
+    "tests/bundles/test_shipped_shell_scripts.py": "gives bootstrap.sh a fake `uv` and `uvx`; the pin is not involved",
     # It runs the release workflow's own `run:` blocks, which reach for `uv run --with
     # tomli/packaging`. Nothing about the pinned CLI, and nothing derived: every expectation
     # is a literal version written into a fixture project.
