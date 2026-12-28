@@ -270,9 +270,11 @@ class TestWeekly:
         assert detect["run"] == 'echo "layer=$(uvx "$RHIZA_TASK" print layers)" >> "$GITHUB_OUTPUT"'
         assert job["outputs"]["layer"] == "${{ steps.layer.outputs.layer }}"
 
-    @pytest.mark.parametrize("job", ["dep-compat-test", "advisories"])
+    @pytest.mark.parametrize("job", ["dep-compat-test", "semgrep", "advisories"])
     def test_python_only_jobs_run_only_for_python(self, job):
         """``uv sync --upgrade`` and a pip-audit of uv.lock fail without a pyproject.toml.
+
+        Semgrep's shipped rules are all Python, so its ``--strict`` run fails there too (#1990).
 
         Args:
             job: The Python-only job.
@@ -280,14 +282,9 @@ class TestWeekly:
         assert _WEEKLY["jobs"][job]["needs"] == "layer"
         assert _WEEKLY["jobs"][job]["if"] == "needs.layer.outputs.layer == 'python'"
 
-    @pytest.mark.parametrize("job", ["semgrep", "link-check"])
-    def test_language_neutral_jobs_do_not_wait_for_the_layer(self, job):
-        """Semgrep and the README link check apply to every project.
-
-        Args:
-            job: A language-neutral job.
-        """
-        assert "layer" not in str(_WEEKLY["jobs"][job].get("needs", ""))
+    def test_the_link_check_does_not_wait_for_the_layer(self):
+        """The README link check applies to every project."""
+        assert "layer" not in str(_WEEKLY["jobs"]["link-check"].get("needs", ""))
 
 
 class TestBook:

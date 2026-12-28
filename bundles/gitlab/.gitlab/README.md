@@ -66,8 +66,8 @@ This directory contains GitLab CI/CD workflow configurations that mirror the fun
 - On merge requests to main/master
 
 **Key Features:**
-- Runs `make semgrep` using `.rhiza/semgrep.yml` local rules
-- Skips if `SOURCE_FOLDER` is not found
+- Runs `rhiza-task semgrep --strict` using `.rhiza/semgrep.yml` local rules
+- Runs for Python projects only, and fails if the source folder holds no Python
 
 **Equivalent GitHub Action:** `.github/workflows/rhiza_validate.yml` (semgrep job)
 

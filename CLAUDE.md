@@ -277,7 +277,7 @@ Rust or Go from checksum-verified downloads. `release:build` then runs
 - `rhiza_ci.yml`, `rhiza_codeql.yml` and `rhiza_weekly.yml` serve every layer: each asks
   `rhiza-task print layers`. CI plans one toolchain entry instead of a Python matrix, with
   no `lowest-deps` or `minimal-deps`, and installs the Rust or Go toolchain in every gate job. CodeQL analyses
-  the layer's language. The weekly `dep-compat-test` and `advisories` jobs run for Python only
+  the layer's language. The weekly `dep-compat-test`, `semgrep` and `advisories` jobs run for Python only
   (`tests/api/test_ci_layers.py`). A non-Python project sets its CI profile in `rhiza.toml`.
 - `rhiza_ci.yml`'s `minimal-deps` job (Python, every profile) runs rhiza-task's
   `test-minimal`: `tests/test_rhiza_imports.py` in an `--isolated --no-default-groups`
@@ -312,8 +312,9 @@ Rust or Go from checksum-verified downloads. `release:build` then runs
   `--offline`; `rhiza_weekly.yml`'s `zizmor-online` job adds the audits that need the GitHub
   API, with the hook's version and file set (`tests/api/test_weekly_zizmor.py`).
 - Every CI gate (GitHub and GitLab) runs with `--strict`, so a skipped gate fails `CI gate`.
-  The only exemptions are `dist-check`, since an unpackaged project builds nothing, and
-  `print`. `tests/api/test_ci_strict.py` holds the list, with a reason for each.
+  So do the weekly tasks. The only exemptions are `dist-check`, `book`, `book-nav`, `benchmark`
+  and `print`. `tests/api/test_ci_strict.py` holds the list, with a reason for each, and scans
+  every workflow but the release ones (#1990).
 - When adding a gate, make sure it cannot pass by skipping: a green run that measured
   nothing is the failure this repo has hit most often (see
   [`docs/development/HISTORY.md`](docs/development/HISTORY.md)).
