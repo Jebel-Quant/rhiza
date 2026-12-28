@@ -389,6 +389,7 @@ def _gitlab_files_with_literal_images() -> list[str]:
 # astral-sh/setup-uv step, and the GitLab `UV_IMAGE` tag. Both shapes, as written.
 _SETUP_UV = re.compile(r"astral-sh/setup-uv@[^\n]*\n(?:[^\n]*\n){0,6}?\s+version: \"(\d+\.\d+\.\d+)\"")
 _UV_IMAGE = re.compile(r"UV_IMAGE: \"ghcr\.io/astral-sh/uv:(\d+\.\d+\.\d+)-")
+_GITLAB_CI = "bundles/gitlab/.gitlab-ci.yml"
 # The Docker bundle's uv stage: `FROM astral/uv:X.Y.Z@sha256:... AS uv`.
 _UV_BUILDER = re.compile(r"FROM astral/uv:(\d+\.\d+\.\d+)@sha256:[a-f0-9]{64}")
 _DOCKERFILE = "bundles/docker/docker/Dockerfile"
@@ -447,7 +448,9 @@ class TestEveryUvPinMovesTogether:
         """Matching the file is not enough: the manager must capture each version in it."""
         text = (_ROOT / path).read_text(encoding="utf-8")
         captured = sorted(
-            m.group("currentValue") for s in _manager("uv")["matchStrings"] for m in _match_string(s).finditer(text)
+            m.group("currentValue").removesuffix("-debian")
+            for s in _manager("uv")["matchStrings"]
+            for m in _match_string(s).finditer(text)
         )
         assert captured == sorted(_uv_pins()[path]), f"the uv manager captured {captured} from {path}"
 
@@ -461,15 +464,18 @@ class TestEveryUvPinMovesTogether:
             for rule in config.get("packageRules", [])
         ), "the dockerfile manager would also bump the uv image"
 
-    def test_the_dockerfile_digest_moves_with_its_tag(self) -> None:
+    @pytest.mark.parametrize(("path", "suffix"), [(_DOCKERFILE, ""), (_GITLAB_CI, "-debian")])
+    def test_an_image_digest_moves_with_its_tag(self, path: str, suffix: str) -> None:
         """A digest wins over its tag, so a bump that left it behind would keep the old uv.
 
-        PyPI cannot supply an image digest, so the manager must look uv up as an image.
+        PyPI cannot supply an image digest, so the manager must look uv up as an image. The
+        captured tag keeps its suffix: the digest of the plain tag is another image (#2017).
         """
         manager = _manager("uv")
-        text = (_ROOT / _DOCKERFILE).read_text(encoding="utf-8")
-        matches = [m for s in manager["matchStrings"] for m in _match_string(s).finditer(text)]
-        assert [m.groupdict().get("currentDigest", "")[:7] for m in matches] == ["sha256:"]
+        text = (_ROOT / path).read_text(encoding="utf-8")
+        (match,) = [m for s in manager["matchStrings"] for m in _match_string(s).finditer(text)]
+        assert match.group("currentDigest").startswith("sha256:")
+        assert match.group("currentValue") == _uv_pins()[path][0] + suffix
         assert (manager["datasourceTemplate"], manager["packageNameTemplate"]) == ("docker", "astral/uv")
 
     def test_every_pin_names_the_same_version(self) -> None:
