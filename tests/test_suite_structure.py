@@ -97,6 +97,9 @@ _CONTROLS = {
     # against literals, so a guard that wrote fewer outputs fails them; this keeps an
     # unrunnable pin from skipping them all in CI.
     "tests/release_workflow.py": "require_cli",
+    # Runs the CLI's own `complexity` gate over the inlined CI planner (#2000). The control
+    # feeds it a block above the ceiling, so a gate that measured nothing fails there.
+    "tests/api/test_ci_planner_static.py": "test_the_complexity_check_catches_a_complex_block",
 }
 
 # Modules the detector flags that do not derive anything from the pin. Each names the tool it
