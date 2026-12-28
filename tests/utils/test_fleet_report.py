@@ -329,7 +329,15 @@ class TestRateLimit:
         with pytest.raises(fleet.RateLimitedError):
             wrapped(["api", "second"])
 
-    def test_a_wait_longer_than_the_cap_fails_at_once(self, fleet: ModuleType) -> None:
+    def test_one_long_wait_that_fits_the_budget_is_honoured(self, fleet: ModuleType) -> None:
+        """#2030: GitHub asked for 1027s, which a cap on each wait refused with time to spare."""
+        gh, calls = self._flaky(fleet, failures=1, retry_after=1027.0)
+        waits: list[float] = []
+        assert fleet.patient(gh, waits.append)(["api"]) == "ok"
+        assert waits == [1032.0]
+        assert len(calls) == 2
+
+    def test_a_wait_longer_than_the_budget_fails_at_once(self, fleet: ModuleType) -> None:
         """An hour-long reset would outlive the job's timeout; fail now and say why."""
         gh, calls = self._flaky(fleet, failures=1, retry_after=3600.0)
         with pytest.raises(fleet.RateLimitedError):
