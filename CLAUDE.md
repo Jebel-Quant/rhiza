@@ -244,7 +244,8 @@ layer's (`test_pyproject`, `test_docstrings` for Python; `test_cargo_toml` for R
   the format Renovate rewrites. Renovate waits `minimumReleaseAge: 7 days` before proposing a
   release; only rhiza's own packages are exempt (`tests/api/test_supply_chain_pins.py`).
   A tool a workflow downloads (`uvx`, `--with`, `uv pip install`) and every `setup-uv` step name
-  an exact version too (`tests/api/test_workflow_tool_pins.py`, #1988).
+  an exact version too, as do the downloads in `local.mk` and the devcontainer's `bootstrap.sh`
+  (`tests/api/test_workflow_tool_pins.py`, #1988, #2039).
 - **License headers**: every file under `bundles/` starts with the copyright and SPDX lines,
   below a shebang or a front matter's `---`. JSON, `.python-version` and `LICENSE` are exempt
   (`tests/bundles/test_license_headers.py`, #1956, #1957).
