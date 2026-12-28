@@ -42,7 +42,12 @@ env:
   RHIZA_TASK: rhiza-task@1.18.0
 
 on:
+  # Filtered here, not only by the jobs' `if:`. A push run whose jobs all skip still reports
+  # a skipped `CI gate` on the pull request's commit, and GitHub counts a skipped required
+  # check as passed (#2001). The `if:`s stay for callers of the reusable workflow.
   push:
+    branches:
+      - main
   pull_request:
   schedule:
     - cron: "17 7 * * 1"  # Full compatibility validation, Monday UTC.
