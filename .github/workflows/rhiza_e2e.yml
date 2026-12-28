@@ -266,6 +266,17 @@ jobs:
         if: ${{ !cancelled() }}
         run: uvx "$RHIZA_TASK" complexity --strict
 
+      # The step above reads utils/ and the shipped scripts. Tests get the same gate with a
+      # lower ceiling: a block of 11 or more fails (#1998). pyproject.toml's
+      # extra-source-folders still applies, and rhiza-task ignores an empty override, so this
+      # step holds the shipped scripts to the lower ceiling too.
+      - name: Check the complexity ceiling of the tests
+        if: ${{ !cancelled() }}
+        env:
+          RHIZA_SOURCE_FOLDER: tests
+          RHIZA_COMPLEXITY_MAX: "10"
+        run: uvx "$RHIZA_TASK" complexity --strict
+
       # What `make links` runs, through the action rhiza_weekly.yml already pins, because
       # that task skips without a lychee binary. The glob stays quoted: lychee expands it,
       # while bash would stop one folder deep. The action fails when it finds no links at
