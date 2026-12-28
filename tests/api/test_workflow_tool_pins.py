@@ -4,7 +4,7 @@ Actions, images and rhiza-task were pinned while ``uvx git-cliff``, ``--with pac
 three ``setup-uv`` steps were not, so a release ran whatever had been published that day.
 The scan covers the live workflows and everything the bundles ship into a pipeline. An
 unpinned download fails, and so does a pinned one no Renovate manager reads, which would
-only age (#1579).
+only age (#1579). The GitLab review job's ``npm install`` is held to the same rule (#2015).
 """
 
 from __future__ import annotations
@@ -30,8 +30,9 @@ _WORKFLOWS = sorted(
 )
 
 # What follows each way of downloading a package: one shell word, quotes included.
-_DOWNLOAD = re.compile(r"(?:\buvx|--with|\buv pip install|\buv tool install) +(\S+)")
-_PINNED = re.compile(r"([a-z0-9-]+)(?:@|==)(\d+(?:\.\d+)+)")
+_DOWNLOAD = re.compile(r"(?:\buvx|--with|\buv pip install|\buv tool install|\bnpm (?:install|i)(?: +-\S+)*) +(\S+)")
+# An npm package may carry a scope: `@anthropic-ai/claude-code@2.1.352`.
+_PINNED = re.compile(r"((?:@[a-z0-9-]+/)?[a-z0-9-]+)(?:@|==)(\d+(?:\.\d+)+)")
 
 # Pins held in a variable, and what keeps the variable exact.
 _VARIABLES = {
@@ -77,6 +78,9 @@ def _setup_uv_steps(path: str) -> list[dict]:
         "uv run --with 'packaging>=26' python3",
         "- uv pip install twine",
         "uvx git-cliff@latest",
+        "- npm install -g @anthropic-ai/claude-code",
+        "- npm install -g @anthropic-ai/claude-code@latest",
+        "- npm i --global @anthropic-ai/claude-code@^2.1.0",
     ],
 )
 def test_the_scan_catches_an_unpinned_download(command):
@@ -91,6 +95,7 @@ def test_the_scan_reads_the_files_that_download_tools():
         ".github/workflows/rhiza_release.yml",
         "bundles/github/.github/workflows/rhiza_release.yml",
         "bundles/gitlab/.gitlab/scripts/rhiza_release_build.sh",
+        "bundles/gitlab-quality-review/.gitlab/workflows/rhiza_quality_review.yml",
     } <= downloading
 
 
@@ -107,13 +112,13 @@ def test_every_setup_uv_step_names_a_version(path):
     assert unpinned == []
 
 
-def _pypi_patterns(path: str) -> list[tuple[dict, str]]:
-    """Return each PyPI manager in renovate.json that reads *path*, once per match string."""
+def _package_patterns(path: str) -> list[tuple[dict, str]]:
+    """Return each PyPI or npm manager in renovate.json that reads *path*, once per match string."""
     config = json.loads((_ROOT / "renovate.json").read_text(encoding="utf-8"))
     return [
         (manager, pattern)
         for manager in config["customManagers"]
-        if manager["datasourceTemplate"] == "pypi"
+        if manager["datasourceTemplate"] in {"pypi", "npm"}
         and any(re.search(file_pattern.strip("/"), path) for file_pattern in manager["managerFilePatterns"])
         for pattern in manager["matchStrings"]
     ]
@@ -122,7 +127,7 @@ def _pypi_patterns(path: str) -> list[tuple[dict, str]]:
 def _captured_pins(path: str) -> set[tuple[str, str]]:
     """Return the ``(package, version)`` pairs Renovate's managers capture in *path*."""
     captured = set()
-    for manager, pattern in _pypi_patterns(path):
+    for manager, pattern in _package_patterns(path):
         # Renovate's named groups are JavaScript's `(?<name>`; Python spells them `(?P<name>`.
         for match in re.finditer(pattern.replace("(?<", "(?P<"), _read(path)):
             groups = match.groupdict()
