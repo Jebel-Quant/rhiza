@@ -1,6 +1,6 @@
 {
     "name": "Python Dev (Rhiza)",
-    "image": "mcr.microsoft.com/devcontainers/python:3.14",
+    "image": "mcr.microsoft.com/devcontainers/python:3.14@sha256:80dc8003934b4b734ae187a979a357a1985bf95e2ea2ec23ae39006679e5882f",
     "hostRequirements": {
         "cpus": 4
     },

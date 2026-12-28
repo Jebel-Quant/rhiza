@@ -23,6 +23,11 @@
       "/^bundles/[^/]+/\\.gitlab/.*\\.ya?ml$/"
     ]
   },
+  "devcontainer": {
+    "managerFilePatterns": [
+      "/^bundles/devcontainer/\\.devcontainer/devcontainer\\.json$/"
+    ]
+  },
   "timezone": "Asia/Dubai",
   "schedule": [
     "before 3am"
@@ -133,16 +138,19 @@
     },
     {
       "customType": "regex",
-      "description": "The PyPI tools the workflows download by name: `uvx <tool>@X.Y.Z`, `uv run --with <package>==X.Y.Z` and `uv pip install <package>==X.Y.Z` (#1988). They ran unpinned, so a release job holding `contents: write` or release OIDC used whatever was published that day. rhiza-task is not named in the `uvx` pattern: it has its own manager, and two on one pin race each other. A new `uvx` tool therefore has to be added here; tests/api/test_workflow_tool_pins.py fails until it is. Root renovate.json only, for the reason the RHIZA_TASK manager gives.",
+      "description": "The PyPI tools the workflows download by name: `uvx <tool>@X.Y.Z`, `uv run --with <package>==X.Y.Z`, `uv pip install <package>==X.Y.Z` and `uv tool install <package>==X.Y.Z` (#1988), and the same downloads in `local.mk` and the devcontainer's bootstrap script (#2039). They ran unpinned, so a release job holding `contents: write` or release OIDC used whatever was published that day. rhiza-task is not named in the `uvx` pattern: it has its own manager, and two on one pin race each other. A new `uvx` tool therefore has to be added here; tests/api/test_workflow_tool_pins.py fails until it is. Root renovate.json only, for the reason the RHIZA_TASK manager gives.",
       "managerFilePatterns": [
         "/^\\.github/workflows/[^/]+\\.ya?ml$/",
         "/^bundles/[^/]+/\\.github/workflows/[^/]+\\.ya?ml$/",
-        "/^bundles/[^/]+/\\.gitlab/.*\\.(ya?ml|sh)$/"
+        "/^bundles/[^/]+/\\.gitlab/.*\\.(ya?ml|sh)$/",
+        "/^local\\.mk$/",
+        "/^bundles/devcontainer/\\.devcontainer/bootstrap\\.sh$/"
       ],
       "matchStrings": [
         "uvx (?<depName>git-cliff|pip-audit)@(?<currentValue>\\d+(?:\\.\\d+)+)",
         "--with (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)",
-        "uv pip install (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)"
+        "uv pip install (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)",
+        "tool install (?<depName>[a-z0-9-]+)==(?<currentValue>\\d+(?:\\.\\d+)+)"
       ],
       "datasourceTemplate": "pypi"
     },
