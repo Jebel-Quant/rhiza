@@ -272,127 +272,133 @@ Run `make help` for a complete list of 40+ available targets.
 
 <!-- MAKE_HELP_START -->
 ```text
- task                section         needs                 does                 
- book                Book            test benchmark        build the companion  
-                                     stress                book                 
-                                     hypothesis-test                            
-                                     paper                                      
- book-nav            Book                                  check that every     
+ task                 section         needs                does                 
+ book                 Book            test benchmark       build the companion  
+                                      stress               book                 
+                                      hypothesis-test                           
+                                      paper                                     
+ book-nav             Book                                 check that every     
                                                            mkdocs nav entry     
                                                            resolves in the      
                                                            built book           
- marimo              Book            install               start the Marimo     
+ marimo               Book            install              start the Marimo     
                                                            editor               
- marimo-validate     Book            install               check that every     
+ marimo-validate      Book            install              check that every     
                                                            Marimo notebook runs 
- serve               Book            book                  build the book and   
+ serve                Book            book                 build the book and   
                                                            serve it on port     
                                                            8000                 
- clean               Dev                                   remove build         
+ clean                Dev                                  remove build         
                                                            artifacts and stale  
                                                            local branches       
- doctor              Dev                                   check local          
+ doctor               Dev                                  check local          
                                                            prerequisites        
- setup               Dev                                   run the repository's 
+ setup                Dev                                  run the repository's 
                                                            own environment      
                                                            setup hook           
- docker-build        Docker                                build the Docker     
-                                                           image                
- docker-clean        Docker                                remove the Docker    
-                                                           image                
- docker-run          Docker          docker-build          run the Docker       
-                                                           container            
- lfs-install         Git LFS                               configure git-lfs    
-                                                           for this repository  
- lfs-pull            Git LFS                               download the LFS     
-                                                           files for the        
-                                                           current branch       
- lfs-status          Git LFS                               show the status of   
-                                                           LFS files            
- lfs-track           Git LFS                               list the patterns    
-                                                           tracked by git-lfs   
- failed-workflows    GitHub Helpers                        list recent failing  
+ failed-workflows     GitHub Helpers                       list recent failing  
                                                            workflow runs        
- latest-release      GitHub Helpers                        show information     
+ latest-release       GitHub Helpers                       show information     
                                                            about the latest     
                                                            GitHub release       
- view-issues         GitHub Helpers                        list open issues     
- view-prs            GitHub Helpers                        list open pull       
+ view-issues          GitHub Helpers                       list open issues     
+ view-prs             GitHub Helpers                       list open pull       
                                                            requests             
- whoami              GitHub Helpers                        check github auth    
+ whoami               GitHub Helpers                       check github auth    
                                                            status               
- workflow-status     GitHub Helpers                        show recent runs for 
+ workflow-status      GitHub Helpers                       show recent runs for 
                                                            the release workflow 
- paper               Paper                                 compile the LaTeX    
+ paper                Paper                                compile the LaTeX    
                                                            paper to PDF         
- paper-clean         Paper                                 remove the LaTeX     
+ paper-clean          Paper                                remove the LaTeX     
                                                            build artifacts      
- presentation        Presentation                          generate the HTML    
-                                                           slides with Marp     
- presentation-pdf    Presentation                          generate the PDF     
-                                                           slides with Marp     
- presentation-serve  Presentation                          serve the slides     
-                                                           with Marp's live     
-                                                           preview              
- all                 Python          fmt deps test         run every gate, as   
-                                     docs-coverage         CI does              
-                                     security license                           
-                                     typecheck rhiza-test                       
- coverage            Python          install               measure coverage and 
+ all                  Python          fmt deps test        run every gate, as   
+                                      docs-coverage        CI does              
+                                      security license                          
+                                      typecheck                                 
+                                      rhiza-test                                
+ audit                Python                               scan the locked      
+                                                           dependencies for     
+                                                           known advisories     
+ coverage             Python          install              measure coverage and 
                                                            write                
                                                            _tests/coverage.xml  
- deps                Python          install               run deptry over the  
+ deps                 Python          install              run deptry over the  
                                                            contributed folders  
- docs-coverage       Python          install               check docstring      
+ dist-check           Python          setup                build the sdist and  
+                                                           wheel, and check     
+                                                           their version and    
+                                                           licence metadata     
+ docs-coverage        Python          install              check docstring      
                                                            coverage with        
                                                            interrogate          
- install             Python          setup                 create the venv and  
+ install              Python          setup                create the venv and  
                                                            sync dependencies    
- license             Python          install               scan for copyleft    
+ license              Python          install              scan for copyleft    
                                                            licences             
- security            Python          install               run the bandit       
+ sbom                 Python          install              write a CycloneDX    
+                                                           SBOM of the synced   
+                                                           environment          
+ security             Python          install              run the bandit       
                                                            security scan        
- test                Python          install               run all tests        
- test-lowest         Python          install               run the tests        
+ test                 Python          install              run all tests        
+ test-lowest          Python          install              run the tests        
                                                            against the oldest   
                                                            dependencies the     
                                                            manifest allows      
- typecheck           Python          install               run ty and/or mypy   
+ test-minimal         Python          setup                import every module  
+                                                           with only the core   
+                                                           dependencies         
+                                                           installed            
+ typecheck            Python          install              run ty and/or mypy   
                                                            (typechecker = ty |  
                                                            mypy | both)         
- docs-examples       Quality         install               check the fenced     
+ docs-examples        Quality         install              check the fenced     
                                                            examples in the docs 
                                                            tree                 
- fmt                 Quality                               run the pre-commit   
+ fmt                  Quality                              run the pre-commit   
                                                            hooks over all files 
- complexity          Quality                               fail on a block      
+ links                Quality                              check local links in 
+                                                           the README and docs, 
+                                                           offline              
+ complexity           Quality                              fail on a block      
                                                            above the            
                                                            cyclomatic-complexi… 
                                                            ceiling              
- test-pyproject      Quality         install               run the              
+ test-pyproject       Quality         install              run the              
                                                            pyproject.toml       
                                                            structure checks,    
                                                            verbosely            
- rhiza-test          Quality         install               run the rhiza        
+ rhiza-test           Quality         install              run the rhiza        
                                                            repository checks    
- semgrep             Quality                               run the semgrep      
+ semgrep              Quality                              run the semgrep      
                                                            static analysis      
                                                            rules                
- todos               Quality                               list every TODO,     
+ todos                Quality                              list every TODO,     
                                                            FIXME and HACK       
                                                            comment              
- update              Template                              sync the rhiza       
+ require-distributi…  Release                              refuse to publish an 
+                                                           artifact holding no  
+                                                           distribution         
+ validate-artifact-…  Release                              check the public     
+                                                           link a custom        
+                                                           publisher reports    
+ validate-publisher   Release                              decide whether and   
+                                                           where a GitHub       
+                                                           release publishes    
+ update               Template                             sync the rhiza       
                                                            template into this   
                                                            repository           
- benchmark           Testing extras  install               run the performance  
+ benchmark            Testing extras  install              run the performance  
                                                            benchmarks           
- hypothesis-test     Testing extras  install               run the              
+ hypothesis-test      Testing extras  install              run the              
                                                            property-based tests 
- stress              Testing extras  install               run the stress and   
+ stress               Testing extras  install              run the stress and   
                                                            load tests           
 
 Repo-owned targets:
   explain-bundles --  print all bundles and profiles with descriptions and dependencies
+  bundle-changes --  list the commits between FROM and TO that reach SELECT's bundles
   sync-self --  relink root dogfood copies as symlinks into bundles/ (mother repo only)
   sync-self-check --  fail if any dogfood symlink is stale/missing without writing (local drift check)
   e2e --  run the language-layer end-to-end suite against real toolchains (opt-in)
@@ -401,9 +407,9 @@ Repo-owned targets:
 
 </details>
 
-> **Note:** The help output is automatically generated from the Makefile.
-> When you modify Makefile targets, the `update-readme-help` pre-commit hook
-> updates this section automatically.
+> **Note:** This block is a copy of what `make help` prints. Nothing in this repository
+> rewrites it: after a new `rhiza-task` pin or a new target in `local.mk`, paste the output in
+> again. `tests/docs/test_readme_make_help.py` fails when the listed targets differ.
 
 ## 🎯 Customising Safely
 

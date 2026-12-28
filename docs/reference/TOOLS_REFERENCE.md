@@ -716,7 +716,9 @@ PYTHON_VERSION = 3.12
 ### Documentation
 
 - Document functions with docstrings
-- README.md's help section is kept in sync by the `update-readme-help` pre-commit hook
+- In a synced project, the `update-readme-help` pre-commit hook keeps README.md's help section in sync.
+  Rhiza's own repository does not run that hook: paste in the output of `make help`, which
+  `tests/docs/test_readme_make_help.py` checks
 - Generate the companion book with `make book`
 - Check documentation coverage with `make docs-coverage`
 
