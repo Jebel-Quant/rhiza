@@ -31,10 +31,14 @@ weekly:semgrep:
   image: $UV_IMAGE
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
-    - uvx "$RHIZA_TASK" semgrep
+    - uvx "$RHIZA_TASK" semgrep --strict
+  # Every rule in .rhiza/semgrep.yml declares `languages: [python]`: a Rust or Go project
+  # has nothing for them to measure, and --strict would fail it (#1990).
   rules:
     - if: $CI_PIPELINE_SOURCE == "schedule"
+      exists: [pyproject.toml]
     - if: $CI_PIPELINE_SOURCE == "web"
+      exists: [pyproject.toml]
       when: manual
       allow_failure: true
 

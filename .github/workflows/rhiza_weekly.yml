@@ -157,9 +157,13 @@ jobs:
       - name: Run tests
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" test
+        run: uvx "$RHIZA_TASK" test --strict
 
+  # Python only: every rule in .rhiza/semgrep.yml declares `languages: [python]`, so on a
+  # Rust or Go project the task skips, and --strict would fail it (#1990).
   semgrep:
+    needs: layer
+    if: needs.layer.outputs.layer == 'python'
     permissions:
       contents: read
     name: Semgrep (numpy)
@@ -214,7 +218,7 @@ jobs:
       - name: Run Semgrep
         env:
           UV_EXTRA_INDEX_URL: ${{ secrets.UV_EXTRA_INDEX_URL || env.UV_EXTRA_INDEX_URL }}
-        run: uvx "$RHIZA_TASK" semgrep
+        run: uvx "$RHIZA_TASK" semgrep --strict
 
   # The Python layer's `security` task is bandit, which is SAST: it reads the source and
   # never looks at what is installed. rust-core's `security` runs `cargo deny check

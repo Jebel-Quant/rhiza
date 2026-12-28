@@ -131,10 +131,11 @@ class TestPythonOnlyJobs:
         assert rules
         assert all(rule.get("exists") == ["pyproject.toml"] for rule in rules)
 
-    def test_semgrep_runs_for_every_layer(self):
-        """Semgrep is language-neutral."""
+    def test_semgrep_needs_a_pyproject(self):
+        """Every shipped rule is Python-only, so ``--strict`` would fail a Rust or Go project."""
         rules = _load("bundles/gitlab/.gitlab/workflows/rhiza_weekly.yml")["weekly:semgrep"]["rules"]
-        assert not any("exists" in rule for rule in rules)
+        assert rules
+        assert all(rule.get("exists") == ["pyproject.toml"] for rule in rules)
 
 
 def test_the_toolchains_are_cached():
