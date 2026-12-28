@@ -94,7 +94,8 @@ jobs:
           # Non-interactive design review. Explicitly NOT the /rhiza_quality
           # command — that re-runs the make gates, which rhiza_ci already covers.
           prompt: |
-            Review this pull request's diff against its base branch
+            Review pull request #${{ github.event.pull_request.number }} of
+            ${{ github.repository }}: its diff against its base branch
             (`git diff origin/${{ github.base_ref }}...HEAD`).
 
             Do NOT run make/lint/typecheck/test/deptry/security gates — the CI
@@ -110,10 +111,15 @@ jobs:
               3. Test-coverage gaps — new/changed behaviour left unexercised.
 
             Be concise. If there is nothing material to flag, say so in one line.
-            Post your review as a single PR comment. This is a non-interactive
-            run: do NOT use AskUserQuestion and do NOT create issues.
-          # Read-only inspection plus git history for diffing. No `make`, no
-          # issue-filing tools.
+            Post your review as a single PR comment, with
+            `gh pr comment ${{ github.event.pull_request.number }} --repo ${{ github.repository }}`.
+            This is a non-interactive run: do NOT use AskUserQuestion and do NOT
+            create issues.
+          # Read-only inspection, git history for diffing, and the one command that
+          # posts the review. No `make`, no issue-filing tools. `--permission-mode
+          # default` is what makes this list strict: the action otherwise starts in auto
+          # mode, where a safety review may let any other command run (#2037).
           claude_args: >-
             --max-turns 15
-            --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git status)"
+            --permission-mode default
+            --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git status),Bash(gh pr comment *)"
