@@ -12,9 +12,11 @@ Five invariants:
    (``cancel-in-progress: false``) because they must never be interrupted
    mid-publish or mid-push. Caller stubs that merely delegate to a reusable
    workflow must NOT declare concurrency: the reusable workflow already
-   declares the same ``${{ github.workflow }}-${{ github.ref }}`` group, and a
-   duplicate caller-level group deadlocks (the top-level run and the nested
-   job each wait on the other for the shared group).
+   declares the group, and a duplicate caller-level group deadlocks (the
+   top-level run and the nested job each wait on the other for the shared group).
+   A cancelling group names the pull request by number, not by ref: a run that
+   starts just after its pull request merged has the default branch as its
+   ``github.ref``, so it cancelled that branch's push run (#2016).
 2. Every ``uses:`` reference is pinned to an exact version — a full
    ``vX.Y.Z``-style tag or a 40-character commit SHA — so upgrades only
    happen through reviewed dependency-update PRs. Local actions (``./...``)
@@ -45,6 +47,10 @@ _ROOT = Path(__file__).resolve().parents[2]
 
 # Workflows that must queue rather than cancel in-progress runs.
 _QUEUE_WORKFLOWS = {"rhiza_release.yml", "rhiza_sync.yml"}
+
+# The group of a workflow that cancels. The number keeps a merged pull request's late run out
+# of the default branch's group; every other event has no number and falls back to the ref.
+_CANCELLING_GROUP = "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}"
 
 # Exact tag (v1.2.3, optionally deeper like v0.3.1900000450) or full commit SHA.
 _PRECISE_REF_RE = re.compile(r"@(v?\d+(\.\d+){2,}|[0-9a-f]{40})$")
@@ -132,6 +138,18 @@ class TestWorkflowConcurrency:
             f"superseded runs will pile up instead of being cancelled or queued"
         )
         assert "group" in concurrency, f"{workflow_file.name}: concurrency block has no 'group'"
+
+    @pytest.mark.parametrize("workflow_file", _WORKFLOWS, ids=_IDS)
+    def test_a_merged_pull_request_cannot_cancel_the_default_branch(self, workflow_file: Path) -> None:
+        """A workflow that cancels by ref groups a pull request's runs by its number (#2016)."""
+        concurrency = _load(workflow_file).get("concurrency") or {}
+        if concurrency.get("cancel-in-progress") and "github.ref" in concurrency["group"]:
+            assert concurrency["group"] == _CANCELLING_GROUP
+
+    def test_the_cancelling_group_check_reads_the_live_workflows(self) -> None:
+        """Positive control: with no such group the check above would pass on nothing."""
+        groups = [(_load(path).get("concurrency") or {}).get("group") for path in _WORKFLOWS]
+        assert groups.count(_CANCELLING_GROUP) >= 10
 
     @pytest.mark.parametrize("workflow_file", _WORKFLOWS, ids=_IDS)
     def test_cancel_in_progress_policy(self, workflow_file: Path) -> None:
