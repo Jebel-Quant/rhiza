@@ -272,129 +272,143 @@ Run `make help` for a complete list of 40+ available targets.
 
 <!-- MAKE_HELP_START -->
 ```text
- task                 section         needs                does                 
- book                 Book            test benchmark       build the companion  
-                                      stress               book                 
-                                      hypothesis-test                           
-                                      paper                                     
- book-nav             Book                                 check that every     
-                                                           mkdocs nav entry     
-                                                           resolves in the      
-                                                           built book           
- marimo               Book            install              start the Marimo     
-                                                           editor               
- marimo-validate      Book            install              check that every     
-                                                           Marimo notebook runs 
- serve                Book            book                 build the book and   
-                                                           serve it on port     
-                                                           8000                 
- clean                Dev                                  remove build         
-                                                           artifacts and stale  
-                                                           local branches       
- doctor               Dev                                  check local          
-                                                           prerequisites        
- setup                Dev                                  run the repository's 
-                                                           own environment      
-                                                           setup hook           
- failed-workflows     GitHub Helpers                       list recent failing  
-                                                           workflow runs        
- latest-release       GitHub Helpers                       show information     
-                                                           about the latest     
-                                                           GitHub release       
- view-issues          GitHub Helpers                       list open issues     
- view-prs             GitHub Helpers                       list open pull       
-                                                           requests             
- whoami               GitHub Helpers                       check github auth    
-                                                           status               
- workflow-status      GitHub Helpers                       show recent runs for 
-                                                           the release workflow 
- paper                Paper                                compile the LaTeX    
-                                                           paper to PDF         
- paper-clean          Paper                                remove the LaTeX     
-                                                           build artifacts      
- all                  Python          fmt deps test        run every gate, as   
-                                      docs-coverage        CI does              
-                                      security license                          
-                                      typecheck                                 
-                                      rhiza-test                                
- audit                Python                               scan the locked      
-                                                           dependencies for     
-                                                           known advisories     
- coverage             Python          install              measure coverage and 
-                                                           write                
-                                                           _tests/coverage.xml  
- deps                 Python          install              run deptry over the  
-                                                           contributed folders  
- dist-check           Python          setup                build the sdist and  
-                                                           wheel, and check     
-                                                           their version and    
-                                                           licence metadata     
- docs-coverage        Python          install              check docstring      
-                                                           coverage with        
-                                                           interrogate          
- install              Python          setup                create the venv and  
-                                                           sync dependencies    
- license              Python          install              scan for copyleft    
-                                                           licences             
- sbom                 Python          install              write a CycloneDX    
-                                                           SBOM of the synced   
-                                                           environment          
- security             Python          install              run the bandit       
-                                                           security scan        
- test                 Python          install              run all tests        
- test-lowest          Python          install              run the tests        
-                                                           against the oldest   
-                                                           dependencies the     
-                                                           manifest allows      
- test-minimal         Python          setup                import every module  
-                                                           with only the core   
-                                                           dependencies         
-                                                           installed            
- typecheck            Python          install              run ty and/or mypy   
-                                                           (typechecker = ty |  
-                                                           mypy | both)         
- docs-examples        Quality         install              check the fenced     
-                                                           examples in the docs 
-                                                           tree                 
- fmt                  Quality                              run the pre-commit   
-                                                           hooks over all files 
- links                Quality                              check local links in 
-                                                           the README and docs, 
-                                                           offline              
- complexity           Quality                              fail on a block      
-                                                           above the            
-                                                           cyclomatic-complexi… 
-                                                           ceiling              
- test-pyproject       Quality         install              run the              
-                                                           pyproject.toml       
-                                                           structure checks,    
-                                                           verbosely            
- rhiza-test           Quality         install              run the rhiza        
-                                                           repository checks    
- semgrep              Quality                              run the semgrep      
-                                                           static analysis      
-                                                           rules                
- todos                Quality                              list every TODO,     
-                                                           FIXME and HACK       
-                                                           comment              
- require-distributi…  Release                              refuse to publish an 
-                                                           artifact holding no  
-                                                           distribution         
- validate-artifact-…  Release                              check the public     
-                                                           link a custom        
-                                                           publisher reports    
- validate-publisher   Release                              decide whether and   
-                                                           where a GitHub       
-                                                           release publishes    
- update               Template                             sync the rhiza       
-                                                           template into this   
-                                                           repository           
- benchmark            Testing extras  install              run the performance  
-                                                           benchmarks           
- hypothesis-test      Testing extras  install              run the              
-                                                           property-based tests 
- stress               Testing extras  install              run the stress and   
-                                                           load tests           
+ task                   section         needs                does               
+ book                   Book            test benchmark       build the          
+                                        stress               companion book     
+                                        hypothesis-test                         
+                                        paper                                   
+ book-nav               Book                                 check that every   
+                                                             mkdocs nav entry   
+                                                             resolves in the    
+                                                             built book         
+ marimo                 Book            install              start the Marimo   
+                                                             editor             
+ marimo-validate        Book            install              check that every   
+                                                             Marimo notebook    
+                                                             runs               
+ serve                  Book            book                 build the book and 
+                                                             serve it on port   
+                                                             8000               
+ clean                  Dev                                  remove build       
+                                                             artifacts and      
+                                                             stale local        
+                                                             branches           
+ doctor                 Dev                                  check local        
+                                                             prerequisites      
+ setup                  Dev                                  run the            
+                                                             repository's own   
+                                                             environment setup  
+                                                             hook               
+ failed-workflows       GitHub Helpers                       list recent        
+                                                             failing workflow   
+                                                             runs               
+ latest-release         GitHub Helpers                       show information   
+                                                             about the latest   
+                                                             GitHub release     
+ view-issues            GitHub Helpers                       list open issues   
+ view-prs               GitHub Helpers                       list open pull     
+                                                             requests           
+ whoami                 GitHub Helpers                       check github auth  
+                                                             status             
+ workflow-status        GitHub Helpers                       show recent runs   
+                                                             for the release    
+                                                             workflow           
+ paper                  Paper                                compile the LaTeX  
+                                                             paper to PDF       
+ paper-clean            Paper                                remove the LaTeX   
+                                                             build artifacts    
+ all                    Python          fmt deps test        run every gate, as 
+                                        docs-coverage        CI does            
+                                        security license                        
+                                        typecheck                               
+                                        rhiza-test                              
+ audit                  Python                               scan the locked    
+                                                             dependencies for   
+                                                             known advisories   
+ coverage               Python          install              measure coverage   
+                                                             and write          
+                                                             _tests/coverage.xm 
+                                                             l                  
+ deps                   Python          install              run deptry over    
+                                                             the contributed    
+                                                             folders            
+ dist-check             Python          setup                build the sdist    
+                                                             and wheel, and     
+                                                             check their        
+                                                             version and        
+                                                             licence metadata   
+ docs-coverage          Python          install              check docstring    
+                                                             coverage with      
+                                                             interrogate        
+ install                Python          setup                create the venv    
+                                                             and sync           
+                                                             dependencies       
+ license                Python          install              scan for copyleft  
+                                                             licences           
+ sbom                   Python          install              write a CycloneDX  
+                                                             SBOM of the synced 
+                                                             environment        
+ security               Python          install              run the bandit     
+                                                             security scan      
+ test                   Python          install              run all tests      
+ test-lowest            Python          install              run the tests      
+                                                             against the oldest 
+                                                             dependencies the   
+                                                             manifest allows    
+ test-minimal           Python          setup                import every       
+                                                             module with only   
+                                                             the core           
+                                                             dependencies       
+                                                             installed          
+ typecheck              Python          install              run ty and/or mypy 
+                                                             (typechecker = ty  
+                                                             | mypy | both)     
+ docs-examples          Quality         install              check the fenced   
+                                                             examples in the    
+                                                             docs tree          
+ fmt                    Quality                              run the pre-commit 
+                                                             hooks over all     
+                                                             files              
+ links                  Quality                              check local links  
+                                                             in the README and  
+                                                             docs, offline      
+ complexity             Quality                              fail on a block    
+                                                             above the          
+                                                             cyclomatic-complex 
+                                                             ity ceiling        
+ test-pyproject         Quality         install              run the            
+                                                             pyproject.toml     
+                                                             structure checks,  
+                                                             verbosely          
+ rhiza-test             Quality         install              run the rhiza      
+                                                             repository checks  
+ semgrep                Quality                              run the semgrep    
+                                                             static analysis    
+                                                             rules              
+ todos                  Quality                              list every TODO,   
+                                                             FIXME and HACK     
+                                                             comment            
+ require-distributions  Release                              refuse to publish  
+                                                             an artifact        
+                                                             holding no         
+                                                             distribution       
+ validate-artifact-url  Release                              check the public   
+                                                             link a custom      
+                                                             publisher reports  
+ validate-publisher     Release                              decide whether and 
+                                                             where a GitHub     
+                                                             release publishes  
+ update                 Template                             sync the rhiza     
+                                                             template into this 
+                                                             repository         
+ benchmark              Testing extras  install              run the            
+                                                             performance        
+                                                             benchmarks         
+ hypothesis-test        Testing extras  install              run the            
+                                                             property-based     
+                                                             tests              
+ stress                 Testing extras  install              run the stress and 
+                                                             load tests         
 
 Repo-owned targets:
   explain-bundles --  print all bundles and profiles with descriptions and dependencies
