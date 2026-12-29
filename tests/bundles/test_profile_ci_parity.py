@@ -257,10 +257,10 @@ class TestGitlabProjectProfileSync:
         gitlab_jobs = _gitlab_jobs_from_includes(self.project)
         expected = {
             "ci:test": "20m",
-            "ci:docs-coverage": "10m",
+            "quality:docs-coverage": "10m",
             "ci:typecheck": "5m",
-            "ci:deptry": "5m",
-            "ci:pre-commit": "5m",
+            "quality:deptry": "5m",
+            "quality:pre-commit": "5m",
             "ci:security": "10m",
             "ci:license": "10m",
         }

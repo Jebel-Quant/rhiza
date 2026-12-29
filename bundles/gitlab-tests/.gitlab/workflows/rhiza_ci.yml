@@ -6,9 +6,9 @@
 #
 # Workflow: Continuous Integration (GitLab CI)
 #
-# Purpose: Run tests on multiple Python versions, check dependencies, run
-#          pre-commit hooks, verify documentation coverage, validate the
-#          project, run security scans, and check license compliance.
+# Purpose: Run tests on multiple Python versions, type checking, security scans, and
+#          license compliance. The `gitlab` bundle this one requires runs the dependency,
+#          pre-commit and docstring gates, in rhiza_quality.yml (#2057).
 #
 # Layers:  every job sources .gitlab/scripts/rhiza_toolchain.sh first, which asks the
 #          pinned rhiza-task for the language layer and installs Rust or Go when that
@@ -76,21 +76,6 @@ ci:test:toolchain:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH
 
-ci:docs-coverage:
-  # CI budget: ≤10 min (docs quality check). Last measured: 2026-05-28.
-  timeout: 10m
-  stage: test
-  image: $UV_IMAGE
-  before_script:
-    - source .gitlab/scripts/rhiza_toolchain.sh
-  script:
-    - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
-    - uvx "$RHIZA_TASK" docs-coverage --strict
-
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH
-
 ci:typecheck:
   # CI budget: ≤5 min (lint/typecheck quality gate). Last measured: 2026-05-28.
   timeout: 5m
@@ -102,34 +87,6 @@ ci:typecheck:
   script:
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
     - uvx "$RHIZA_TASK" typecheck --strict
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH
-
-ci:deptry:
-  # CI budget: ≤5 min (lint/dependency hygiene check). Last measured: 2026-05-28.
-  timeout: 5m
-  stage: test
-  needs: []
-  image: $UV_IMAGE
-  before_script:
-    - source .gitlab/scripts/rhiza_toolchain.sh
-  script:
-    - uvx "$RHIZA_TASK" deps --strict
-  rules:
-    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH
-
-ci:pre-commit:
-  # CI budget: ≤5 min (lint/format hooks). Last measured: 2026-05-28.
-  timeout: 5m
-  stage: test
-  needs: []
-  image: $UV_IMAGE
-  before_script:
-    - source .gitlab/scripts/rhiza_toolchain.sh
-  script:
-    - uvx "$RHIZA_TASK" fmt --strict
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH

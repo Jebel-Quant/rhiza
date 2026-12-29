@@ -24,6 +24,7 @@ variables:
   RHIZA_TASK: "rhiza-task@1.19.0"
 
 quality:deptry:
+  timeout: 5m
   stage: test
   needs: []
   image: $UV_IMAGE
@@ -36,6 +37,7 @@ quality:deptry:
     - if: $CI_COMMIT_BRANCH
 
 quality:pre-commit:
+  timeout: 5m
   stage: test
   needs: []
   image: $UV_IMAGE
@@ -69,6 +71,7 @@ quality:dist-check:
     - if: $CI_COMMIT_BRANCH
 
 quality:docs-coverage:
+  timeout: 10m
   stage: test
   needs: []
   image: $UV_IMAGE

@@ -20,6 +20,16 @@
 #   - RENOVATE: Automated dependency updates (scheduled)
 #   - WEEKLY: Semgrep and dependency advisories (scheduled)
 
+# One pipeline per push (#2057). A push to a branch with an open merge request would start
+# two, one for the branch and one for the merge request; the second alone runs every gate.
+# The default branch, main and master keep theirs, because only a branch pipeline publishes
+# the documentation. Tags, schedules and manual pipelines are unaffected.
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "push" && $CI_OPEN_MERGE_REQUESTS && $CI_COMMIT_BRANCH != $CI_DEFAULT_BRANCH && $CI_COMMIT_BRANCH !~ /^(main|master)$/
+      when: never
+    - when: always
+
 # Define pipeline stages
 stages:
   - .pre          # Pre-pipeline jobs (matrix generation, validation)

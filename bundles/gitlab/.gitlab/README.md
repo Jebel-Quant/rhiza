@@ -15,7 +15,7 @@ overwrites the change.
 
 | File | Bundle | Runs on | What it does |
 | --- | --- | --- | --- |
-| `rhiza_ci.yml` | `gitlab-tests` | branches, merge requests | Tests, type checking, docstring coverage, dependency, hook, security and license checks |
+| `rhiza_ci.yml` | `gitlab-tests` | branches, merge requests | Tests, type checking, security and license checks |
 | `rhiza_quality.yml` | `gitlab` | branches, merge requests | Dependency check, pre-commit hooks, distribution check, docstring coverage |
 | `rhiza_marimo.yml` | `gitlab-marimo` | default branch, merge requests | Runs every notebook |
 | `rhiza_paper.yml` | `gitlab` | default branch, merge requests, when `docs/paper/` changes | Compiles the LaTeX paper to a PDF |
@@ -24,6 +24,9 @@ overwrites the change.
 | `rhiza_weekly.yml` | `gitlab` | schedules | Semgrep and a dependency advisory audit, for Python projects |
 | `rhiza_renovate.yml` | `gitlab` | schedules | Opens merge requests for dependency updates |
 | `rhiza_quality_review.yml` | `gitlab-quality-review` | merge requests | Advisory Claude design review (opt-in) |
+
+A push to a branch with an open merge request starts only the merge request pipeline. The default
+branch, `main` and `master` always get their own.
 
 Every gate calls the pinned [rhiza-task](https://github.com/Jebel-Quant/rhiza-task) CLI, the same
 one `make` runs on your machine. A gate that would skip fails instead.
