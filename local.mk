@@ -61,4 +61,4 @@ sync-self-check: $(UV) ## fail if any dogfood symlink is stale/missing without w
 # the CI job's own timeout killed it with no indication of which gate hung.
 e2e: install $(UV) ## run the language-layer end-to-end suite against real toolchains (opt-in)
 	@printf "\033[36m[INFO] Running end-to-end suite: $(E2E_ARGS)\033[0m\n"
-	@RHIZA_E2E=1 $(UV) run --with pytest-timeout==2.5.0 pytest $(E2E_ARGS) -v
+	@RHIZA_E2E=1 $(UV) run --with pytest-timeout==2.4.0 pytest $(E2E_ARGS) -v
