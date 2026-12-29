@@ -653,30 +653,29 @@ uvx rhiza-task print source_folder
 
 ## Environment Variables
 
-Common environment variables used by Rhiza:
+Every rhiza-task setting can be overridden for one run with a `RHIZA_*` variable. The common
+ones:
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `PYTHON_VERSION` | Python version to use | From `.python-version` |
-| `UV_BIN` | Path to uv binary | Auto-detected or `./bin/uv` |
-| `VENV` | Virtual environment path | `.venv` |
-| `COVERAGE_FAIL_UNDER` | Minimum coverage threshold | 90 |
-| `TYPECHECKER` | Which type checker(s) `make typecheck` runs: `ty`, `mypy`, or `both` | `both` |
-| `DRY_RUN` | Preview mode for releases | (unset) |
-| `BUMP` | Version bump type | (prompt) |
-
-Set in Makefile or pass to commands:
+| `RHIZA_COVERAGE_FAIL_UNDER` | Minimum coverage `make test` accepts, in percent | `90` |
+| `RHIZA_TYPECHECKER` | Which type checker(s) `make typecheck` runs: `ty`, `mypy`, or `both` | `both` |
+| `RHIZA_SOURCE_FOLDER` | Folder the gates check | `src` |
+| `RHIZA_MARIMO_FOLDER` | Folder holding the Marimo notebooks | `docs/notebooks` |
 
 ```bash
-# Override in command
-make test COVERAGE_FAIL_UNDER=80
+# For one run
+RHIZA_COVERAGE_FAIL_UNDER=80 make test
 
-# Set in Makefile (before include line)
-COVERAGE_FAIL_UNDER = 80
-
-# Set in local.mk
-PYTHON_VERSION = 3.12
+# What a setting currently resolves to
+uvx rhiza-task print coverage-fail-under
 ```
+
+To change a setting for good, put it in `pyproject.toml`, or in `rhiza.toml` for a Rust or Go
+project. See [Customization](../guides/CUSTOMIZATION.md).
+
+The Python version is not one of these settings: change `.python-version`. For one run on another
+version, set uv's own variable, for example `UV_PYTHON=3.14 make test`.
 
 ---
 
@@ -687,7 +686,6 @@ PYTHON_VERSION = 3.12
 - **Always use `make` targets when available** (they resolve to the pinned CLI, so everyone
   runs the same gate)
 - **Always use `uv run` for Python commands** (never call `.venv/bin/python` directly)
-- **Use `DRY_RUN=1` for safe previews** of releases and bumps
 - **Run `make fmt` before every commit** to maintain code quality
 - **Run `make test` frequently** during development
 - **Check `make help`** when you forget a command

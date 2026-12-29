@@ -5,8 +5,8 @@
 #
 # Purpose: Lint the Dockerfile with hadolint, build the image with Docker Buildx,
 #          and scan it for vulnerabilities with Trivy. The image is built locally
-#          for validation only and is never pushed to a registry. Fails on
-#          CRITICAL or HIGH severity vulnerabilities.
+#          for validation only and is never pushed to a registry. CRITICAL and HIGH
+#          vulnerabilities are reported to code scanning; they do not fail the run.
 #
 # Private dependencies: GH_PAT and UV_EXTRA_INDEX_URL reach the build as BuildKit secrets,
 #          not build args, so they exist only for the `uv sync` instruction and land in no
