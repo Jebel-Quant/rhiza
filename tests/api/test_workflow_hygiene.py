@@ -16,7 +16,9 @@ Five invariants:
    top-level run and the nested job each wait on the other for the shared group).
    A cancelling group names the pull request by number, not by ref: a run that
    starts just after its pull request merged has the default branch as its
-   ``github.ref``, so it cancelled that branch's push run (#2016).
+   ``github.ref``, so it cancelled that branch's push run (#2016). It names the event
+   too, because a scheduled run and a push share the default branch's ref, so a push
+   cancelled the weekly run (#2072).
 2. Every ``uses:`` reference is pinned to an exact version — a full
    ``vX.Y.Z``-style tag or a 40-character commit SHA — so upgrades only
    happen through reviewed dependency-update PRs. Local actions (``./...``)
@@ -49,8 +51,11 @@ _ROOT = Path(__file__).resolve().parents[2]
 _QUEUE_WORKFLOWS = {"rhiza_release.yml", "rhiza_sync.yml"}
 
 # The group of a workflow that cancels. The number keeps a merged pull request's late run out
-# of the default branch's group; every other event has no number and falls back to the ref.
-_CANCELLING_GROUP = "${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}"
+# of the default branch's group; every other event has no number and falls back to the ref. The
+# event keeps a push out of a scheduled run's group.
+_CANCELLING_GROUP = (
+    "${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}"
+)
 
 # Exact tag (v1.2.3, optionally deeper like v0.3.1900000450) or full commit SHA.
 _PRECISE_REF_RE = re.compile(r"@(v?\d+(\.\d+){2,}|[0-9a-f]{40})$")
@@ -118,6 +123,34 @@ def _delegates_to_reusable(workflow: dict) -> bool:
     return False
 
 
+def _group_for(group: str, event: str, number: str = "") -> str:
+    """Resolve a concurrency group as GitHub would for one *event* on the default branch.
+
+    Args:
+        group: The ``concurrency.group`` expression.
+        event: The value of ``github.event_name``.
+        number: The pull request's number, or empty for an event that has none.
+    """
+    resolved = (
+        group.replace("${{ github.workflow }}", "CI")
+        .replace("${{ github.event_name }}", event)
+        .replace("${{ github.event.pull_request.number || github.ref }}", number or "refs/heads/main")
+    )
+    assert "${{" not in resolved, f"cannot resolve {resolved!r}: teach this helper the new expression"
+    return resolved
+
+
+def _cancels_and_is_scheduled_and_pushed(path: Path) -> bool:
+    """True if the workflow cancels, and both a schedule and a push can start it."""
+    workflow = _load(path)
+    triggers = workflow[True]  # YAML 1.1 reads the bare key `on` as a boolean
+    cancels = (workflow.get("concurrency") or {}).get("cancel-in-progress")
+    return bool(cancels) and {"schedule", "push"} <= set(triggers)
+
+
+_SCHEDULED_AND_PUSHED = [path for path in _WORKFLOWS if _cancels_and_is_scheduled_and_pushed(path)]
+
+
 class TestWorkflowConcurrency:
     """Every workflow must manage concurrency explicitly."""
 
@@ -145,6 +178,21 @@ class TestWorkflowConcurrency:
         concurrency = _load(workflow_file).get("concurrency") or {}
         if concurrency.get("cancel-in-progress") and "github.ref" in concurrency["group"]:
             assert concurrency["group"] == _CANCELLING_GROUP
+
+    def test_a_merged_pull_request_and_a_push_get_different_groups(self) -> None:
+        """Resolved rather than compared as text, so the group may change shape and keep #2016 fixed."""
+        assert _group_for(_CANCELLING_GROUP, "pull_request", "7") != _group_for(_CANCELLING_GROUP, "push")
+
+    @pytest.mark.parametrize("workflow_file", _SCHEDULED_AND_PUSHED, ids=lambda path: path.name)
+    def test_a_push_cannot_cancel_a_scheduled_run(self, workflow_file: Path) -> None:
+        """Both run on the default branch, so only the event tells their groups apart (#2072)."""
+        group = _load(workflow_file)["concurrency"]["group"]
+        assert _group_for(group, "schedule") != _group_for(group, "push")
+
+    def test_the_scheduled_run_check_reads_the_live_workflows(self) -> None:
+        """Positive control: a trigger scan that found nothing would leave the check above empty."""
+        found = {path.name for path in _SCHEDULED_AND_PUSHED}
+        assert found >= {"rhiza_ci.yml", "rhiza_codeql.yml", "rhiza_scorecard.yml"}
 
     def test_the_cancelling_group_check_reads_the_live_workflows(self) -> None:
         """Positive control: with no such group the check above would pass on nothing."""
