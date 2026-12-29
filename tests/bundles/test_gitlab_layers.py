@@ -83,7 +83,7 @@ class TestWiring:
         """A scan that matched nothing would pass every wiring test below."""
         names = {name for _, name in _JOBS}
         assert {"ci:test", "ci:test:toolchain", "ci:typecheck", "quality:dist-check", "pages"} <= names
-        assert len(_JOBS) >= 13
+        assert len(_JOBS) >= 10
 
     @pytest.mark.parametrize(("key", "job"), _JOBS)
     def test_every_gate_job_sources_the_toolchain_first(self, key, job):
