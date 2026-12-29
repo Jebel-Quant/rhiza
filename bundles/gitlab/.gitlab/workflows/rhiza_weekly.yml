@@ -11,7 +11,8 @@
 #   weekly:semgrep    — Semgrep static analysis (numpy rules).
 #   weekly:advisories — Audits the committed uv.lock against the PyPI advisory database.
 #
-# Trigger: Scheduled pipeline (configure weekly in GitLab CI/CD Schedules).
+# Trigger: Scheduled pipeline (configure weekly in GitLab CI/CD Schedules), or start the jobs
+#          by hand in a pipeline created with Build > Pipelines > New pipeline.
 
 #
 # RHIZA_TASK is the pin every gate below runs through. v1.4.0 retired the synced make

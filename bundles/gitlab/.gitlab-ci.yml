@@ -128,20 +128,17 @@ include:
       - if: $CI_COMMIT_BRANCH == "master"
         exists: ['.gitlab/workflows/rhiza_book.yml']
 
-  # Renovate - Automated dependency updates (scheduled)
+  # Renovate - Automated dependency updates (scheduled, or by hand with RENOVATE_RUN=true)
   - local: '.gitlab/workflows/rhiza_renovate.yml'
     rules:
-      - if: '$CI_PIPELINE_SOURCE == "schedule"'
-        when: always
-      - when: never
+      - if: $CI_PIPELINE_SOURCE == "schedule"
+      - if: $CI_PIPELINE_SOURCE == "web"
 
-  # Weekly - Semgrep and dependency advisories (scheduled)
+  # Weekly - Semgrep and dependency advisories (scheduled, or by hand)
   - local: '.gitlab/workflows/rhiza_weekly.yml'
     rules:
-      - if: '$CI_PIPELINE_SOURCE == "schedule"'
-        when: always
-      - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-      - when: never
+      - if: $CI_PIPELINE_SOURCE == "schedule"
+      - if: $CI_PIPELINE_SOURCE == "web"
 
 
 # Release Workflow

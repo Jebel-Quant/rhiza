@@ -12,7 +12,7 @@
 #
 # Triggers:
 #   - Scheduled pipelines (set up in GitLab CI/CD > Schedules)
-#   - Manual trigger via web UI
+#   - Build > Pipelines > New pipeline, with the variable RENOVATE_RUN set to "true"
 #
 
 renovate:

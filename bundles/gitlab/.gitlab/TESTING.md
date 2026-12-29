@@ -40,7 +40,7 @@ make license
 | `rhiza_marimo.yml` | Open a merge request | `marimo:notebooks` lists the notebooks it ran |
 | `rhiza_paper.yml` | Change a file in `docs/paper/` in a merge request | `paper:build` keeps a PDF as an artifact |
 | `rhiza_book.yml` | Merge to the default branch | The `pages` job publishes the site |
-| `rhiza_weekly.yml`, `rhiza_renovate.yml` | Create a pipeline schedule and run it | `weekly:semgrep` and `weekly:advisories` run on a Python project; `renovate` runs on any |
+| `rhiza_weekly.yml`, `rhiza_renovate.yml` | Create a pipeline schedule and run it, or [start them by hand](README.md#starting-the-scheduled-jobs-by-hand) | `weekly:semgrep` and `weekly:advisories` run on a Python project; `renovate` runs on any |
 | `rhiza_quality_review.yml` | Open a merge request with the review switched on | `quality-review:claude` posts a note, or prints the review in its log |
 | `rhiza_release.yml` | Push a tag | The release appears, and a Python package is published |
 
