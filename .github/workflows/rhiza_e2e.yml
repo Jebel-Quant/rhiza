@@ -169,7 +169,7 @@ jobs:
 
   go:
     name: Go layer
-    # CI budget: <=40 min (`go-tools` builds five binaries from source, golangci-lint
+    # CI budget: <=40 min (`go-tools` builds every Go gate tool from source, golangci-lint
     # being the expensive one, before any gate runs).
     timeout-minutes: 40
     runs-on: ubuntu-latest
