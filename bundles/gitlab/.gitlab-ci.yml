@@ -59,6 +59,10 @@ default:
 
 # Include individual workflow files
 # These files are organised by purpose and mirror the GitHub Actions structure
+#
+# GitLab rejects the whole pipeline when a rule matches and the included file is missing.
+# So every file another bundle ships (rhiza_ci, rhiza_quality_review, rhiza_marimo,
+# rhiza_book) carries `exists` on each rule: a Rust or Go project has no notebooks (#2054).
 
 # CI/CD Testing Workflows
 include:
@@ -68,7 +72,9 @@ include:
       - if: $CI_COMMIT_TAG
         when: never
       - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+        exists: ['.gitlab/workflows/rhiza_ci.yml']
       - if: $CI_COMMIT_BRANCH
+        exists: ['.gitlab/workflows/rhiza_ci.yml']
 
   # Quality - Dependency checks, pre-commit hooks, distribution check, docs coverage
   - local: '.gitlab/workflows/rhiza_quality.yml'
@@ -93,9 +99,13 @@ include:
       - if: $CI_COMMIT_TAG
         when: never
       - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+        exists: ['.gitlab/workflows/rhiza_marimo.yml']
       - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+        exists: ['.gitlab/workflows/rhiza_marimo.yml']
       - if: $CI_COMMIT_BRANCH == "main"
+        exists: ['.gitlab/workflows/rhiza_marimo.yml']
       - if: $CI_COMMIT_BRANCH == "master"
+        exists: ['.gitlab/workflows/rhiza_marimo.yml']
 
   # Paper - Build paper/report artifacts
   - local: '.gitlab/workflows/rhiza_paper.yml'
@@ -112,8 +122,11 @@ include:
       - if: $CI_COMMIT_TAG
         when: never
       - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+        exists: ['.gitlab/workflows/rhiza_book.yml']
       - if: $CI_COMMIT_BRANCH == "main"
+        exists: ['.gitlab/workflows/rhiza_book.yml']
       - if: $CI_COMMIT_BRANCH == "master"
+        exists: ['.gitlab/workflows/rhiza_book.yml']
 
   # Renovate - Automated dependency updates (scheduled)
   - local: '.gitlab/workflows/rhiza_renovate.yml'
