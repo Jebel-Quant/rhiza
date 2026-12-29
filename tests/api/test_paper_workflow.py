@@ -115,6 +115,17 @@ class TestPaperWorkflow:
         """Return the script of the step that pushes to the ``paper`` branch."""
         return next(run for run in paper_runs if _PAPER_PUSH in run)
 
+    @pytest.fixture
+    def paper_readme_step(self, paper_workflow_text: str) -> dict:
+        """Return the step that writes the branch's README; its prose is in ``env``."""
+        steps = all_steps(yaml.safe_load(paper_workflow_text))
+        writing = [step for step in steps if "> README.md" in (step.get("run") or "")]
+        assert len(writing) == 1, (
+            f"expected one step writing the `paper` branch's README, found {len(writing)}. Without it the "
+            "branch is a bare PDF with nothing saying what wrote it or that edits do not survive."
+        )
+        return writing[0]
+
     def test_the_paper_workflow_checks_for_a_colliding_ref(self, paper_runs: list[str]) -> None:
         """Some step must look for a `paper/<topic>` ref before the publish (#1494).
 
@@ -147,7 +158,7 @@ class TestPaperWorkflow:
             "the collision check does not run before the push, so the push fails first and the diagnosis never prints."
         )
 
-    def test_the_branch_explains_itself(self, paper_workflow_text: str) -> None:
+    def test_the_branch_explains_itself(self, paper_readme_step: dict, paper_publish_run: str) -> None:
         """The publish must write a README, not just a PDF.
 
         A branch holding one binary and no prose is a puzzle for whoever finds it: it looks
@@ -156,20 +167,33 @@ class TestPaperWorkflow:
         hand-written one would be overwritten by the next run anyway -- which is the main
         thing it has to say about itself.
         """
-        doc = yaml.safe_load(paper_workflow_text)
-        steps = [s for job in doc["jobs"].values() for s in job.get("steps", [])]
-        pushing = next(s for s in steps if "git push origin paper" in (s.get("run") or ""))
-        run = pushing["run"]
-
-        assert "> README.md" in run, (
-            "the publish step writes no README to the `paper` branch. The branch is then a "
-            "bare PDF with nothing saying what wrote it or that edits do not survive."
+        prose = "".join(paper_readme_step["env"].values())
+        assert "written by a machine" in prose
+        assert "Do not edit it" in prose
+        assert all(f'"${name}"' in paper_readme_step["run"] for name in paper_readme_step["env"]), (
+            "some of the README's prose is never written to it"
         )
-        assert "git add ./*.pdf README.md" in run, (
+        assert "git add ./*.pdf README.md" in paper_publish_run, (
             "the README is written but not staged, so the branch never receives it."
         )
 
-    def test_the_branch_readme_carries_no_per_run_value(self, paper_publish_run: str) -> None:
+    def test_the_readme_is_written_on_the_branch_and_before_the_push(self, paper_runs: list[str]) -> None:
+        """The steps share only the working tree, so their order is what connects them."""
+        order = [
+            indices_containing(paper_runs, fragment)
+            for fragment in ("git checkout -f --orphan paper", "> README.md", _PAPER_PUSH)
+        ]
+        assert all(len(found) == 1 for found in order), f"each publish step must appear once, found {order}"
+        assert order == sorted(order), "the publish steps are out of order"
+
+    def test_every_publish_step_skips_pull_requests(self, paper_workflow_text: str) -> None:
+        """Split steps each carry the gate; one without it would rewrite a pull request's checkout."""
+        steps = all_steps(yaml.safe_load(paper_workflow_text))
+        first = next(i for i, step in enumerate(steps) if "--orphan paper" in (step.get("run") or ""))
+        assert len({step.get("if") for step in steps[first:]}) == 1
+        assert "github.event_name != 'pull_request'" in steps[first]["if"]
+
+    def test_the_branch_readme_carries_no_per_run_value(self, paper_readme_step: dict) -> None:
         """A timestamp or run id in the README would commit on every push.
 
         The step commits only when `git diff --staged` reports a change, which is what keeps a
@@ -182,7 +206,7 @@ class TestPaperWorkflow:
         when there is something to commit. This test asserts the README half;
         :meth:`test_the_commit_message_carries_the_provenance` asserts the other.
         """
-        readme_region = paper_publish_run.split("> README.md")[0].rsplit("\n{\n", 1)[-1]
+        readme_region = "\n".join([paper_readme_step["run"], *paper_readme_step["env"].values()])
         volatile = [
             token
             for token in ("github.sha", "github.run_id", "github.run_number", "GITHUB_SHA", "$(date")
