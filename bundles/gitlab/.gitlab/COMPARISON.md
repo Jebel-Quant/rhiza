@@ -30,7 +30,7 @@ rhiza-task CLI. This page lists what differs.
 
 | | GitHub | GitLab |
 | --- | --- | --- |
-| Python versions | read from the project when the workflow runs | a fixed list in `rhiza_ci.yml` |
+| Python versions | read from the project when the workflow runs | a fixed list in `rhiza_ci.yml`, skipping versions the project does not support |
 | Where the logic lives | most workflows call a reusable workflow in jebel-quant/rhiza | complete files, synced into the project |
 | PyPI login | trusted publishing, no stored token | the `PYPI_TOKEN` variable |
 | Release | a draft until the last job publishes it | visible as soon as `release:draft` creates it |

@@ -122,6 +122,7 @@ _NOT_DERIVERS = {
     "tests/bundles/test_gitlab_layers.py": "puts a fake `uvx` on PATH; the pin is not involved",
     "tests/bundles/test_gitlab_release.py": "puts a fake `uvx` and `uv` on PATH; the pin is not involved",
     "tests/bundles/test_gitlab_pypi_publish.py": "puts a fake `uvx` and `uv` on PATH; the pin is not involved",
+    "tests/bundles/test_gitlab_python_matrix.py": "puts a fake `uvx` on PATH; the pin is not involved",
     "tests/bundles/test_gitlab_marimo.py": "puts a fake `uvx` on PATH; the pin is not involved",
     # This module matches its own detector: `_NAMES_UV` and `_TOUCHES_THE_PIN` are literals in
     # the source above. It reads files and never runs anything.
