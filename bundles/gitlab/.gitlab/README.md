@@ -21,8 +21,8 @@ overwrites the change.
 | `rhiza_paper.yml` | `gitlab` | default branch, merge requests, when `docs/paper/` changes | Compiles the LaTeX paper to a PDF |
 | `rhiza_book.yml` | `gitlab-book` | default branch | Builds the documentation and publishes it to GitLab Pages |
 | `rhiza_release.yml` | `gitlab` | tags starting with `v` | Checks, builds and publishes a release |
-| `rhiza_weekly.yml` | `gitlab` | schedules | Semgrep and a dependency advisory audit, for Python projects |
-| `rhiza_renovate.yml` | `gitlab` | schedules | Opens merge requests for dependency updates |
+| `rhiza_weekly.yml` | `gitlab` | schedules, or by hand | Semgrep and a dependency advisory audit, for Python projects |
+| `rhiza_renovate.yml` | `gitlab` | schedules, or by hand | Opens merge requests for dependency updates |
 | `rhiza_quality_review.yml` | `gitlab-quality-review` | merge requests | Advisory Claude design review (opt-in) |
 
 A push to a branch with an open merge request starts only the merge request pipeline. The default
@@ -36,6 +36,12 @@ language and installs Rust or Go when it needs to. On Python projects `ci:test` 
 each Python version in its matrix; on the others `ci:test:toolchain` runs the tests once. A
 `ci:test` job whose version the project does not support says so and passes without testing. The
 project's Python classifiers decide, or `requires-python` if it has none.
+
+### Starting the scheduled jobs by hand
+
+Under **Build > Pipelines**, choose **New pipeline**. On a Python project the pipeline offers
+`weekly:semgrep` and `weekly:advisories` as manual jobs. To run Renovate as well, add the
+variable `RENOVATE_RUN` with the value `true` in the same form.
 
 ### Notebooks
 
