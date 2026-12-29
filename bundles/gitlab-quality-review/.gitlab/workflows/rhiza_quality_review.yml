@@ -58,7 +58,7 @@ quality-review:claude:
         echo "ANTHROPIC_API_KEY not configured; skipping the Claude design review."
         exit 0
       fi
-    - npm install -g @anthropic-ai/claude-code@2.1.352
+    - npm install -g @anthropic-ai/claude-code@2.1.354
     - git fetch origin "${CI_MERGE_REQUEST_TARGET_BRANCH_NAME}"
     - |
       echo "### 🤖 Claude design review (advisory)" > review.md
