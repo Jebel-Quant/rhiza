@@ -77,6 +77,7 @@ _CONTROLS = {
     "tests/integration/test_marimo_targets.py": "test_the_notebook_folder_is_configurable_and_resolves",
     "tests/utils/test_gate_scope.py": "test_source_folder_resolves_to_something",
     "tests/docs/test_doc_consistency.py": "_invoked_tools",
+    "tests/docs/test_documented_settings.py": "test_an_unknown_setting_is_noticed",
     # The fixture narrowing makes every `missing` assertion fail rather than pass, so the
     # control is structural: there is no direction in which a thinner task list reads as green.
     "tests/api/test_bundle_cli_targets.py": "cli_tasks",
