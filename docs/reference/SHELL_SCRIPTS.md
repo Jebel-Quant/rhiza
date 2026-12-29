@@ -7,6 +7,7 @@ tested. The repository runs none of them itself.
 | --- | --- | --- |
 | `bundles/devcontainer/.devcontainer/bootstrap.sh` | `devcontainer` | once, when a dev container or Codespace is created |
 | `bundles/gitlab/.gitlab/scripts/rhiza_toolchain.sh` | `gitlab` | sourced at the start of every GitLab job that runs a gate |
+| `bundles/gitlab-tests/.gitlab/scripts/rhiza_python_version.sh` | `gitlab-tests` | sourced by each GitLab `ci:test` job |
 | `bundles/gitlab/.gitlab/scripts/rhiza_release_build.sh` | `gitlab` | in GitLab's `release:build` job |
 
 A synced project has them without the `bundles/<name>/` prefix.
@@ -52,6 +53,21 @@ Downloads are checked against the published sha256 before they run. The script e
 `RHIZA_LAYER`. A failed download, a wrong checksum or an unknown language fails the job. It does
 not set strict mode, because it is sourced and would change the job's own shell.
 
+## `rhiza_python_version.sh`
+
+Makes each GitLab `ci:test` job use the Python version it is named after, by exporting
+`UV_PYTHON`. It reads `pyproject.toml` to see whether the project supports that version: the
+`Programming Language :: Python :: 3.x` classifiers decide, or `requires-python` if there are
+none.
+
+| The project supports | Result |
+| --- | --- |
+| this version | the job tests on it |
+| other versions of the matrix only | the job says so and passes without testing |
+| no version of the matrix | the job fails, because no job would test anything |
+
+Like `rhiza_toolchain.sh`, it is sourced and does not set strict mode.
+
 ## `rhiza_release_build.sh`
 
 Builds a release and checks it against the tag:
@@ -73,6 +89,7 @@ All of these run in `make test`, except the last:
   with fake tools, including each failure in the table above.
 - `tests/bundles/test_gitlab_release.py` runs `rhiza_release_build.sh` against fixture projects.
 - `tests/bundles/test_gitlab_layers.py` covers how the GitLab jobs use `rhiza_toolchain.sh`.
+- `tests/bundles/test_gitlab_python_matrix.py` runs the `ci:test` job with `rhiza_python_version.sh`.
 - `tests/e2e/test_gitlab_toolchain_e2e.py` runs the toolchain script for real, in `make e2e`.
 
 The `shellcheck` hook lints every script in `make fmt`.

@@ -40,17 +40,18 @@ ci:test:
       - PYTHON_VERSION: ["3.11", "3.12", "3.13", "3.14", "3.15"]
   variables:
     GIT_LFS_SKIP_SMUDGE: "0"
+    # The whole matrix, for the script that decides whether this leg has anything to test.
+    PYTHON_VERSIONS: "3.11 3.12 3.13 3.14 3.15"
   before_script:
     - source .gitlab/scripts/rhiza_toolchain.sh
+    # Exports UV_PYTHON, or ends the job when the project does not support this version.
+    - source .gitlab/scripts/rhiza_python_version.sh
     - apt-get update && apt-get install -y git-lfs chromium
     - git lfs pull
   coverage: '/TOTAL.*\s+(\d+%)$/'
   script:
-    - echo "Testing with Python $PYTHON_VERSION"
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
-    # `make test` bootstraps its own environment via the `install` target, which
-    # creates the venv with PYTHON_VERSION (a `?=` default the matrix env var
-    # overrides) and provisions test tooling on the fly — no explicit `uv venv`.
+    # The task creates its own environment, with the interpreter UV_PYTHON names.
     - uvx "$RHIZA_TASK" test --strict
 
   rules:

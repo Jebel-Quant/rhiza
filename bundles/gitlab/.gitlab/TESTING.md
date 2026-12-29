@@ -36,7 +36,7 @@ make license
 
 | Pipeline | How to start it | What to expect |
 | --- | --- | --- |
-| `rhiza_ci.yml`, `rhiza_quality.yml` | Push a branch | Every `ci:` and `quality:` job passes; a Python project has one `ci:test` job for each Python version |
+| `rhiza_ci.yml`, `rhiza_quality.yml` | Push a branch | Every `ci:` and `quality:` job passes; a Python project has one `ci:test` job for each Python version, and the log of each names the version it tested or skipped |
 | `rhiza_marimo.yml` | Open a merge request | `marimo:notebooks` lists the notebooks it ran |
 | `rhiza_paper.yml` | Change a file in `docs/paper/` in a merge request | `paper:build` keeps a PDF as an artifact |
 | `rhiza_book.yml` | Merge to the default branch | The `pages` job publishes the site |

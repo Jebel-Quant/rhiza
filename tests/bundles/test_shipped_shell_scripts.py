@@ -21,7 +21,10 @@ _BOOTSTRAP = _ROOT / "bundles/devcontainer/.devcontainer/bootstrap.sh"
 _REFERENCE = _ROOT / "docs/reference/SHELL_SCRIPTS.md"
 
 # Sourced into a job's own shell: strict mode there would change the job, not the script.
-_SOURCED = {"bundles/gitlab/.gitlab/scripts/rhiza_toolchain.sh"}
+_SOURCED = {
+    "bundles/gitlab/.gitlab/scripts/rhiza_toolchain.sh",
+    "bundles/gitlab-tests/.gitlab/scripts/rhiza_python_version.sh",
+}
 
 _BASH = shutil.which("bash")
 pytestmark = pytest.mark.skipif(_BASH is None, reason="bash not available")

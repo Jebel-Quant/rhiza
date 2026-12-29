@@ -30,7 +30,9 @@ one `make` runs on your machine. A gate that would skip fails instead.
 
 A job first sources `.gitlab/scripts/rhiza_toolchain.sh`, which asks rhiza-task for the project's
 language and installs Rust or Go when it needs to. On Python projects `ci:test` runs once for
-each Python version in its matrix; on the others `ci:test:toolchain` runs the tests once.
+each Python version in its matrix; on the others `ci:test:toolchain` runs the tests once. A
+`ci:test` job whose version the project does not support says so and passes without testing. The
+project's Python classifiers decide, or `requires-python` if it has none.
 
 ### Notebooks
 
