@@ -28,7 +28,7 @@
 # on a front door it neither ships nor can verify.
 
 variables:
-  RHIZA_TASK: "rhiza-task@1.19.0"
+  RHIZA_TASK: "rhiza-task@1.20.0"
 
 ci:test:
   # CI budget: ≤20 min (test matrix execution). Last measured: 2026-05-28.
