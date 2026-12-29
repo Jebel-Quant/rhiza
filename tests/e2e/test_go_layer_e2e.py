@@ -28,15 +28,29 @@ from tests.e2e.harness import (
     assemble,
     assert_hooks_passed,
     gate,
+    gate_env,
     line_rate,
 )
+from tests.util import run_make, strip_ansi
 
 pytestmark = [pytest.mark.e2e, pytest.mark.timeout(GATE_TIMEOUT_SECONDS)]
 
 # The binaries the gates call. `go-tools` builds them into the project's own bin/
 # rather than the developer's GOPATH, so a gate never depends on what happens to
 # be installed globally.
-GO_TOOLS = ("golangci-lint", "govulncheck", "go-licenses", "gocover-cobertura", "revive")
+GO_TOOLS = frozenset(
+    {
+        "cyclonedx-gomod",
+        "go-licenses",
+        "gocover-cobertura",
+        "gocyclo",
+        "golangci-lint",
+        "govulncheck",
+        "revive",
+    }
+)
+# The Makefile's bootstrap puts these in the same bin/ when no uv is on PATH.
+UV_BINARIES = frozenset({"uv", "uvx"})
 
 
 @pytest.fixture(scope="module")
@@ -68,11 +82,16 @@ def test_go_core_ships_the_version_constant_the_release_flow_writes_to(project: 
 
 
 def test_go_tools_provides_every_binary_the_gates_call(project: Project, logger):
-    """After `go-tools`, each gate's binary exists in the project's bin/."""
+    """After `go-tools`, the project's bin/ holds each gate's binary and no unlisted one.
+
+    Both directions, because the list once named five of the seven tools and still passed
+    (#2073). A tool a later rhiza-task adds has to be listed here before this is green.
+    """
     gate(project, "go-tools", logger)
-    bin_dir = project.path / "bin"
-    missing = [tool for tool in GO_TOOLS if not (bin_dir / tool).is_file()]
-    assert not missing, f"`make go-tools` left {missing} uninstalled in {bin_dir}"
+    installed = {path.name for path in (project.path / "bin").iterdir()} - UV_BINARIES
+    assert installed == GO_TOOLS, (
+        f"`make go-tools` left out {sorted(GO_TOOLS - installed)} and added {sorted(installed - GO_TOOLS)}"
+    )
 
 
 def test_test_gate_runs_the_suite_under_the_race_detector(project: Project, logger):
@@ -136,6 +155,27 @@ def test_docs_coverage_gate_requires_doc_comments_on_exported_items(project: Pro
     """
     out = gate(project, "docs-coverage", logger)
     assert "revive" in out
+
+
+def test_complexity_gate_measures_the_module(project: Project, logger):
+    """`gocyclo` is green at the default ceiling, and red at one the scaffold exceeds.
+
+    gocyclo prints nothing about code within the ceiling, so a green run alone cannot show
+    that it read any. `TestGreet` has one branch, hence a complexity of 2 against a ceiling of 1.
+    """
+    assert "gocyclo" in gate(project, "complexity", logger)
+
+    proc = run_make(
+        logger,
+        ["complexity"],
+        check=False,
+        dry_run=False,
+        env={**gate_env(), "RHIZA_COMPLEXITY_MAX": "1"},
+        cwd=project.path,
+    )
+    out = strip_ansi(proc.stdout) + strip_ansi(proc.stderr)
+    assert proc.returncode != 0, f"the complexity gate passed a function above its ceiling:\n{out}"
+    assert "TestGreet" in out, f"the complexity gate failed without naming the function:\n{out}"
 
 
 def test_security_gate_scans_for_known_vulnerabilities(project: Project, logger):
