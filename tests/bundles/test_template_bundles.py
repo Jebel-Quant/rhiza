@@ -118,7 +118,7 @@ class TestTemplateBundles:
         if not bundles_file.exists():
             pytest.skip("template-bundles.yml does not exist in this project")
 
-        with open(bundles_file) as f:
+        with open(bundles_file, encoding="utf-8") as f:
             data = yaml.safe_load(f)
 
         if not data or "bundles" not in data:

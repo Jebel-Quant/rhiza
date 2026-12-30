@@ -211,7 +211,7 @@ def main() -> int:
     if not config.is_file():
         sys.exit(f"{YELLOW}No {_CONFIG_REL} found — run from a project root that has one.{RESET}")
 
-    with open(config) as f:
+    with open(config, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     bundles = data.get("bundles", {})
