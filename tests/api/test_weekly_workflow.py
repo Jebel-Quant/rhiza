@@ -192,6 +192,13 @@ class TestLinkCheckRetry:
         assert "docs/**/*.py" in conditional
         assert conditional.endswith(" || '' }}")
 
+    def test_shipped_files_are_checked_in_the_mother_repo_only(self, link_check):
+        """Dead links in bundles/ reach every consumer, and most sit in dot folders (#2095)."""
+        always, _, conditional = link_check["env"]["LYCHEE_ARGS"].partition("${{")
+        assert "bundles" not in always
+        assert "bundles/**/*" in conditional
+        assert "--hidden" in conditional.split()
+
 
 # ---------------------------------------------------------------------------
 # Makefile dry-run tests — verify the targets invoked by the workflow compile

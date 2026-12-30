@@ -800,3 +800,40 @@ class TestRetiredMechanisms:
             if path.is_file() and pattern.search(str(path.relative_to(_ROOT)))
         ]
         assert not shipped, f"{what} is shipped again by {shipped} — drop it from _RETIRED_MECHANISMS"
+
+
+_WORKFLOW_PATH_RE = re.compile(r"\.github/workflows/([\w.-]+\.ya?ml)")
+
+# Workflows a document tells the reader to create, so they exist in neither this repository
+# nor a bundle. Keyed by document, so the same name elsewhere is still an error.
+_READER_CREATED_WORKFLOWS = {
+    ("docs/ops/CHANGELOG_GUIDE.md", "label-pr.yml"),
+    ("docs/ops/CHANGELOG_GUIDE.md", "release-drafter.yml"),
+    ("docs/ops/PROJECT_BOARD.md", "update-project.yml"),
+    ("docs/reference/ARCHITECTURE.md", "dependency-ci.yml"),
+}
+
+
+def _missing_workflow_mentions() -> set[tuple[str, str]]:
+    """Return (document, workflow) for every workflow path in the docs that does not exist."""
+    workflows = [*_ROOT.glob(".github/workflows/*"), *_BUNDLES_DIR.glob("*/.github/workflows/*")]
+    existing = {path.name for path in workflows}
+    return {
+        (md.relative_to(_ROOT).as_posix(), name)
+        for md in _markdown_files()
+        if md.name not in _PROSE_GATE_EXEMPT and "adr" not in md.relative_to(_ROOT).parts
+        for name in _WORKFLOW_PATH_RE.findall(md.read_text(encoding="utf-8", errors="replace"))
+        if name not in existing
+    }
+
+
+class TestWorkflowPaths:
+    """A workflow path in the docs must exist; the link checks do not read prose (#2096)."""
+
+    def test_every_workflow_path_exists(self) -> None:
+        """SECURITY_TESTING.md sent readers to `codeql.yml`, which is `rhiza_codeql.yml`."""
+        assert not _missing_workflow_mentions() - _READER_CREATED_WORKFLOWS
+
+    def test_every_exemption_is_still_needed(self) -> None:
+        """An unused exemption hides a real mistake. It also proves the scan finds something."""
+        assert not _READER_CREATED_WORKFLOWS - _missing_workflow_mentions()

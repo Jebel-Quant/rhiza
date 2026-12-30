@@ -123,7 +123,7 @@ Then run `/rhiza:update` to materialise the selected files. Required bundles
 list the capabilities you care about.
 
 **Pick exactly one language layer.** `core` deliberately defines no `install` and no
-`all` — those names belong to a layer, so that `book.mk`, `test.mk` and the CI
+`all` — those names belong to a layer, so that the CI
 workflows can call `make install` without knowing the language. Every profile pairs
 `core` with exactly one layer (`python-core`, `rust-core` or `go-core`); a bundles-only config must name a layer itself, and naming
 two is a file-ownership conflict the sync rejects.
