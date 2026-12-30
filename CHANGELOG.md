@@ -5,6 +5,85 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.18.1] - 2026-12-30
+
+### Bug Fixes
+- Fail the GitLab notebook job when the folder lookup fails (#1989) (#1993)
+- Write the nosec reasons in conda_recipe.py so bandit reads them (#2004) (#2008)
+- Read every check run in the fleet report, not only the first 100 (#2005) (#2009)
+- Let the GitLab review job fetch its target branch (#2014) (#2021)
+- Pin the GitLab uv image by digest (#2017) (#2023)
+- Pin the Claude Code install in the GitLab review job (#2015) (#2028)
+- Report an out-of-range index in a conda recipe as a recipe error (#2019) (#2025)
+- Let the fleet report honour a long wait that fits its budget (#2030) (#2033)
+- Stop the GitLab review job trying to comment with the job token (#2031) (#2034)
+- Let the GitHub review job post its comment, and nothing else (#2037) (#2041)
+- Keep package metadata in the Docker image (#2036) (#2040)
+- Move the sync engine to rhiza-claude v1.1.0 and let Renovate update it (#2038) (#2042)
+- Pin the tools local.mk and the devcontainer download (#2039) (#2043)
+- Write readable GitLab release notes (#2045) (#2050)
+- Keep access tokens out of the GitLab Renovate log (#2046) (#2051)
+- Publish GitLab releases to PyPI (#2044) (#2049)
+- Include only the GitLab pipelines a project has (#2054) (#2055)
+- Run each GitLab gate once per push (#2057) (#2065)
+- Test each Python version the GitLab matrix names (#2056) (#2066)
+- Let the GitLab weekly checks and Renovate start by hand (#2058) (#2067)
+- Stop a push cancelling scheduled runs (#2072) (#2075)
+- Replace the yanked pytest-timeout pin (#2077) (#2078)
+- Date the paper by its own last change (#2080) (#2082)
+- Correct the shipped CONTRIBUTING.md and remove dead marimo links (#2090, #2091) (#2093)
+- Move CONTRIBUTING.md and CODE_OF_CONDUCT.md to docs/, where GitHub finds them (#2092) (#2094)
+- Replace dead links in shipped files and correct stale file names in the docs (#2095, #2096) (#2097)
+- Fail the release when its SBOM cannot be downloaded (#2103) (#2104)
+
+### Documentation
+- Remove the hand-kept dependency rationale page (#1978) (#1983)
+- Refresh the template.yml examples and check the names they select (#2002) (#2010)
+- Refresh the README's make help block and test it against the CLI (#1996) (#2013)
+- Name the test that compares the CI profile copies (#2032) (#2035)
+- Describe the GitLab pipelines that exist (#2047) (#2052)
+- List only settings that have an effect (#2059) (#2068)
+- Add ACCESSIBILITY.md and fix accidental headings (#2085) (#2087)
+- Update the supported versions in SECURITY.md (#2084) (#2088)
+- Remove the Demo page, which had no demo (#2086) (#2089)
+
+### Dependencies
+- *(deps)* Update renovate/renovate docker tag to v45.56.1 (#1986)
+- *(deps)* Lock file maintenance (#1987)
+- *(deps)* Bump rhiza-hooks from 2.0.1 to 2.1.0 (#2007)
+- *(deps)* Move rhiza-task to 1.19.0 (#1999) (#2027)
+- *(deps)* Update renovate/renovate docker tag to v45.57.0 (#2063)
+- *(deps)* Update mcr.microsoft.com/devcontainers/python docker tag to v3.15 (#2062)
+- *(deps)* Update ghcr.io/devcontainers/features/docker-in-docker docker tag to v4 (#2064)
+- *(deps)* Update dependency @anthropic-ai/claude-code to v2.1.354 (#2060)
+- *(deps)* Update dependency pip-licenses to v6 (#2061)
+- *(deps)* Pin pytest-rhiza 0.9.0 (#2070)
+- *(deps)* Move rhiza-task to 1.20.0 (#2071)
+- *(deps)* Update dependency @anthropic-ai/claude-code to v2.1.357 (#2101)
+- *(deps)* Update pre-commit hook zizmorcore/zizmor-pre-commit to v1.34.0 (#2102)
+
+### Maintenance
+- Cover conda_recipe.py's verify and main in process (#1979) (#1981)
+- Remove the unused git_repo fixtures and their self-tests (#1976) (#1982)
+- Run the publisher guards from rhiza-task (#1980) (#1985)
+- Gate docs examples, complexity and local links in this repo (#1977) (#1984)
+- Pin the tools the release and audit workflows download (#1988) (#1992)
+- Split the release publisher tests by subject (#1991) (#1994)
+- Run the weekly tasks with --strict and record the exemptions (#1990) (#1995)
+- Stop branch pushes reporting a skipped CI gate (#2001) (#2006)
+- Split the complexity-11 pin test and enforce the limit on tests/ in CI (#1998) (#2011)
+- Split the inline CI planner into functions and check it statically (#2000) (#2012)
+- Stop a merged pull request's late run cancelling main's (#2016) (#2022)
+- Split the two test modules below maintainability rank A (#2018) (#2024)
+- Drop the claim that the root config overrides update-readme-help (#2020) (#2026)
+- Check the shipped shell scripts in make test (#2048) (#2053)
+- Chore(deps)(deps): bump the github-actions group with 3 updates (#2069)
+- Check all seven Go tools in the e2e suite (#2073) (#2076)
+- Limit inline workflow scripts to 40 lines (#2074) (#2079)
+- Limit shipped GitLab scripts to 40 lines (#2081) (#2083)
+- Bump rhiza-task to 1.21.0 (#2100)
+- Check without a model what quality reviews find by reading, and fix the false claims found (#2099)
+
 ## [1.18.0] - 2026-12-27
 
 ### New Features
