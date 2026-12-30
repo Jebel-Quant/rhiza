@@ -126,16 +126,19 @@ class TestLegalBundleContent:
 
     def test_code_of_conduct_has_content(self, legal_dir: Path) -> None:
         """CODE_OF_CONDUCT.md must exist and reference behaviour standards."""
-        coc = legal_dir / ".rhiza" / "CODE_OF_CONDUCT.md"
-        if not coc.exists():
-            coc = legal_dir / "CODE_OF_CONDUCT.md"
+        coc = legal_dir / "docs" / "CODE_OF_CONDUCT.md"
         assert coc.exists(), "CODE_OF_CONDUCT.md not found in legal bundle"
         content = coc.read_text(encoding="utf-8").lower()
         assert len(content) >= 200, "CODE_OF_CONDUCT.md is suspiciously short"
 
+    @pytest.mark.parametrize("name", ["CONTRIBUTING.md", "CODE_OF_CONDUCT.md"])
+    def test_root_community_file_matches_the_bundle(self, root: Path, legal_dir: Path, name: str) -> None:
+        """The root copy cannot be a symlink, so nothing else stops the two from drifting (#2092)."""
+        assert (root / "docs" / name).read_bytes() == (legal_dir / "docs" / name).read_bytes()
+
     def test_contributing_guide_fits_every_consumer(self, legal_dir: Path) -> None:
         """The guide told contributors to any project to clone rhiza, and to use Python (#2090)."""
-        content = (legal_dir / ".rhiza" / "CONTRIBUTING.md").read_text(encoding="utf-8").lower()
+        content = (legal_dir / "docs" / "CONTRIBUTING.md").read_text(encoding="utf-8").lower()
         found = [term for term in ("jebel-quant/rhiza", "ruff", "pytest", "python", "uv sync") if term in content]
         assert not found, f"CONTRIBUTING.md must not name rhiza or one language: {found}"
 

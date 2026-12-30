@@ -537,7 +537,7 @@ make install
 make test && make fmt
 ```
 
-Branch, commit, open a PR. [CONTRIBUTING.md](https://github.com/Jebel-Quant/rhiza/blob/main/.rhiza/CONTRIBUTING.md) has the conventions,
+Branch, commit, open a PR. [CONTRIBUTING.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/CONTRIBUTING.md) has the conventions,
 [TESTS.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/TESTS.md) explains the suite's layout, and
 [EXTENDING_RHIZA.md](https://github.com/Jebel-Quant/rhiza/blob/main/docs/guides/EXTENDING_RHIZA.md) is the checklist for adding a bundle.
 

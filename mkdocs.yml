@@ -25,6 +25,8 @@ nav:
     - Glossary: reference/GLOSSARY.md
     - Why Not Copier or Cruft: reference/WHY_NOT_COPIER_CRUFT.md
   - Development:
+    - Contributing: CONTRIBUTING.md
+    - Code of Conduct: CODE_OF_CONDUCT.md
     - Tests: development/TESTS.md
     - Docker: development/DOCKER.md
     - Dev Container: development/DEVCONTAINER.md

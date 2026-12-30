@@ -485,5 +485,5 @@ After implementing changelog enhancements:
 
 For related documentation:
 - `ROADMAP.md` - Project roadmap (create one in your repository root)
-- [CONTRIBUTING.md](../../.rhiza/CONTRIBUTING.md) - Contribution guidelines
+- [CONTRIBUTING.md](../CONTRIBUTING.md) - Contribution guidelines
 - [.github/workflows/rhiza_release.yml](../../.github/workflows/rhiza_release.yml) - Release workflow

@@ -290,4 +290,4 @@ For inspiration, see the Rhiza project board:
 For related documentation:
 - `ROADMAP.md` - Project roadmap and planned features (create one in your repository root)
 - [TECHNICAL_DEBT.md](TECHNICAL_DEBT.md) - Known limitations and debt items
-- [CONTRIBUTING.md](../../.rhiza/CONTRIBUTING.md) - Contribution guidelines
+- [CONTRIBUTING.md](../CONTRIBUTING.md) - Contribution guidelines

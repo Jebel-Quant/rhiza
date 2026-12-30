@@ -108,6 +108,10 @@ Some files **cannot** be symlinks and stay real copies, kept in sync by
   never run. Changing the file changes no live setting; re-apply
   it (see `docs/ops/BRANCH_PROTECTION.md`). `rhiza_weekly.yml`'s `ruleset-drift` job fails
   when the live required checks differ from the file (`tests/api/test_weekly_ruleset_drift.py`).
+- `docs/CONTRIBUTING.md` and `docs/CODE_OF_CONDUCT.md` — GitHub looks them up by path. The `legal`
+  bundle ships them to `docs/` because GitHub looks there last, after `.github/` and the root, so
+  a consumer's own file always wins (#2092). `tests/bundles/test_bundle_content_validity.py`
+  holds the copies identical.
 - `.gitignore` / `.gitattributes` files — git opens these with `O_NOFOLLOW`.
 
 Intentional mother-repo overrides that diverge from their bundle source: root `.gitignore`,

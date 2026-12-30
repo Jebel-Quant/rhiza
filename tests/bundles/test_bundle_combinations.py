@@ -229,12 +229,14 @@ class TestLegalBundleSync:
         """SECURITY.md must be present for responsible disclosure."""
         assert (self.project / "SECURITY.md").is_file()
 
-    def test_contributing_guide_present(self) -> None:
-        """CONTRIBUTING.md must be present."""
-        # May be at root or inside .rhiza/
-        root_contrib = self.project / "CONTRIBUTING.md"
-        rhiza_contrib = self.project / ".rhiza" / "CONTRIBUTING.md"
-        assert root_contrib.is_file() or rhiza_contrib.is_file(), "CONTRIBUTING.md not found at project root or .rhiza/"
+    @pytest.mark.parametrize("name", ["CONTRIBUTING.md", "CODE_OF_CONDUCT.md"])
+    def test_community_file_yields_to_the_projects_own(self, name: str) -> None:
+        """GitHub ignores .rhiza/, and looks in docs/ only after .github/ and the root (#2092).
+
+        In either of those, the sync would replace a project's own file or hide it.
+        """
+        shipped = [path.relative_to(self.project).as_posix() for path in self.project.rglob(name)]
+        assert shipped == [f"docs/{name}"]
 
     def test_legal_files_produce_no_symlinks(self) -> None:
         """Synced legal files must be real files, not symlinks."""
