@@ -40,8 +40,8 @@ apply to administrators' is disabled`) and the main reason **Code-Review** stays
 Drop the `bypass_actors` entry for the strictest posture (admins included), at the cost of needing a second
 approver on every PR.
 
-The required status checks are deliberately limited to **single-instance jobs that run on every PR**. Until
-#1744 the file also named five per-job contexts (`Pre-commit hooks`, `Check dependencies with deptry`,
+The required status checks are deliberately limited to **single-instance jobs that run on every PR**.
+Until #1744 the file also named five per-job contexts (`Pre-commit hooks`, `Check dependencies with deptry`,
 `docs-coverage`, `Security scanning`, `License compliance scan`). The `lean` [CI profile](../guides/CI_PROFILES.md)
 runs those gates in one consolidated `quality` job, so those contexts never report on a lean PR and would wedge it;
 `CI gate` reports under every profile and already rolls them up. The matrix jobs (`test (3.x, <os>)`,
