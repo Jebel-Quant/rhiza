@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import re
+import subprocess  # nosec B404 - runs the workflow's own compile step
 from pathlib import Path
 
 import pytest
@@ -11,6 +13,35 @@ import yaml
 from tests.workflow_docs import all_steps, indices_containing, load_workflow, step_runs
 
 _PAPER_PUSH = "git push origin paper"
+_PAPER_COMPILE = 'uvx "$RHIZA_TASK" paper --strict'
+
+
+def _commit(repo: Path, name: str, when: int) -> None:
+    """Commit a new version of the file *name* in *repo*, dated *when* (Unix time)."""
+    path = repo / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{when}\n", encoding="utf-8")
+    identity = ["-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false"]
+    env = {**os.environ, "GIT_AUTHOR_DATE": f"{when} +0000", "GIT_COMMITTER_DATE": f"{when} +0000"}
+    subprocess.run(["git", "add", name], cwd=repo, check=True)  # nosec B603 B607
+    subprocess.run(["git", *identity, "commit", "-qm", name], cwd=repo, env=env, check=True)  # nosec B603 B607
+
+
+def _compile_epoch(script: str, repo: Path, bin_dir: Path) -> str:
+    """Run the compile step in *repo* and return the timestamp the compiler was given."""
+    bin_dir.mkdir(exist_ok=True)
+    seen = bin_dir / "epoch"
+    uvx = bin_dir / "uvx"
+    uvx.write_text(f'#!/bin/sh\nprintf %s "$SOURCE_DATE_EPOCH" > "{seen}"\n', encoding="utf-8")
+    uvx.chmod(0o755)
+    env = {
+        **os.environ,
+        "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+        "FOLDER": "docs/paper",
+        "RHIZA_TASK": "rhiza-task",
+    }
+    subprocess.run(["bash", "-e", "-c", script], cwd=repo, env=env, check=True, capture_output=True)  # nosec B603 B607
+    return seen.read_text(encoding="utf-8")
 
 
 class TestPaperWorkflow:
@@ -251,6 +282,29 @@ class TestPaperWorkflow:
             "with its own time and the published PDF differs on every run. The commit guard "
             "below then never holds and the `paper` branch collects a commit per publish."
         )
+
+    def test_only_a_change_to_the_paper_moves_its_timestamp(self, paper_runs: list[str], tmp_path: Path) -> None:
+        """A commit elsewhere must leave the PDF, and so the `paper` branch, alone (#2080).
+
+        The timestamp was the newest commit's, so 36 of 40 publishes committed a PDF built
+        from an unchanged paper. The real step runs here, with a stand-in for the compiler.
+        """
+        (script,) = [run for run in paper_runs if _PAPER_COMPILE in run]
+        repo, bin_dir = tmp_path / "repo", tmp_path / "bin"
+        subprocess.run(["git", "init", "-q", str(repo)], check=True)  # nosec B603 B607
+
+        _commit(repo, "docs/paper/main.tex", 1_700_000_000)
+        _commit(repo, "code.py", 1_700_001_000)
+        assert _compile_epoch(script, repo, bin_dir) == "1700000000"
+
+        _commit(repo, "docs/paper/main.tex", 1_700_002_000)
+        assert _compile_epoch(script, repo, bin_dir) == "1700002000"
+
+    def test_the_paper_checkout_has_the_history_the_timestamp_needs(self, paper_workflow_text: str) -> None:
+        """In a shallow clone, the last commit touching any path is always the newest one."""
+        steps = yaml.safe_load(paper_workflow_text)["jobs"]["build-pdf"]["steps"]
+        (checkout,) = [step for step in steps if step.get("uses", "").startswith("actions/checkout@")]
+        assert checkout["with"].get("fetch-depth") == 0
 
     def test_the_paper_workflow_gets_the_write_scope_it_needs(self, workflows_dir: Path) -> None:
         """`contents: write` must be granted, and by the job rather than the workflow.

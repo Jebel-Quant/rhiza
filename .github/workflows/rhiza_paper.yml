@@ -79,6 +79,9 @@ jobs:
         with:
           # Credentials kept: this job pushes the compiled PDF to the `paper` branch.
           persist-credentials: true
+          # The compile step reads when the paper last changed. In a shallow clone that is
+          # always the newest commit.
+          fetch-depth: 0
 
       - name: Install uv
         uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
@@ -148,6 +151,8 @@ jobs:
 
       - name: Compile the paper
         if: ${{ steps.check_tex.outputs.tex_present == 'true' }}
+        env:
+          FOLDER: ${{ steps.check_tex.outputs.folder }}
         run: |
           # Measured, not assumed: two tectonic runs over an unchanged document produce
           # different bytes, differing only in the PDF `/ID` field, which derives from the
@@ -156,10 +161,10 @@ jobs:
           # guard, which exists to skip a rebuild of an unchanged paper, could never hold.
           #
           # SOURCE_DATE_EPOCH is the reproducible-builds convention and tectonic honours it:
-          # with the same value the output is byte-identical. The value is the source commit's
-          # own committer time, so it is a property of what was built rather than of when the
-          # runner happened to build it, and it needs no deeper checkout than the default.
-          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
+          # with the same value the output is byte-identical. The value is the time of the last
+          # commit that touched the paper. The newest commit's time would change on every push,
+          # and with it the PDF (#2080).
+          SOURCE_DATE_EPOCH=$(git log -1 --format=%ct -- "$FOLDER")
           export SOURCE_DATE_EPOCH
           echo "SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH}"
 
