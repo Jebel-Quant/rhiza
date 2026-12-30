@@ -1,13 +1,12 @@
 """Assemble a synced project per language layer and run its gates for real.
 
-`tests/api/test_language_layer.py` asserts the layer *contract* from `make -n`
-output: that `install` and `all` exist, and that each gate name expands to the
-right command. That catches a renamed target or a dropped gate, but it cannot
-catch a gate whose command is wrong — `make -n` never runs cargo, go or uv, so a
-recipe that fails on every real project passes the dry-run test happily. The
-`--ignore` flag in go-core's licence gate is the recorded example: the dry-run
-test for it could only be written *after* someone ran the gate on a real project
-and watched it fail on the project's own module.
+`tests/bundles/test_layer_contract.py` asserts the layer *contract* from the pinned
+CLI's task registry: that `install` and `all` exist, and that each gate name
+resolves. That catches a renamed target or a dropped gate, but it cannot catch a
+gate whose command is wrong — it never runs cargo, go or uv, so a recipe that fails
+on every real project passes it happily. The `--ignore` flag in go-core's licence
+gate is the recorded example: a test for it could only be written *after* someone
+ran the gate on a real project and watched it fail on the project's own module.
 
 This module closes that gap. For each layer it copies the bundles into a temp
 directory (standing in for a `/rhiza:update` sync), writes the smallest project the

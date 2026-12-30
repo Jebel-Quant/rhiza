@@ -12,10 +12,13 @@ Each is a guard against a divergence that already happened once:
   ``tests`` bundle while ``python.mk``'s ``all`` named them (#1475).
 - ``TestEveryLayerDefinesTheSameGateNames`` — ``deps`` was named ``deptry`` on Python and
   ``deps`` everywhere else, so no language-neutral caller could invoke it (#1474).
+- ``TestCoreOwnsNeitherInstallNorAll`` — the language layers own both names. Its predecessor,
+  ``test_language_layer.py``, went with the make layer (#1556) and nothing replaced it.
 """
 
 from __future__ import annotations
 
+import re
 import tomllib
 
 import pytest
@@ -135,8 +138,8 @@ class TestEveryLayerDefinesTheSameGateNames:
     migration by moving from the fragments to the registry that replaced them.
     """
 
-    # Deliberately not `install`/`all` — `tests/api/test_language_layer.py` covered those
-    # behaviourally and rhiza-task tests them now. These are the gates a caller reaches by name.
+    # Not `install`/`all`: TestCoreOwnsNeitherInstallNorAll holds those to a stricter rule.
+    # These are the gates a caller reaches by name.
     GATES = ("test", "typecheck", "security", "docs-coverage", "license", "deps", "coverage")
 
     @pytest.mark.parametrize("gate", GATES)
@@ -149,3 +152,32 @@ class TestEveryLayerDefinesTheSameGateNames:
             f"name makes the contract language-specific: a caller has to know what the project is "
             f"written in before it can run the gate."
         )
+
+
+class TestCoreOwnsNeitherInstallNorAll:
+    """`install` and `all` belong to the language layer, never to core.
+
+    A neutral definition would answer for every language, so a Rust project whose layer went
+    missing would run core's version and pass instead of failing. Both places core could define
+    one are checked: the CLI's neutral tasks and the Makefile core ships.
+    """
+
+    @pytest.mark.parametrize("name", ["install", "all"])
+    def test_only_the_layers_register_the_task(self, name):
+        """Each layer registers the task itself, and no neutral task has the name."""
+        registry = require_registry()
+        assert name not in registry, f"`{name}` is a neutral task, so it answers for every language"
+        missing = [layer for layer in sorted(_LAYERS.values()) if f"{layer}:{name}" not in registry]
+        assert not missing, f"{missing} register no `{name}` of their own"
+
+    def test_the_shipped_makefile_has_no_rule_for_either(self, root):
+        """An explicit rule in core's Makefile would beat the catch-all that asks the CLI."""
+        makefile = (root / "bundles" / "core" / "Makefile").read_text(encoding="utf-8")
+        targets = {
+            name
+            for line in makefile.splitlines()
+            if (match := re.match(r"([\w. -]+?)\s*::?(?!=)", line))
+            for name in match.group(1).split()
+        }
+        assert "help" in targets, "the rule scan no longer finds core's own `help` target"
+        assert not targets & {"install", "all"}

@@ -89,75 +89,36 @@ When you need detailed live logs for debugging, enable them per-run:
 uv run pytest -o log_cli=true --log-cli-level=DEBUG
 ```
 
-### Example Tests
-
-The following property-based tests are included as examples:
-
-#### Generic Property Tests
-- **test_sort_correctness_using_properties**: Verifies that sorted() correctly orders lists and preserves all elements including duplicates
-
 ## Load/Stress Testing
 
 Load and stress tests use [pytest-benchmark](https://pytest-benchmark.readthedocs.io/) to measure performance and verify system stability under load.
 
 ### Location
 
-Benchmark and stress tests are located in `tests/benchmarks/` (if present)
+Benchmarks live in `tests/benchmarks/` and stress tests in `tests/stress/`. Neither folder has to
+exist: a project without one skips the matching target.
 
-### Running Benchmark Tests
+### Running Benchmarks and Stress Tests
 
 ```bash
-# Run all benchmarks
+# Run all benchmarks; writes a histogram and JSON to _tests/benchmarks/
 make benchmark
 
-# Or with pytest directly
-uv run pytest tests/benchmarks/ -v
-
-# Run benchmarks and generate histogram
-uv run pytest tests/benchmarks/ --benchmark-histogram=_tests/benchmarks/histogram
-
-# Run benchmarks and save results
-uv run pytest tests/benchmarks/ --benchmark-json=_tests/benchmarks/results.json
-
-# Skip benchmarks (for CI)
-uv run pytest tests/benchmarks/ --benchmark-skip
-
-# Run only stress tests (note: these don't run with make benchmark by default)
-uv run pytest tests/benchmarks/ -m stress -v
-
-# Skip stress tests (run only performance benchmarks)
-uv run pytest tests/benchmarks/ -m "not stress" -v
+# Run the stress tests
+make stress
 ```
 
-**Note**: The `make benchmark` target runs with `--benchmark-only`, which means stress tests (that don't use the `benchmark` fixture) will be skipped. To run stress tests explicitly, use `uv run pytest tests/benchmarks/ -m stress -v`.
+`make benchmark` passes `--benchmark-only`, so a test in `tests/benchmarks/` that doesn't use the
+`benchmark` fixture is skipped.
 
-### Benchmark Test Categories
+### What Rhiza's Own Suites Cover
 
-#### 1. Makefile Performance
-Tests that measure the performance of common Makefile operations:
-- `test_help_target_performance` - Measures help target execution time
-- `test_print_variable_performance` - Measures variable printing performance
-- `test_dry_run_install_performance` - Measures dry-run install performance
-- `test_makefile_parsing_overhead` - Measures Makefile parsing overhead
+- `tests/benchmarks/test_dogfood_linker.py` times the script behind `make sync-self`: building the
+  bundle index, and classifying every tracked path against it.
+- `tests/stress/test_makefile_stress.py` runs `make` targets repeatedly and concurrently.
+- `tests/stress/test_git_stress.py` does the same for the git commands the tooling relies on.
 
-#### 2. File System Operations
-Tests that benchmark file system operations:
-- `test_directory_traversal_performance` - Measures directory traversal speed
-- `test_file_reading_performance` - Measures file reading performance
-- `test_multiple_file_checks_performance` - Measures file existence checking
-
-#### 3. Subprocess Overhead
-Tests that measure subprocess creation overhead:
-- `test_subprocess_creation_overhead` - Measures subprocess creation time
-- `test_git_command_performance` - Measures git command execution time
-
-#### 4. Stress Scenarios
-Tests that verify stability under load (marked with `@pytest.mark.stress`):
-- `test_repeated_help_invocations` - Stress tests repeated help invocations (100 iterations)
-- `test_concurrent_print_variable_stress` - Tests concurrent Makefile invocations (deterministic)
-- `test_file_system_stress` - Tests rapid file creation/deletion (100 iterations)
-
-**Note**: Stress tests can be slow and are marked with the `stress` marker. They don't use the `benchmark` fixture, so they won't run with `make benchmark` (which uses `--benchmark-only`). Use `uv run pytest tests/benchmarks/ -m stress -v` to run them explicitly.
+Stress tests carry the `stress` marker.
 
 ### Understanding Benchmark Results
 

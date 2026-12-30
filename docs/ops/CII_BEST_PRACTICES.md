@@ -35,11 +35,11 @@ to the evidence that already exists in rhiza, so the questionnaire is mostly cop
 | Release notes / changelog | `CHANGELOG.md`, GitHub Releases |
 | Bug-reporting process | GitHub Issues; `SECURITY.md` for vulnerabilities |
 | Vulnerability report process (private) | `SECURITY.md` |
-| Build + automated test suite | `make test` (909 tests, 90% coverage gate), `rhiza_ci.yml` |
+| Build + automated test suite | `make test` (with a coverage gate), `rhiza_ci.yml` |
 | Tests added with new functionality | Enforced via coverage gate + CI |
-| Coding style / static analysis | `ruff`, `ty`, `bandit`, `interrogate` (`make fmt`) |
+| Coding style / static analysis | `ruff`, `bandit`, `interrogate` (`make fmt`); `ty`, `mypy --strict` (`make typecheck`) |
 | Secured delivery (HTTPS) | GitHub + PyPI over HTTPS |
-| Crypto / no hardcoded secrets | `detect-secrets` pre-commit hook |
+| Crypto / no hardcoded secrets | `betterleaks` pre-commit hook |
 | Dynamic / fuzz analysis | Not provided — the ClusterFuzzLite workflow was retired; this repo shipped no `.clusterfuzzlite/` config, so it ran no fuzzers here |
 | Dependency vulnerability monitoring | `pip-audit` over the committed `uv.lock`, weekly (`advisories` in `rhiza_weekly.yml`, `weekly:advisories` on GitLab), Dependabot + Renovate (version currency), CodeQL (`rhiza_codeql.yml`), OpenSSF Scorecard (`rhiza_scorecard.yml`), Trivy for images (`rhiza_docker.yml`) |
 | Contribution guide | `docs/CONTRIBUTING.md` |
