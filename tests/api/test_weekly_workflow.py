@@ -183,6 +183,15 @@ class TestLinkCheckRetry:
         assert "env.LYCHEE_ARGS" in shared, "argument list should come from the job's env"
         assert "LYCHEE_ARGS" in link_check.get("env", {})
 
+    def test_docs_are_checked_in_the_mother_repo_only(self, link_check):
+        """Dead links sat in docs/ unseen, but a consumer's docs must not fail its run (#2091)."""
+        always, _, conditional = link_check["env"]["LYCHEE_ARGS"].partition("${{")
+        assert always.split()[-1] == "README.md"
+        assert conditional.startswith(" github.repository == 'jebel-quant/rhiza' && ")
+        assert "docs/**/*.md" in conditional
+        assert "docs/**/*.py" in conditional
+        assert conditional.endswith(" || '' }}")
+
 
 # ---------------------------------------------------------------------------
 # Makefile dry-run tests — verify the targets invoked by the workflow compile

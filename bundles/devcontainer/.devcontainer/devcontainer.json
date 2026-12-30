@@ -36,7 +36,6 @@
                 "ms-python.vscode-pylance",
                 // Marimo/Notebooks
                 "marimo-team.vscode-marimo",
-                "marimo-ai.marimo-vscode",
                 // Linting and Formatting
                 "charliermarsh.ruff",
                 "tamasfe.even-better-toml",

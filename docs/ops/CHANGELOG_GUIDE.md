@@ -52,7 +52,7 @@ The shipped `cliff.toml` is intentionally forge-agnostic: it leaves `(#123)`
 references intact rather than hard-coding repository URLs, and both GitHub and
 GitLab auto-link those references when rendering the file in a repository. To
 add full URLs or contributor attribution, enable git-cliff's
-[remote integration](https://git-cliff.org/docs/integration).
+[remote integration](https://git-cliff.org/docs/category/integration).
 
 The GitHub release-notes categorisation described below is a complementary
 option for projects that prefer notes attached to each GitHub release rather

@@ -47,16 +47,6 @@ The project configures extensions in `.devcontainer/devcontainer.json` to provid
 
 **Why included**: This project uses [Marimo notebooks](https://marimo.io/) for interactive documentation (see `book/` directory). This extension enables editing notebooks directly in VS Code.
 
-#### [Marimo VSCode](https://marketplace.visualstudio.com/items?itemName=marimo-ai.marimo-vscode) (`marimo-ai.marimo-vscode`)
-**Purpose**: Enhanced Marimo integration
-
-**Features**:
-- Additional Marimo cell execution features
-- Improved notebook rendering
-- Cell management utilities
-
-**Why included**: Complements the official Marimo extension with additional features for working with interactive notebooks.
-
 ### Linting and Formatting
 
 #### [Ruff](https://marketplace.visualstudio.com/items?itemName=charliermarsh.ruff) (`charliermarsh.ruff`)

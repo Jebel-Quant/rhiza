@@ -284,7 +284,7 @@ jobs:
       # that task skips without a lychee binary. The glob stays quoted: lychee expands it,
       # while bash would stop one folder deep. The action fails when it finds no links at
       # all. --offline checks local links only, so somebody else's outage cannot block a
-      # merge; the weekly job checks the README's external links.
+      # merge; the weekly job checks external links.
       - name: Check local links in README.md and docs/
         if: ${{ !cancelled() }}
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0

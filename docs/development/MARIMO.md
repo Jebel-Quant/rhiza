@@ -118,7 +118,7 @@ To create a new Marimo notebook:
 ## Learn More
 
 - **Marimo Documentation**: [https://docs.marimo.io/](https://docs.marimo.io/)
-- **Example Gallery**: [https://marimo.io/examples](https://marimo.io/examples)
+- **Example Gallery**: [https://marimo.io/gallery](https://marimo.io/gallery)
 - **Community Discord**: [https://discord.gg/JE7nhX6mD8](https://discord.gg/JE7nhX6mD8)
 
 ## Tips
