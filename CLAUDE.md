@@ -133,7 +133,7 @@ target names:
 
 Rules:
 
-- **Core never defines `install` or `all`** (`tests/api/test_language_layer.py`).
+- **Core never defines `install` or `all`** (`tests/bundles/test_layer_contract.py`).
 - Layers share deployment paths on purpose (`.pre-commit-config.yaml`, `.bumpversion.toml`)
   and declare `layer: language` in `template-bundles.yml`. A profile selecting two layers
   fails the tests.
@@ -159,8 +159,8 @@ Rules:
   It walks namespace packages too, and fails if a built project's source folder holds Python but
   no module is found (`tests/bundles/test_import_test_discovery.py`, #1962).
 
-**Two test suites cover the layers.** `tests/api/test_language_layer.py` asserts the
-contract from dry-run output — fast, offline, never invokes a toolchain. `tests/e2e/`
+**Two test suites cover the layers.** `tests/bundles/test_layer_contract.py` asserts the
+contract from the pinned CLI's task registry — fast, never invokes a toolchain. `tests/e2e/`
 syncs each layer into a temp scaffold and runs every gate for real. It is opt-in
 (`RHIZA_E2E=1`, set by `make e2e`) and skips a layer whose toolchain is absent, so only
 `.github/workflows/rhiza_e2e.yml` proves all three. Narrow a run with

@@ -74,8 +74,9 @@ retired `book.mk` and `test.mk` fragments did — so a layer must define:
 | `all` | the layer | run the language's full gate set locally |
 | `install-uv`, `fmt`, `todos`, `semgrep`, `doctor`, `clean` | core | language-neutral, whatever the project is |
 
-Two rules follow. **Core must never define `install` or `all`** — `tests/api/test_language_layer.py`
-asserts both halves behaviourally, for every layer. And **layers claim the same
+Two rules follow. **Core must never define `install` or `all`** — `tests/bundles/test_layer_contract.py`
+asserts both halves, for every layer. (`tests/api/test_language_layer.py` did until it was deleted
+with the make layer in #1556; after that, nothing in this repository did until the check returned.) And **layers claim the same
 deployment paths on purpose**: `.pre-commit-config.yaml` exists in all of them, and
 `.bumpversion.toml` in the two non-Python ones, because those paths are fixed by the tools
 that read them. A bundle declares
@@ -446,10 +447,10 @@ compiler on demand, so there is no rustup step to mirror.
 semgrep through `uvx` regardless of the project's language. What moved is the
 *project* virtualenv and the `uv sync` of its declared dependencies.
 
-**How a layer is tested — two suites, on purpose.** `tests/api/test_language_layer.py`
-asserts the *contract* from `make -n` output: that a layer defines `install` and `all`,
-that core defines neither, and that each gate name expands to the intended command.
-That is fast, runs everywhere, and catches a renamed target or a gate dropped from
+**How a layer is tested — two suites, on purpose.** `tests/bundles/test_layer_contract.py`
+asserts the *contract* from the pinned CLI's task registry: that a layer defines `install` and `all`,
+that core defines neither, and that each gate name resolves for every layer.
+That is fast, needs no toolchain, and catches a renamed target or a gate dropped from
 `all` — but it never invokes cargo, go or uv, so a recipe whose flags are wrong passes
 it happily.
 

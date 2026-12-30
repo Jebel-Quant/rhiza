@@ -5,10 +5,9 @@ devcontainer, paper) with a *platform* (GitHub or GitLab).  Each overlay ships
 the CI workflow file(s) that wire that feature into that platform's CI system,
 while the feature bundle itself stays local-first (no hosted workflow files).
 
-Feature bundles and GitHub helper targets are exercised elsewhere
-(``tests/api/test_workflow_stubs.py``, ``tests/api/test_github_targets.py``),
-but the overlay stubs themselves are only thinly verified.  These tests assert,
-per overlay, that it composes its feature + platform correctly:
+Feature bundles are exercised elsewhere (``tests/api/test_workflow_stubs.py``), but
+the overlay stubs themselves are only thinly verified.  These tests assert, per
+overlay, that it composes its feature + platform correctly:
 
 - the bundle is declared in template-bundles.yml and ``requires`` exactly its
   feature bundle and its platform bundle,
