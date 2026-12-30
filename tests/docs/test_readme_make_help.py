@@ -1,9 +1,8 @@
 """README.md's `make help` block must list the targets `make help` prints (#1996).
 
-The block sits between the ``MAKE_HELP_START`` and ``MAKE_HELP_END`` markers. The language
-bundles ship an ``update-readme-help`` hook that rewrites it in consumer repositories, but
-this repository's own pre-commit config does not carry that hook, so a new ``rhiza-task`` pin
-or a new target in ``local.mk`` left the block stale twice (#1581, #1996).
+The block sits between the ``MAKE_HELP_START`` and ``MAKE_HELP_END`` markers and is pasted in
+by hand, so a new ``rhiza-task`` pin or a new target in ``local.mk`` left it stale twice
+(#1581, #1996).
 
 Only the target names are compared. The descriptions and the table layout are the CLI's.
 Asking the CLI needs uv and the network: a local run without them skips, a CI run fails.

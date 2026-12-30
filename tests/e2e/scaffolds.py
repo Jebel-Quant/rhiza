@@ -99,9 +99,8 @@ def template_yml(profile: str) -> str:
 # Python (bundle: python-core, plus tests for pytest/coverage/typecheck)
 # ---------------------------------------------------------------------------
 
-# requires-python tracks bundles/python-core/.python-version: the
-# check-python-version-consistency pre-commit hook reconciles the two, so a
-# scaffold that disagrees with the shipped interpreter fails `fmt`.
+# requires-python tracks bundles/python-core/.python-version: uv refuses to lock
+# or sync when the two disagree, so a scaffold that does fails `install`.
 #
 # hatchling with an explicit wheel target rather than a bare [project] table:
 # without a build system uv treats the project as virtual and never installs it,

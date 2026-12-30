@@ -10,7 +10,7 @@ through three different routes:
   every ``make fmt`` while ``make docs-coverage`` enforced a stricter bar (#1535).
 - **A pattern for a path the template retired.** ``check-makefile-targets`` also matches
   ``^\\.rhiza/.*\\.mk$``, and the make fragments went in #1556.
-- **A pattern for a path that became a symlink.** ``update-readme-help`` matches
+- **A pattern for a path that became a symlink.** ``update-readme-help``, since removed, matched
   ``^Makefile$``; #1576 made the root Makefile a dogfood symlink into ``bundles/core/``, git
   tracks it as mode 120000, and prek classifies a symlink as ``symlink`` rather than
   ``file`` -- so a hook carrying pre-commit's default ``types: [file]`` is never handed it,
@@ -200,8 +200,7 @@ def _effective(hook: dict, upstream: dict) -> dict:
 def _reachable(hook: dict) -> bool:
     """Report whether prek can hand this hook at least one file.
 
-    ``always_run`` is the documented way to say a hook needs no file at all -- it is what
-    upstream's ``check-python-version-consistency`` ships with.
+    ``always_run`` is the documented way to say a hook needs no file at all.
 
     Args:
         hook: The effective hook config.

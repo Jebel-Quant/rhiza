@@ -1,10 +1,10 @@
-"""Tests that gate workflow hygiene: concurrency, action pins, secrets, checkouts, timeouts.
+"""Tests that gate workflow hygiene: concurrency, pins, secrets, checkouts, timeouts, names.
 
 Rhiza-specific: covers both rhiza's own workflows (.github/workflows/) and the
 workflow stubs shipped to downstream projects (bundles/*/.github/workflows/).
 Lives in the mother repo's own tests/, so it does not sync downstream.
 
-Five invariants:
+Six invariants:
 
 1. Every workflow that runs its own jobs declares a top-level ``concurrency``
    block so superseded runs are cancelled instead of wasting CI minutes.
@@ -35,6 +35,8 @@ Five invariants:
 4. Every ``actions/checkout`` step sets ``persist-credentials`` explicitly, and only
    jobs that use git against ``origin`` afterwards (an allowlist) keep the token.
 5. Every job that runs its own steps declares ``timeout-minutes``.
+6. Every ``rhiza_*.yml`` is named ``(RHIZA) <UPPERCASE>``, so a consumer can tell the
+   template's workflows from its own in the Actions tab (#2106).
 """
 
 from __future__ import annotations
@@ -512,4 +514,20 @@ class TestJobTimeouts:
         assert not missing, (
             f"{workflow_file.relative_to(_ROOT)}: jobs {missing} have no timeout-minutes; "
             f"GitHub's 360-minute default lets a hung step run for six hours"
+        )
+
+
+_RHIZA_WORKFLOWS = [path for path in _WORKFLOWS if path.name.startswith("rhiza_")]
+_WORKFLOW_NAME_RE = re.compile(r"\(RHIZA\) [A-Z0-9]+( [A-Z0-9]+)*")
+
+
+class TestWorkflowNames:
+    """Every workflow rhiza owns carries the ``(RHIZA)`` prefix and an uppercase name."""
+
+    @pytest.mark.parametrize("workflow_file", _RHIZA_WORKFLOWS, ids=lambda p: str(p.relative_to(_ROOT)))
+    def test_name_follows_the_convention(self, workflow_file: Path) -> None:
+        """The ``name:`` of a ``rhiza_*.yml`` is ``(RHIZA) <UPPERCASE>``."""
+        name = str(_load(workflow_file).get("name"))
+        assert _WORKFLOW_NAME_RE.fullmatch(name), (
+            f"{workflow_file.relative_to(_ROOT)}: name is {name!r}, expected '(RHIZA) <UPPERCASE>'"
         )
