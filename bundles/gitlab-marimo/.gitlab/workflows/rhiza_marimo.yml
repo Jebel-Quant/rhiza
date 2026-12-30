@@ -29,20 +29,20 @@ marimo:notebooks:
     - git lfs pull
     - export UV_EXTRA_INDEX_URL="${UV_EXTRA_INDEX_URL}"
   script:
+    # Discover the notebook directory from rhiza-task, not from make's namespace.
+    #
+    # This used to synthesise a makefile on stdin — `make -s -f Makefile -f - <<< 'print: ;
+    # @echo $(or $(MARIMO_FOLDER),marimo)' print` — to read a variable out of the make layer.
+    # That made the layer part of the contract for one lookup, which is the coupling #1546
+    # removed for the CI OS matrix and #1553 for this same setting on the GitHub side; the
+    # GitLab copy was simply missed. It stopped working outright once `rhiza.mk` was retired.
+    #
+    # The version is pinned rather than read from RHIZA_TASK: this pipeline cannot see a
+    # consumer's Makefile, and a value a job depends on must not move under it.
+    #
+    # A failed lookup fails the job. It used to fall back to `marimo`, hiding the error; that
+    # folder rarely exists, so the job passed without running a notebook (#1989).
     - |
-      # Discover the notebook directory from rhiza-task, not from make's namespace.
-      #
-      # This used to synthesise a makefile on stdin — `make -s -f Makefile -f - <<< 'print: ;
-      # @echo $(or $(MARIMO_FOLDER),marimo)' print` — to read a variable out of the make layer.
-      # That made the layer part of the contract for one lookup, which is the coupling #1546
-      # removed for the CI OS matrix and #1553 for this same setting on the GitHub side; the
-      # GitLab copy was simply missed. It stopped working outright once `rhiza.mk` was retired.
-      #
-      # The version is pinned rather than read from RHIZA_TASK: this pipeline cannot see a
-      # consumer's Makefile, and a value a job depends on must not move under it.
-      #
-      # A failed lookup fails the job. It used to fall back to `marimo`, hiding the error; that
-      # folder rarely exists, so the job passed without running a notebook (#1989).
       if ! NOTEBOOK_DIR=$(uvx rhiza-task@1.20.0 print marimo_folder); then
         echo "❌ Could not read the notebook folder from rhiza-task."
         exit 1
@@ -64,6 +64,8 @@ marimo:notebooks:
 
       echo "Found ${#NOTEBOOKS[@]} notebook(s): ${NOTEBOOKS[*]}"
 
+    # The same shell as the entry above, so NOTEBOOKS carries over.
+    - |
       # Run all notebooks, accumulating failures (fail-fast: false)
       FAILED=0
       for notebook in "${NOTEBOOKS[@]}"; do

@@ -130,7 +130,8 @@ def _validate(tmp_path: Path, origin: Path, tag: str, status: str = "404") -> su
     (fake_bin / "python3").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
     (fake_bin / "python3").chmod(0o755)
     log = tmp_path / "curl.log"
-    script = _jobs()["release:validate-tag"]["script"][-1]
+    # Every entry but the first, which installs the image's packages, joined as GitLab does.
+    script = "\n".join(_jobs()["release:validate-tag"]["script"][1:])
     # GitLab runs a job's script with errexit and pipefail; without them a crashed check
     # would fall through to the next line, which no pipeline does.
     result = subprocess.run(  # nosec B603 - bash running the checked-in job script

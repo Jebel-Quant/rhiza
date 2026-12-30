@@ -1,9 +1,10 @@
-"""Keep the scripts inlined in workflows short enough to review (#2074).
+"""Keep the scripts inlined in workflows and GitLab jobs short enough to review (#2074, #2081).
 
 A reusable workflow runs in the consumer's checkout, so its scripts cannot move to a file in
 this repository, and no gate scoped by folder reads them: the CI planner had grown to 192
 lines at complexity 53 before anything noticed (#2000). A script over the limit is split
-into steps, or listed below with the reason it stays whole.
+into steps (on GitLab, into entries of the job's ``script``), or listed below with the
+reason it stays whole.
 """
 
 from __future__ import annotations
@@ -16,8 +17,9 @@ from tests.workflow_docs import load_workflow
 
 _ROOT = Path(__file__).resolve().parents[2]
 _MAX_LINES = 40
+_GITLAB_SECTIONS = ("before_script", "script", "after_script")
 
-# (workflow, job, step name) -> why the script stays in one piece.
+# (workflow, job, step name or GitLab script section) -> why the script stays in one piece.
 _EXEMPT = {
     (".github/workflows/rhiza_ci.yml", "generate-matrix", "Plan CI profile"): (
         "one Python program of small functions; test_ci_planner_static.py holds it to the "
@@ -50,7 +52,23 @@ def _script_lengths() -> dict[tuple[str, str, str], int]:
     return lengths
 
 
-_LENGTHS = _script_lengths()
+def _gitlab_script_lengths() -> dict[tuple[str, str, str], int]:
+    """Return the line count of the longest entry in each shipped GitLab job's script sections."""
+    lengths: dict[tuple[str, str, str], int] = {}
+    for pattern in ("bundles/*/.gitlab-ci.yml", "bundles/*/.gitlab/workflows/*.yml"):
+        for path in _ROOT.glob(pattern):
+            jobs = {name: job for name, job in load_workflow(path).items() if isinstance(job, dict)}
+            for job_name, job in jobs.items():
+                for section in _GITLAB_SECTIONS:
+                    entries = job.get(section) or []
+                    # GitLab also accepts one string in place of a list.
+                    entries = [entries] if isinstance(entries, str) else entries
+                    key = (path.relative_to(_ROOT).as_posix(), job_name, section)
+                    lengths[key] = max((len(entry.splitlines()) for entry in entries), default=0)
+    return lengths
+
+
+_LENGTHS = _script_lengths() | _gitlab_script_lengths()
 
 
 def test_no_inline_script_exceeds_the_limit() -> None:
@@ -69,4 +87,10 @@ def test_every_exemption_is_still_needed(key: tuple[str, str, str]) -> None:
 def test_the_scan_reads_the_scripts() -> None:
     """Positive control: a scan that read nothing would find nothing too long."""
     assert _LENGTHS[(".github/workflows/rhiza_ci.yml", "generate-matrix", "Plan CI profile")] > 100
-    assert any(name.startswith("bundles/") for name, _, _ in _LENGTHS)
+    assert any(name.startswith("bundles/") and "/.github/" in name for name, _, _ in _LENGTHS)
+
+
+def test_the_scan_reads_the_gitlab_jobs() -> None:
+    """Positive control: both the longest known script and a ``before_script`` are measured."""
+    assert _LENGTHS[("bundles/gitlab/.gitlab/workflows/rhiza_release.yml", "release:validate-tag", "script")] > 20
+    assert _LENGTHS[("bundles/gitlab/.gitlab/workflows/rhiza_paper.yml", "paper:build", "before_script")] > 20
