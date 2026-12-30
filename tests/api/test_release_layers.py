@@ -347,3 +347,37 @@ class TestTheTasksDoTheWork:
         for toolchain in ("Install the Rust toolchain", "Install the cargo subcommands", "Install Go"):
             assert detect < names.index(toolchain) < build
         assert build < names.index(_SBOM_STEP)
+
+
+class TestDraftReleaseArtifacts:
+    """The draft release downloads exactly what the build uploaded, and fails without it (#2103).
+
+    The SBOM download had ``continue-on-error``, because a repository without a manifest has
+    no SBOM. It also hid a real failure: the release went out without its SBOM. A condition
+    that matches the upload's covers the first case and lets the second fail.
+    """
+
+    @pytest.mark.parametrize("workflow", _WORKFLOWS, ids=lambda p: p.relative_to(_ROOT).parts[0])
+    @pytest.mark.parametrize(("artifact", "output"), [("sbom", "manifest"), ("dist", "artifacts")])
+    def test_a_download_runs_when_the_upload_did_and_can_fail(self, workflow: Path, artifact: str, output: str) -> None:
+        """Both steps hang on the same output of the detection step, and nothing hides an error.
+
+        Args:
+            workflow: The release workflow to read.
+            artifact: The artifact's name.
+            output: The detection step's output that decides whether it exists.
+        """
+        jobs = yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"]
+
+        def step_for(job: str, action: str) -> dict:
+            """Return the job's one step that passes this artifact to the action."""
+            steps = [s for s in jobs[job]["steps"] if s.get("uses", "").startswith(f"actions/{action}@")]
+            (found,) = [s for s in steps if s["with"]["name"] == artifact]
+            return found
+
+        assert step_for("build", "upload-artifact")["if"] == f"steps.buildable.outputs.{output} == 'true'"
+        assert jobs["build"]["outputs"].get(output) == f"${{{{ steps.buildable.outputs.{output} }}}}"
+        download = step_for("draft-release", "download-artifact")
+        assert download.get("if") == f"needs.build.outputs.{output} == 'true'"
+        assert "continue-on-error" not in download
+        assert "continue-on-error" not in jobs["draft-release"]
