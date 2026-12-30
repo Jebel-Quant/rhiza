@@ -70,7 +70,7 @@ repos:
   # without a GH_TOKEN in the environment, locally and in CI; the online audits run weekly
   # in rhiza_weekly.yml's zizmor-online job, which reads its version from this rev.
   - repo: https://github.com/zizmorcore/zizmor-pre-commit
-    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8  # frozen: v1.33.1
+    rev: a8821fe59d8acea05adef9c37bbe982230518200  # frozen: v1.34.0
     hooks:
       - id: zizmor
         args: ["--no-progress", "--offline", "--config", ".github/zizmor.yml"]
