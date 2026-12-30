@@ -118,7 +118,7 @@ nav:
   - Home: index.md
   - Getting Started:
     - Quick Reference: QUICK_REFERENCE.md
-    - Demo: DEMO.md
+    - Customization: CUSTOMIZATION.md
   - Reference:
     - Architecture: ARCHITECTURE.md
 ```
