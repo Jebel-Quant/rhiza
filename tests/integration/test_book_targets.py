@@ -41,7 +41,7 @@ def _nav_pages() -> set[str]:
     """Return every docs-relative path the nav in ``mkdocs.yml`` points at.
 
     Returns:
-        The string leaves of the ``nav:`` tree -- ``guides/DEMO.md``, ``paper/rhiza.pdf`` --
+        The string leaves of the ``nav:`` tree -- ``guides/BOOK.md``, ``paper/rhiza.pdf`` --
         with section titles and nesting flattened away.
     """
     nav = yaml.safe_load((_ROOT / "mkdocs.yml").read_text(encoding="utf-8")).get("nav", [])

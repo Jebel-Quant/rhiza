@@ -12,7 +12,6 @@ nav:
   - Home: index.md
   - Getting Started:
     - Quick Reference: guides/QUICK_REFERENCE.md
-    - Demo: guides/DEMO.md
     - Book (Docs Site): guides/BOOK.md
     - Extending Rhiza: guides/EXTENDING_RHIZA.md
     - Customization: guides/CUSTOMIZATION.md
