@@ -645,7 +645,7 @@ def cell_41():
 
         To learn more about Marimo:
         - Visit the [official documentation](https://docs.marimo.io/)
-        - Explore the [example gallery](https://marimo.io/examples)
+        - Explore the [example gallery](https://marimo.io/gallery)
         - Join the [community Discord](https://discord.gg/JE7nhX6mD8)
 
         **Happy exploring! 🚀**

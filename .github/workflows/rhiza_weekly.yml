@@ -11,7 +11,8 @@
 #   advisories      — audits the committed uv.lock against the PyPI advisory database.
 #   ruleset-drift   — compares the live branch-protection ruleset's required checks with
 #                     the committed .github/rulesets/main-branch-protection.json.
-#   link-check      — verifies all hyperlinks in README.md are reachable.
+#   link-check      — verifies all hyperlinks in README.md are reachable; in the mother
+#                     repo, those in docs/ too.
 #   zizmor-online   — zizmor's online audits (known-vulnerable actions, impostor commits),
 #                     which the offline pre-commit gate cannot run. Mother repo only.
 #
@@ -440,18 +441,23 @@ jobs:
   link-check:
     permissions:
       contents: read
-    name: Check links in README.md
+    name: Check links
     timeout-minutes: 15
     runs-on: ubuntu-latest
 
     # Both lychee passes below check the same links the same way, so the argument
     # list lives here rather than being written out twice and drifting.
+    #
+    # docs/ is added in the mother repo only, so a dead link in a consumer's own docs does
+    # not start failing their weekly run (#2091). The globs stay quoted: lychee expands
+    # them, while bash would stop one folder deep. Stack Overflow answers bots with a 403.
     env:
       LYCHEE_ARGS: >-
         --verbose
         --no-progress
         --accept 200,206,429
         README.md
+        ${{ github.repository == 'jebel-quant/rhiza' && '''docs/**/*.md'' ''docs/**/*.py'' --exclude ''^https://stackoverflow\.com/''' || '' }}
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
@@ -476,7 +482,7 @@ jobs:
       # and again on the second. So the first pass reports without deciding, and
       # only a repeat of the failure -- after a pause long enough to outlive a
       # gateway blip -- goes red.
-      - name: Check links in README.md
+      - name: Check links
         id: link-check
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
@@ -487,7 +493,7 @@ jobs:
         if: steps.link-check.outputs.exit_code != '0'
         run: sleep 30
 
-      - name: Re-check links in README.md
+      - name: Re-check links
         if: steps.link-check.outputs.exit_code != '0'
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:

@@ -133,6 +133,12 @@ class TestLegalBundleContent:
         content = coc.read_text(encoding="utf-8").lower()
         assert len(content) >= 200, "CODE_OF_CONDUCT.md is suspiciously short"
 
+    def test_contributing_guide_fits_every_consumer(self, legal_dir: Path) -> None:
+        """The guide told contributors to any project to clone rhiza, and to use Python (#2090)."""
+        content = (legal_dir / ".rhiza" / "CONTRIBUTING.md").read_text(encoding="utf-8").lower()
+        found = [term for term in ("jebel-quant/rhiza", "ruff", "pytest", "python", "uv sync") if term in content]
+        assert not found, f"CONTRIBUTING.md must not name rhiza or one language: {found}"
+
 
 class TestRenovateBundleContent:
     """renovate.json in the renovate bundle must be a valid, non-trivial config."""
