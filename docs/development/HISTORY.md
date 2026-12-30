@@ -271,8 +271,8 @@ and the file was pure liability. Its entire payload was `SOURCE_FOLDER=src` and
 `rhiza.mk` declared directly below the include — so it carried no information any reader could act on. What it
 did carry was precedence: a makefile assignment outranks an exported environment variable
 in GNU make (only a command-line `make VAR=...` beats it), so naming a variable in that
-file took it out of reach of every caller that exported it. That is the whole mechanism of
-#1545 — `RHIZA_CI_OS_MATRIX` was pinned there, and `rhiza_ci.yml`'s per-caller export was
+file took it out of reach of every caller that exported it. That is the whole mechanism
+of #1545 — `RHIZA_CI_OS_MATRIX` was pinned there, and `rhiza_ci.yml`'s per-caller export was
 silently discarded for the mother repo and consumers alike. Deleting the file changes no
 resolved value and removes the mechanism, which is why the guard is now
 `test_core_ships_no_env_file_at_all` rather than an assertion about one line inside it.
@@ -333,8 +333,8 @@ at all — which, as it turns out, is the same test the three removed bundles fi
 worth knowing.** `rhiza_benchmark.yml` runs `benchmark` on every push to `main`, and the
 task's guard globs `tests_folder` for `benchmarks/*.py` — so with no `tests/benchmarks/`
 in this repo it printed `skipped  benchmark  no benchmarks folder`, exited 0, and wrote a
-duration into the step summary for a run that measured nothing. Same silent-green shape as
-#1505, #1511, #1516 and #1535, reached through an absent folder.
+duration into the step summary for a run that measured nothing. Same silent-green shape
+as #1505, #1511, #1516 and #1535, reached through an absent folder.
 `tests/benchmarks/test_dogfood_linker.py` fills it, and deliberately not with the bundle's
 blueprint: those placeholders time string concatenation and `dict` insertion, so a
 regression in them would be a story about CPython. What it times instead is
@@ -763,8 +763,8 @@ reaching for `SKIP` and committing an edit with a known expiry date.
 `check-rhiza-config` (kept in `test_precommit_hook_reachability.py`'s `_INERT_BY_DESIGN`
 so a future `template.yml` starts being checked) that will not change. It also declares no
 `files:` pattern, so it would print **Passed** rather than **Skipped**: its inertness would
-be invisible in the output of the gate this repo runs most, which is the shape of #1535 and
-#1581. `TestLayerPreCommitConfig` asserts the three layers carry it and the root does not.
+be invisible in the output of the gate this repo runs most, which is the shape of #1535
+and #1581. `TestLayerPreCommitConfig` asserts the three layers carry it and the root does not.
 
 > **Coverage in this repo (mother-repo specifics).** Rhiza has no `src/`, so the default
 > `source_folder` matches nothing and the scope has to be declared: `pyproject.toml`'s
