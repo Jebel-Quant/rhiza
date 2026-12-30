@@ -77,3 +77,10 @@ def test_every_claim_in_security_md_is_mapped():
     stale = mapped - documented
     assert not unmapped, f"SECURITY.md claims without an evidence mapping in _CLAIM_EVIDENCE: {sorted(unmapped)}"
     assert not stale, f"_CLAIM_EVIDENCE entries no longer claimed in SECURITY.md: {sorted(stale)}"
+
+
+def test_supported_versions_do_not_go_stale() -> None:
+    """The table names no release: it once stopped at 0.14.x while v1.18.0 was out (#2084)."""
+    section = _read("SECURITY.md").partition("## Supported Versions\n")[2].partition("\n## ")[0]
+    versions = [row.split("|")[1].strip() for row in section.splitlines() if row.startswith("|")][2:]
+    assert versions == ["latest", "n-1", "older"]
