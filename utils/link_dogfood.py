@@ -60,6 +60,11 @@ _EXCLUDE = frozenset(
     }
 )
 
+# GitHub looks these up by path to show them when someone opens an issue or a pull request,
+# so they stay real files like everything under .github/ (#2092). Unlike _EXCLUDE, the copies
+# are identical to their bundle source; TestLegalBundleContent holds them to that.
+_COMMUNITY_FILES = frozenset({"docs/CODE_OF_CONDUCT.md", "docs/CONTRIBUTING.md"})
+
 # Git opens these files with O_NOFOLLOW (a security measure), so a symlinked copy
 # yields ELOOP — git warns on every command and silently ignores the file's rules.
 # They must stay real files wherever they appear, so match them by basename.
@@ -70,12 +75,13 @@ def is_dogfood_carveout(rel: str) -> bool:
     """Report whether root dogfood path ``rel`` must stay a real file, not a symlink.
 
     A carve-out is a root file that has a bundle counterpart but deliberately is *not*
-    linked into ``bundles/``. Three reasons, all documented in the dogfood section of
+    linked into ``bundles/``. Four reasons, all documented in the dogfood section of
     ``CLAUDE.md``:
 
     * it is a declared mother-repo override in :data:`_EXCLUDE`;
     * it lives under ``.github/`` (GitHub reads platform config blobs directly and does
-      not resolve symlinks); or
+      not resolve symlinks);
+    * GitHub shows it as a community file (see :data:`_COMMUNITY_FILES`); or
     * git opens it with ``O_NOFOLLOW`` (see :data:`_NO_FOLLOW_NAMES`), so a symlink yields
       an ELOOP warning and the file's rules are silently ignored.
 
@@ -125,6 +131,11 @@ def is_dogfood_carveout(rel: str) -> bool:
         >>> is_dogfood_carveout(".github/rulesets/main-branch-protection.json")
         True
 
+        So do the community files, which GitHub looks up by path:
+
+        >>> is_dogfood_carveout("docs/CONTRIBUTING.md")
+        True
+
         The ``O_NOFOLLOW`` names are matched by *basename*, so a nested one is caught
         just as the root copy is. This is the case that is easy to get wrong: a
         symlinked ``.gitignore`` does not error loudly, it makes git ignore the file's
@@ -143,7 +154,9 @@ def is_dogfood_carveout(rel: str) -> bool:
         >>> is_dogfood_carveout(".github-notes/README.md")
         False
     """
-    return rel in _EXCLUDE or rel.startswith(".github/") or Path(rel).name in _NO_FOLLOW_NAMES
+    return (
+        rel in _EXCLUDE or rel in _COMMUNITY_FILES or rel.startswith(".github/") or Path(rel).name in _NO_FOLLOW_NAMES
+    )
 
 
 def _bundle_index(bundles_dir: Path) -> dict[str, list[Path]]:

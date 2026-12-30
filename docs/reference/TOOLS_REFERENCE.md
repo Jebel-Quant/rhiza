@@ -726,5 +726,5 @@ version, set uv's own variable, for example `UV_PYTHON=3.14 make test`.
 
 - [Quick Reference](../guides/QUICK_REFERENCE.md) - Condensed command reference
 - [Extending Rhiza](../guides/EXTENDING_RHIZA.md) - Extending and customizing Rhiza
-- [Contributing Guide](../../.rhiza/CONTRIBUTING.md) - How to contribute
+- [Contributing Guide](../CONTRIBUTING.md) - How to contribute
 - [README](../../README.md) - Project overview
