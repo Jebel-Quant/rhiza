@@ -155,7 +155,9 @@ def exported(consumer):
     setup = yaml.safe_load(hook.read_text())["runs"]["steps"][0]
     result = _run(project, ["bash", "-e", "-c", setup["run"]], environment)
     assert result.returncode == 0, result.stderr
-    environment.update(line.split("=", 1) for line in Path(environment["GITHUB_ENV"]).read_text().splitlines())
+    environment.update(
+        line.split("=", 1) for line in Path(environment["GITHUB_ENV"]).read_text(encoding="utf-8").splitlines()
+    )
     return project, environment
 
 
