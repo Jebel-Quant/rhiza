@@ -1,8 +1,7 @@
 """Every gate the `python-core` layer ships, run for real on a freshly synced project.
 
-The dry-run tests in `tests/api/test_language_layer.py` prove the Python layer
-*names* these gates and expands them to the right commands. These prove the
-commands work: uv creates the venv and resolves a lock, pytest measures coverage
+The tests in `tests/bundles/test_layer_contract.py` prove the Python layer *names*
+these gates. These prove the commands work: uv creates the venv and resolves a lock, pytest measures coverage
 into the path book.mk badges, interrogate reaches 100%, ty and mypy accept the
 code, and pre-commit's whole hook set passes on a project that was synced five
 seconds ago.

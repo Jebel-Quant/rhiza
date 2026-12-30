@@ -1,8 +1,8 @@
 """Every gate the `rust-core` layer ships, run for real on a freshly synced crate.
 
 The Rust layer's whole claim is parity: the same target names as `python-core`,
-backed by cargo instead of uv. `tests/api/test_language_layer.py` checks the names
-and the commands they expand to from `make -n`; nothing there ever invokes cargo,
+backed by cargo instead of uv. `tests/bundles/test_layer_contract.py` checks the
+names against the pinned CLI's task registry; nothing there ever invokes cargo,
 so a flag cargo rejects, a component rustup never installed, or a report written
 to the wrong path would all pass it.
 
