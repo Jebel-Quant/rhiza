@@ -80,7 +80,8 @@ paper:build:
       # tectonic embeds the build time in the PDF `/ID`, so two runs over an unchanged
       # document differ. SOURCE_DATE_EPOCH is the reproducible-builds convention and
       # tectonic honours it; the source commit's own time makes the output a property of
-      # the revision rather than of the runner.
+      # the revision rather than of the runner. GitHub's workflow uses the paper's last
+      # change instead, because it commits the PDF; this job only uploads it (#2080).
       SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
       export SOURCE_DATE_EPOCH
 

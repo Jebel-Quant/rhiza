@@ -82,7 +82,8 @@ pages:
     - |
       # Build the book. SOURCE_DATE_EPOCH keeps the paper the book publishes
       # byte-identical between builds of one revision -- tectonic otherwise embeds the
-      # build time in the PDF `/ID`.
+      # build time in the PDF `/ID`. The newest commit's time, because it dates the whole
+      # site and not only the paper (#2080).
       SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
       export SOURCE_DATE_EPOCH
 

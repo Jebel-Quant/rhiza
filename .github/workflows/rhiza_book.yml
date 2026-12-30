@@ -282,6 +282,8 @@ jobs:
           # so without this the paper the book publishes differs on every build. Here the cost
           # is not commit churn but a site asset whose bytes change for no reason, which
           # defeats caching and makes two builds of one revision impossible to compare.
+          # The newest commit's time, not the paper's as in rhiza_paper.yml: it dates the
+          # whole site, and nothing is committed here (#2080).
           SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)
           export SOURCE_DATE_EPOCH
 
