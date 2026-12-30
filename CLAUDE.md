@@ -317,7 +317,7 @@ Rust or Go from checksum-verified downloads. `release:build` then runs
   `--offline`; `rhiza_weekly.yml`'s `zizmor-online` job adds the audits that need the GitHub
   API, with the hook's version and file set (`tests/api/test_weekly_zizmor.py`).
 - `rhiza_weekly.yml`'s `link-check` job checks external links in `README.md`, and in this repo
-  those in `docs/` too (#2091).
+  those in `docs/` and `bundles/` too (#2091, #2095).
 - Every CI gate (GitHub and GitLab) runs with `--strict`, so a skipped gate fails `CI gate`.
   So do the weekly tasks. The only exemptions are `dist-check`, `book`, `book-nav`, `benchmark`
   and `print`. `tests/api/test_ci_strict.py` holds the list, with a reason for each, and scans

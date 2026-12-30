@@ -77,7 +77,7 @@ no longer exists: every fragment it once held retired into
 [rhiza-task](https://github.com/Jebel-Quant/rhiza-task), a pinned CLI, in two steps —
 eleven at 0.2.0 and the last five at 0.3.0.
 
-What `core` does still ship is the front door, `Makefile`, at 71 lines instead of 1481. It
+What `core` does still ship is the front door, `Makefile`, now a short shim. It
 pins `RHIZA_TASK`, bootstraps uv if the runner has none, and forwards every unmatched target
 to the CLI through a `%:` catch-all. What used to be "which fragments were synced?" is now
 "which tasks does the pinned version have, for the language layers this repository has?" —

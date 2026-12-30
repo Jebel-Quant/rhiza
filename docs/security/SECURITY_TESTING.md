@@ -207,7 +207,7 @@ git commit -m "Update SAST baseline"
    - Pre-commit hooks validation
 
 2. **CodeQL** scans for security vulnerabilities:
-   - Configured in `.github/workflows/codeql.yml`
+   - Configured in `.github/workflows/rhiza_codeql.yml`
    - Runs on push to main and on PRs
 
 ## Common Security Issues and Solutions

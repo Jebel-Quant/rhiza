@@ -12,7 +12,7 @@
 #   ruleset-drift   — compares the live branch-protection ruleset's required checks with
 #                     the committed .github/rulesets/main-branch-protection.json.
 #   link-check      — verifies all hyperlinks in README.md are reachable; in the mother
-#                     repo, those in docs/ too.
+#                     repo, those in docs/ and bundles/ too.
 #   zizmor-online   — zizmor's online audits (known-vulnerable actions, impostor commits),
 #                     which the offline pre-commit gate cannot run. Mother repo only.
 #
@@ -451,13 +451,18 @@ jobs:
     # docs/ is added in the mother repo only, so a dead link in a consumer's own docs does
     # not start failing their weekly run (#2091). The globs stay quoted: lychee expands
     # them, while bash would stop one folder deep. Stack Overflow answers bots with a 403.
+    #
+    # bundles/ is added there as well, because a dead link in a shipped file reaches every
+    # consumer (#2095). Most of those files sit in dot folders, which lychee skips without
+    # --hidden. The last two patterns leave out the example addresses in mkdocs-base.yml and
+    # download addresses with a shell or make variable in them.
     env:
       LYCHEE_ARGS: >-
         --verbose
         --no-progress
         --accept 200,206,429
         README.md
-        ${{ github.repository == 'jebel-quant/rhiza' && '''docs/**/*.md'' ''docs/**/*.py'' --exclude ''^https://stackoverflow\.com/''' || '' }}
+        ${{ github.repository == 'jebel-quant/rhiza' && '''docs/**/*.md'' ''docs/**/*.py'' ''bundles/**/*'' --hidden --exclude ''^https://stackoverflow\.com/'' --exclude ''^https://(example\.github\.io|github\.com/example)/'' --exclude ''\$''' || '' }}
 
     steps:
       - name: Harden the runner (Audit all outbound calls)
