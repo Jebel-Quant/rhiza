@@ -6,9 +6,9 @@ We actively support the following versions with security updates:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 0.14.x  | :white_check_mark: |
-| 0.13.x  | :white_check_mark: |
-| < 0.13  | :x:                |
+| latest  | :white_check_mark: |
+| n-1     | :white_check_mark: |
+| older   | :x:                |
 
 ## Reporting a Vulnerability
 
