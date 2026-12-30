@@ -41,7 +41,8 @@ def _run_job(tmp_path: Path, uvx: str) -> subprocess.CompletedProcess[str]:
     fake = bin_dir / "uvx"
     fake.write_text(f"#!/bin/sh\n{uvx}\n")
     fake.chmod(0o755)
-    (script,) = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))["marimo:notebooks"]["script"]
+    # GitLab runs the entries in order in one shell.
+    script = "\n".join(yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))["marimo:notebooks"]["script"])
     return subprocess.run(  # nosec B603
         [str(_BASH), "-c", script],
         cwd=project,
