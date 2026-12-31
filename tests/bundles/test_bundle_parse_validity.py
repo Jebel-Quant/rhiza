@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.bundles._content import LAYER_BUNDLES, _all_files_in_bundle
+from tests.bundles._content import LAYER_BUNDLES, all_files_in_bundle
 
 
 def _is_mkdocs_python_tag_file(path: Path) -> bool:
@@ -51,7 +51,7 @@ class TestBundleYamlValidity:
             bundle_dir = root / "bundles" / name
             if not bundle_dir.is_dir():
                 continue
-            for f in _all_files_in_bundle(bundle_dir):
+            for f in all_files_in_bundle(bundle_dir):
                 if f.suffix not in {".yml", ".yaml"}:
                     continue
                 if _is_mkdocs_python_tag_file(f):
@@ -79,7 +79,7 @@ class TestBundleYamlValidity:
             bundle_dir = root / "bundles" / name
             if not bundle_dir.is_dir():
                 continue
-            for f in _all_files_in_bundle(bundle_dir):
+            for f in all_files_in_bundle(bundle_dir):
                 if f.suffix not in {".yml", ".yaml"}:
                     continue
                 if _is_mkdocs_python_tag_file(f):
@@ -121,7 +121,7 @@ class TestBundleJsonValidity:
             bundle_dir = root / "bundles" / name
             if not bundle_dir.is_dir():
                 continue
-            for f in _all_files_in_bundle(bundle_dir):
+            for f in all_files_in_bundle(bundle_dir):
                 if f.suffix != ".json":
                     continue
                 if _is_jsonc_file(f):
@@ -141,7 +141,7 @@ class TestBundleJsonValidity:
             bundle_dir = root / "bundles" / name
             if not bundle_dir.is_dir():
                 continue
-            for f in _all_files_in_bundle(bundle_dir):
+            for f in all_files_in_bundle(bundle_dir):
                 if f.suffix == ".json" and _is_jsonc_file(f):
                     content = f.read_text(encoding="utf-8").strip()
                     rel = f.relative_to(root / "bundles")
@@ -165,7 +165,7 @@ class TestBundleTomlValidity:
             bundle_dir = root / "bundles" / name
             if not bundle_dir.is_dir():
                 continue
-            for f in _all_files_in_bundle(bundle_dir):
+            for f in all_files_in_bundle(bundle_dir):
                 if f.suffix != ".toml":
                     continue
                 try:
@@ -183,7 +183,7 @@ class TestBundleTomlValidity:
             bundle_dir = root / "bundles" / name
             if not bundle_dir.is_dir():
                 continue
-            for f in _all_files_in_bundle(bundle_dir):
+            for f in all_files_in_bundle(bundle_dir):
                 if f.suffix != ".toml":
                     continue
                 with f.open("rb") as fh:
@@ -194,7 +194,7 @@ class TestBundleTomlValidity:
     def test_the_scan_reaches_every_language_layer(self, root: Path) -> None:
         """Guard against a scan that silently covers nothing: each layer ships TOML."""
         for layer in LAYER_BUNDLES:
-            tomls = [f for f in _all_files_in_bundle(root / "bundles" / layer) if f.suffix == ".toml"]
+            tomls = [f for f in all_files_in_bundle(root / "bundles" / layer) if f.suffix == ".toml"]
             assert tomls, f"layer '{layer}' ships no .toml file — has the scan gone stale?"
 
 
@@ -230,7 +230,7 @@ class TestBundleShellFenceValidity:
             bundle_dir = root / "bundles" / name
             if not bundle_dir.is_dir():
                 continue
-            for f in _all_files_in_bundle(bundle_dir):
+            for f in all_files_in_bundle(bundle_dir):
                 if f.suffix != ".md":
                     continue
                 rel = f.relative_to(root / "bundles")

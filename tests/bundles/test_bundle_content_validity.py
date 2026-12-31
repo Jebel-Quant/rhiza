@@ -27,7 +27,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.bundles._content import LAYER_BUNDLES, _all_files_in_bundle
+from tests.bundles._content import LAYER_BUNDLES, all_files_in_bundle
 
 
 class TestBundleDocumentation:
@@ -86,7 +86,7 @@ class TestNoMakefileFragments:
             bundle_dir = root / "bundles" / bundle_name
             if not bundle_dir.is_dir():
                 continue
-            for path in _all_files_in_bundle(bundle_dir):
+            for path in all_files_in_bundle(bundle_dir):
                 inspected += 1
                 if path.suffix == ".mk":
                     fragments.append(f"  [{bundle_name}] {path.relative_to(root / 'bundles')}")

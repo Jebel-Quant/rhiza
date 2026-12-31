@@ -19,7 +19,7 @@ from pathlib import Path
 import yaml
 
 
-def _all_files_in_bundle(bundle_dir: Path) -> list[Path]:
+def all_files_in_bundle(bundle_dir: Path) -> list[Path]:
     """Return every real file (resolving symlinks) inside a bundle directory."""
     files: list[Path] = []
     for dirpath, _dirs, filenames in os.walk(bundle_dir, followlinks=True):
@@ -30,7 +30,7 @@ def _all_files_in_bundle(bundle_dir: Path) -> list[Path]:
     return files
 
 
-def _load_bundle_names(root: Path) -> list[str]:
+def load_bundle_names(root: Path) -> list[str]:
     """Return bundle names from .rhiza/template-bundles.yml."""
     bundles_file = root / ".rhiza" / "template-bundles.yml"
     if not bundles_file.exists():

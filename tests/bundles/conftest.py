@@ -17,10 +17,10 @@ from pathlib import Path
 
 import pytest
 
-from tests.bundles._content import _load_bundle_names
+from tests.bundles._content import load_bundle_names
 
 
 @pytest.fixture(scope="module")
 def bundle_names(root: Path) -> list[str]:
     """Return all bundle names defined in template-bundles.yml."""
-    return _load_bundle_names(root)
+    return load_bundle_names(root)

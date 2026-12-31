@@ -19,7 +19,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from tests.bundles._content import _all_files_in_bundle
+from tests.bundles._content import all_files_in_bundle
 
 # ---------------------------------------------------------------------------
 # GitHub workflow stubs
@@ -247,7 +247,7 @@ class TestGitlabImagePinning:
         self._gitlab_ci_yml(root)  # skip if gitlab bundle absent
         offenders: list[str] = []
         for bundle in sorted(root.glob("bundles/gitlab*")):
-            for path in _all_files_in_bundle(bundle):
+            for path in all_files_in_bundle(bundle):
                 if path.suffix not in {".yml", ".yaml", ".jinja"}:
                     continue
                 for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -264,7 +264,7 @@ class TestGitlabImagePinning:
         self._gitlab_ci_yml(root)
         bad: list[str] = []
         for bundle in sorted(root.glob("bundles/gitlab*")):
-            for path in _all_files_in_bundle(bundle):
+            for path in all_files_in_bundle(bundle):
                 if path.suffix not in {".yml", ".yaml", ".jinja"}:
                     continue
                 for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -328,7 +328,7 @@ def _literal_gitlab_images(root: Path) -> list[tuple[str, int, str]]:
     """
     found: list[tuple[str, int, str]] = []
     for bundle in sorted(root.glob("bundles/gitlab*")):
-        for path in _all_files_in_bundle(bundle):
+        for path in all_files_in_bundle(bundle):
             if path.suffix not in {".yml", ".yaml", ".jinja"}:
                 continue
             for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
