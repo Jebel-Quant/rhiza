@@ -103,7 +103,7 @@ repos:
         groups: ["security", "slow"]
 
   - repo: https://github.com/Jebel-Quant/rhiza-hooks
-    rev: cfea5e4d553266b36233289c63c9c0b1b8ca8761  # frozen: v3.0.0
+    rev: c9ad141fd357bb71ccea5090df7a10000cee78f5  # frozen: v3.0.1
     hooks:
       - id: check-rhiza-config
         groups: ["fast"]
