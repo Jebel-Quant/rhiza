@@ -43,15 +43,22 @@ _HOOK_CLAIM = re.compile(r"`([\w-]+)` (?:pre-commit |prek )?hook\b")
 # Names that are right although nothing here defines them.
 _ELSEWHERE = {
     "TestClass": "the placeholder in CLAUDE.md's single-test command",
-    "test_method": "the placeholder in CLAUDE.md's single-test command",
-    "test_pyproject": "a pytest-rhiza check",
+    "test_cargo_toml": "a pytest-rhiza check",
+    "test_code_size": "a pytest-rhiza check",
+    "test_docs": "a pytest-rhiza check",
     "test_docstrings": "a pytest-rhiza check",
+    "test_go_module": "a pytest-rhiza check",
+    "test_imports": "a pytest-rhiza check",
+    "test_method": "the placeholder in CLAUDE.md's single-test command",
+    "test_public_api": "a pytest-rhiza check",
+    "test_pyproject": "a pytest-rhiza check",
     "test_readme": "a pytest-rhiza check",
     "test_readme_validation": "a pytest-rhiza check",
     "test_release_tags": "a pytest-rhiza check",
-    "test_cargo_toml": "a pytest-rhiza check",
-    "test_go_module": "a pytest-rhiza check",
+    "test_test_suite": "a pytest-rhiza check",
+    "test_workflows": "a pytest-rhiza check",
     "tests/property/": "a consumer's folder; TESTS.md explains where to put it",
+    "tests/public_api.txt": "a file the project that turns on test_public_api writes",
 }
 
 

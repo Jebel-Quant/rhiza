@@ -168,6 +168,15 @@ coverage-fail-under = 80
 Or `RHIZA_COVERAGE_FAIL_UNDER=80 make test` for one run; `uvx rhiza-task print
 coverage-fail-under` shows what currently resolves.
 
+### Turn on an opt-in check
+
+```toml
+# pyproject.toml
+[tool.rhiza-task]
+extra-rhiza-checks = ["pytest_rhiza.checks.test_imports"]
+```
+[Opt-in Checks](CUSTOMIZATION.md#-opt-in-checks) lists all six, with their settings.
+
 ### Skip CI on commit
 
 ```bash

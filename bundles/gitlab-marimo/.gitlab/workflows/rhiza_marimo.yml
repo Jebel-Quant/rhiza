@@ -43,7 +43,7 @@ marimo:notebooks:
     # A failed lookup fails the job. It used to fall back to `marimo`, hiding the error; that
     # folder rarely exists, so the job passed without running a notebook (#1989).
     - |
-      if ! NOTEBOOK_DIR=$(uvx rhiza-task@1.21.0 print marimo_folder); then
+      if ! NOTEBOOK_DIR=$(uvx rhiza-task@1.22.0 print marimo_folder); then
         echo "❌ Could not read the notebook folder from rhiza-task."
         exit 1
       fi

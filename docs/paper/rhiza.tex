@@ -214,7 +214,7 @@ Early versions of Rhiza synchronised their logic as well as their configuration.
 ADR-0011 replaced this layer with \texttt{rhiza-task}, an ordinary Python package. What remains in the project is a short \texttt{Makefile} that names one version of the package and forwards every target to it through \texttt{uvx}:
 
 \begin{lstlisting}[style=bash, caption={The forwarding rule, simplified from the synchronised \texttt{Makefile}.}]
-RHIZA_TASK ?= rhiza-task@1.21.0
+RHIZA_TASK ?= rhiza-task@1.22.0
 
 %:
 	@uvx $(RHIZA_TASK) $@

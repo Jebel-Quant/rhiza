@@ -21,7 +21,7 @@
 # on a front door it neither ships nor can verify.
 
 variables:
-  RHIZA_TASK: "rhiza-task@1.21.0"
+  RHIZA_TASK: "rhiza-task@1.22.0"
 
 quality:deptry:
   timeout: 5m
