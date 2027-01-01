@@ -280,6 +280,55 @@ Environment variables outrank both files, so a one-off looks like:
 RHIZA_COVERAGE_FAIL_UNDER=80 make test
 ```
 
+## 🔍 Opt-in Checks
+
+`make rhiza-test` runs the conformance checks that fit the project's language. Six more are off by default, because not every project wants them:
+
+| Check | What it finds |
+|-------|---------------|
+| `test_workflows` | In GitHub workflows and actions: an action not pinned to a commit, a job without a time limit, `continue-on-error: true`, and outside text pasted into a script |
+| `test_docs` | A page missing from the menu in `mkdocs.yml`, and a link to a heading that does not exist |
+| `test_imports` | Python: a private name imported from another module, modules that import each other in a circle, and an import against the project's layers |
+| `test_test_suite` | Python: a test that checks nothing, and one that is skipped or expected to fail |
+| `test_code_size` | Python: a function, class or module that has grown too long |
+| `test_public_api` | Python: a public name or parameter that differs from the recorded list |
+
+Turn on the ones you want with `extra-rhiza-checks`. They run in addition to the default checks, and CI picks them up as well:
+
+```toml
+[tool.rhiza-task]
+extra-rhiza-checks = [
+    "pytest_rhiza.checks.test_imports",
+    "pytest_rhiza.checks.test_code_size",
+]
+```
+
+Limits, layers and exceptions go in a table of their own in `pyproject.toml`. All of them are optional:
+
+```toml
+[tool.pytest-rhiza]
+import-layers = [          # lowest first; a module may import only from the layers below its own
+    ["errors"],
+    ["risk", "objective"],
+    ["optimizer"],
+]
+max-function-lines = 70
+max-class-methods = 35
+max-module-statements = 350
+tests-without-assertion = ["tests/test_solver.py::test_accepts_a_singular_matrix"]
+tests-may-skip = ["tests/windows"]
+```
+
+The limits shown are the defaults. Without `import-layers`, only the layer rule is left out.
+
+`test_public_api` compares with `tests/public_api.txt`, and skips until that file exists. Write it once, and again after each change you intend:
+
+```bash
+RHIZA_UPDATE_API=1 make rhiza-test
+```
+
+The [pytest-rhiza README](https://github.com/Jebel-Quant/pytest-rhiza#readme) describes every rule and setting.
+
 ## 🎨 Documentation Customization
 
 You can customize the API documentation and companion book.

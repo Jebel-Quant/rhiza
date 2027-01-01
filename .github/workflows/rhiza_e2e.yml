@@ -242,7 +242,7 @@ jobs:
     # Makefile reads `RHIZA_TASK ?=`, so a workflow-wide value would replace the pin the
     # layer jobs exist to test.
     env:
-      RHIZA_TASK: rhiza-task@1.21.0
+      RHIZA_TASK: rhiza-task@1.22.0
 
     steps:
       - name: Harden the runner (Audit all outbound calls)

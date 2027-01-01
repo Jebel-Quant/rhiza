@@ -227,7 +227,10 @@ typechecker = "both"
 # 0.9.0 applies the rule that bumpversion must not commit or tag only where the rhiza release
 # workflow is declared, by `.rhiza/template.yml` or `RHIZA_RELEASE_FLOW`. This repo has neither,
 # so that check now skips as well: 30 pass and seven skip.
-pytest-rhiza = "pytest-rhiza==0.9.0"
+#
+# 0.10.0 to 0.12.1 add six opt-in checks, which run only if `extra-rhiza-checks` names them. This
+# repo names none, so the same 37 checks run with the same result.
+pytest-rhiza = "pytest-rhiza==0.12.1"
 
 # Restores this repo's own book override, which the migration to the shim dropped. The old root
 # Makefile carried `MKDOCS_EXTRA_PACKAGES = --with 'mkdocstrings[python]'` above the include, and
