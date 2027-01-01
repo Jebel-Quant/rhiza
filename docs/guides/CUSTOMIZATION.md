@@ -211,6 +211,47 @@ Things to know before routing jobs to your own runners:
   `lfs: true`) and outbound network access. Everything else, including `uv` and Python,
   is installed by the job itself.
 
+## 🔑 Using Your Own Secret Names
+
+The synced workflows read their secrets under fixed names, such as
+`RHIZA_SETUP_CREDENTIALS`. To store one under a name that says what it holds, map it in
+`.rhiza/template.yml`:
+
+```yaml
+secrets:
+  RHIZA_SETUP_CREDENTIALS: MOSEK_LICENSE
+```
+
+The left side is the template's name, the right side the name in your repository's settings.
+Only names belong here, never a secret's value. The next sync writes your name into every
+workflow that reads the secret:
+
+```yaml
+    secrets:
+      RHIZA_SETUP_CREDENTIALS: ${{ secrets.MOSEK_LICENSE }}
+```
+
+The key keeps the template's name, because that is what the reusable workflow declares.
+
+To switch a repository that already uses the old name:
+
+1. Create the secret under its new name. GitHub can't rename one. If you use it for
+   Dependabot PRs, create the Dependabot secret under the new name too.
+2. Add the mapping and commit it, then sync. Changing the mapping needs no new template
+   version.
+3. Delete the old secret once the workflows pass.
+
+Things to know:
+
+- **All secrets the synced workflows read can be mapped**, for example `GH_PAT` or
+  `UV_EXTRA_INDEX_URL`. `GITHUB_TOKEN` is GitHub's own and can't be.
+- **Mistakes stop the sync.** It changes nothing if a name on the left is read by no synced
+  workflow, or if a name isn't valid for a GitHub secret.
+- **Excluded workflows are yours.** The sync doesn't touch them, so edit the names there.
+- **`rhiza_release.yml` looks for both names**, yours first. Another workflow can call it, and
+  then passes the secret under the template's name.
+- **A mapped secret that doesn't exist is empty**, as an unmapped one is.
+
 ## ⚙️ Configuration Variables
 
 Settings belong to the task runner, not to the `Makefile` — which is template-owned, so an assignment there would not survive a sync. `rhiza-task` resolves each one through five layers, later winning over earlier: its defaults, `.rhiza/.env`, `pyproject.toml`, the environment, then CLI flags.

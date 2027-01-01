@@ -222,7 +222,8 @@ generation. Values exported through `GITHUB_ENV` are available to subsequent
 steps in that job, not to a separate deployment job.
 
 The only setup credential Rhiza accepts is the optional `RHIZA_SETUP_CREDENTIALS`
-secret, passed as the action's `credentials` input. Map just the credential your action
+secret, passed as the action's `credentials` input. It can be stored under
+[a name of your own](CUSTOMIZATION.md#-using-your-own-secret-names). Map just the credential your action
 needs; do not use `secrets: inherit` or serialize the secrets context. Keep
 non-secret configuration in your consumer-owned action. Rhiza does not sync or
 provide this action. If you customize the template-owned caller stub, exclude

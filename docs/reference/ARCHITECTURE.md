@@ -327,8 +327,9 @@ default, and `custom` and `none` retain their existing behaviour. To authenticat
 private installs, set the repository variable `RHIZA_SETUP_ENABLED=true` and commit
 `.github/actions/rhiza-setup/action.yml` (or `action.yaml`). No bundle owns this path.
 The action receives `purpose` (the consuming job ID) and `credentials` (only the
-optional `RHIZA_SETUP_CREDENTIALS` secret). No complete variables or secrets context
-is forwarded. Keep non-secret provider configuration in the consumer action, or
+optional `RHIZA_SETUP_CREDENTIALS` secret, which can be stored under
+[a name of your own](../guides/CUSTOMIZATION.md#-using-your-own-secret-names)). No complete
+variables or secrets context is forwarded. Keep non-secret provider configuration in the consumer action, or
 call a pinned organisation action with explicit inputs. Export credentials through
 `GITHUB_ENV`; they are fresh per job/matrix leg and never shared through job outputs.
 The legacy `UV_EXTRA_INDEX_URL` secret takes precedence only when populated.
