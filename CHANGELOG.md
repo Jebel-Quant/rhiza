@@ -5,6 +5,25 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com),
 and entries are generated from [Conventional Commits](https://www.conventionalcommits.org).
 
+## [1.19.0] - 2027-01-01
+
+### New Features
+- *(core)* Catch read_text and write_text without an encoding (#2110)
+- *(python-core)* Require text files to name their encoding (#2109)
+
+### Bug Fixes
+- Drop four hooks that rhiza-hooks is removing (#2106) (#2107)
+
+### Documentation
+- Describe the mapping of secret names in template.yml (#2113)
+
+### Dependencies
+- *(deps)* Bump rhiza-hooks from 2.1.0 to 3.0.0 (#2108)
+
+### Maintenance
+- Stop importing private names across modules (#2111)
+- Bump rhiza-task to 1.22.0 and document the opt-in checks (#2114)
+
 ## [1.18.1] - 2026-12-30
 
 ### Bug Fixes
