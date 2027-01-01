@@ -158,7 +158,7 @@ under `secrets:` in `.rhiza/template.yml` and sync:
 
 ```yaml
 secrets:
-  RHIZA_SETUP_CREDENTIALS: MOSEK_LICENSE
+  RHIZA_SETUP_CREDENTIALS: MOSEKLM_LICENSE
 ```
 
 Keep provider settings inside that action; no repository variables are forwarded.

@@ -219,7 +219,7 @@ The synced workflows read their secrets under fixed names, such as
 
 ```yaml
 secrets:
-  RHIZA_SETUP_CREDENTIALS: MOSEK_LICENSE
+  RHIZA_SETUP_CREDENTIALS: MOSEKLM_LICENSE
 ```
 
 The left side is the template's name, the right side the name in your repository's settings.
@@ -228,7 +228,7 @@ workflow that reads the secret:
 
 ```yaml
     secrets:
-      RHIZA_SETUP_CREDENTIALS: ${{ secrets.MOSEK_LICENSE }}
+      RHIZA_SETUP_CREDENTIALS: ${{ secrets.MOSEKLM_LICENSE }}
 ```
 
 The key keeps the template's name, because that is what the reusable workflow declares.
