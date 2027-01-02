@@ -313,8 +313,8 @@ Rust or Go from checksum-verified downloads. `release:build` then runs
 - [arbitre](https://arbitre.jdx.dev) checks workflows and dependabot configs, as a local hook in the
   root config and in every language layer, all on one version (`tests/api/test_arbitre_gate.py`).
   The root `.github/arbitre.yaml` holds the live and the bundle files to the `default` profile; an
-  exception goes there with its reason. Consumers get the `github` bundle's file with the
-  `correctness` profile, because `default` would fail workflows they wrote themselves.
+  exception goes there with its reason. Consumers get the `github` bundle's file: the same
+  profile, for the workflows they wrote themselves too, with exceptions for `rhiza_*.yml` only.
 - [zizmor](https://docs.zizmor.sh) audits the live and bundle workflows, actions, dependabot
   and pre-commit configs as a root `.pre-commit-config.yaml` hook, so a finding fails
   `CI gate`. Fix findings at the source; an exception goes in `.github/zizmor.yml` with

@@ -7,9 +7,9 @@ reach of the tests that hold remote hooks to a frozen ``rev``. These close the g
 * the version is exact, and the same in the root config and in all layers;
 * the hook's ``files`` pattern reaches ``bundles/``, so the copies consumers receive are
   checked (prek reports a hook with no matching files as skipped, not failed);
-* consumers get the ``correctness`` profile. ``default`` would fail workflows they wrote
-  themselves, on a sync that did not touch them;
-* every exception in ``.github/arbitre.yaml`` has its reason next to it.
+* rhiza and its consumers run the same strict profile, and no exception shipped to consumers
+  reaches a workflow they wrote themselves;
+* every exception has its reason next to it.
 """
 
 from __future__ import annotations
@@ -23,6 +23,8 @@ import yaml
 _ROOT = Path(__file__).resolve().parents[2]
 _CONFIGS = [_ROOT / ".pre-commit-config.yaml", *sorted((_ROOT / "bundles").glob("*-core/.pre-commit-config.yaml"))]
 _IDS = [str(path.relative_to(_ROOT)) for path in _CONFIGS]
+_SHIPPED = "bundles/github/.github/arbitre.yaml"
+_SETTINGS = [".github/arbitre.yaml", _SHIPPED]
 _PIN = re.compile(r"arbitre==\d+\.\d+\.\d+")
 
 
@@ -69,20 +71,26 @@ def test_live_and_shipped_files_are_in_scope(config: Path) -> None:
         assert not missed, f"the arbitre hook never sees {missed}"
 
 
-def test_the_mother_repo_runs_the_stricter_profile() -> None:
-    """What rhiza ships is held to the security and policy rules here, at the source."""
-    assert _settings(".github/arbitre.yaml")["profile"] == "default"
+@pytest.mark.parametrize("path", _SETTINGS)
+def test_everyone_runs_the_default_profile(path: str) -> None:
+    """A milder profile would let consumers' own workflows skip the security and policy rules."""
+    assert _settings(path)["profile"] == "default"
 
 
-def test_consumers_run_the_correctness_profile() -> None:
-    """A stricter profile would fail consumers on workflows rhiza does not own."""
-    assert _settings("bundles/github/.github/arbitre.yaml") == {"profile": "correctness"}
+def test_consumer_exceptions_cover_synced_workflows_only() -> None:
+    """A wider path, policy or rule level would loosen the checks on a consumer's own workflows."""
+    settings = _settings(_SHIPPED)
+    assert set(settings) == {"profile", "rules", "paths"}
+    assert settings["rules"] == {"unpinned-uses": {"level": "error", "policies": {"jebel-quant/rhiza": "ref-pin"}}}
+    wide = [path for path in settings["paths"] if not path.startswith(".github/workflows/rhiza_")]
+    assert not wide, f"these exceptions reach workflows rhiza does not own: {wide}"
 
 
-def test_every_exception_has_a_reason() -> None:
+@pytest.mark.parametrize("path", _SETTINGS)
+def test_every_exception_has_a_reason(path: str) -> None:
     """Each ignored rule is directly preceded by a comment saying why."""
-    lines = (_ROOT / ".github" / "arbitre.yaml").read_text(encoding="utf-8").splitlines()
+    lines = (_ROOT / path).read_text(encoding="utf-8").splitlines()
     ignored = [i for i, line in enumerate(lines) if re.match(r"\s+- [a-z-]+$", line)]
-    assert len(ignored) == sum(len(entry["ignore"]) for entry in _settings(".github/arbitre.yaml")["paths"].values())
+    assert len(ignored) == sum(len(entry["ignore"]) for entry in _settings(path)["paths"].values())
     bare = [lines[i].strip() for i in ignored if not lines[i - 1].strip().startswith("#")]
-    assert not bare, f"add a comment saying why: {bare}"
+    assert not bare, f"{path}: add a comment saying why: {bare}"

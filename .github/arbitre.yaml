@@ -2,8 +2,8 @@
 #
 # Read by the `arbitre` hook in the root .pre-commit-config.yaml, which checks the live workflows
 # and the copies in bundles/, so a new finding fails the required `CI gate`. Consumers get
-# bundles/github/.github/arbitre.yaml instead, with the milder `correctness` profile: `default`
-# would fail the workflows they wrote themselves.
+# bundles/github/.github/arbitre.yaml instead: the same profile, with only the exceptions the
+# synced workflows need.
 #
 # Each exception below says why it is not a defect in this repository. Prefer fixing a
 # finding to adding an entry.
