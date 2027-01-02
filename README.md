@@ -126,7 +126,7 @@ Adopt a Rhiza bundle and your project immediately gains:
 - **A `Makefile` front door** — a thin shim that pins `RHIZA_TASK` and forwards 40+ tasks (install, test, fmt, the gates, docs, release) to that CLI
 - **A language layer** — Python, Rust or Go: one set of target names (`install`, `test`, `coverage`, `typecheck`, `security`, `license`, `deps`), a different engine behind each
 - **CI/CD workflows** for GitHub Actions and/or GitLab CI — test, lint, release, docs
-- **Pre-commit hooks** run by [prek](https://github.com/j178/prek) — ruff, bandit, markdownlint, interrogate, actionlint, and the `rhiza-hooks` checks
+- **Pre-commit hooks** run by [prek](https://github.com/j178/prek) — ruff, bandit, markdownlint, interrogate, arbitre, and the `rhiza-hooks` checks
 - **pytest** with coverage, benchmarks, and property-based testing via Hypothesis
 - **Documentation** via MkDocs + zensical, with optional Marimo notebook exports
 - **Release automation** — version bumping, OIDC PyPI publishing, conda-forge recipe *generation* with grayskull for projects that add the opt-in `github-conda` bundle (publication stays with the conda-forge feedstock, see [Conda-forge Recipes](https://github.com/Jebel-Quant/rhiza/blob/main/docs/development/CONDA_FORGE.md)), SLSA provenance

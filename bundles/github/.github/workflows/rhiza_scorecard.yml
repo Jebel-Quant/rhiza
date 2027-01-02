@@ -35,7 +35,8 @@ on:
 
 # Least privilege by default; the called workflow grants its job only what
 # Scorecard needs (see the job-level permissions below).
-permissions: read-all
+permissions:
+  contents: read
 
 jobs:
   scorecard:

@@ -50,13 +50,15 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write   # post the review as a PR comment
 
 jobs:
   quality-review:
     # Opt-in gate #2: the repo/org must explicitly enable the review.
     if: ${{ vars.CLAUDE_QUALITY_REVIEW_ENABLED == 'true' }}
     name: Claude design review (advisory)
+    permissions:
+      contents: read
+      pull-requests: write   # post the review as a PR comment
     # A diff review reads code; it does not build or run gates, so it is quick.
     timeout-minutes: 10
     runs-on: ubuntu-latest

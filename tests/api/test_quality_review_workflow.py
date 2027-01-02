@@ -50,4 +50,5 @@ def test_the_prompt_names_the_pull_request(review: dict[str, str]) -> None:
 
 def test_the_job_may_write_the_comment() -> None:
     """The workflow token needs the permission the command uses."""
-    assert yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))["permissions"]["pull-requests"] == "write"
+    jobs = yaml.safe_load(_WORKFLOW.read_text(encoding="utf-8"))["jobs"]
+    assert jobs["quality-review"]["permissions"]["pull-requests"] == "write"

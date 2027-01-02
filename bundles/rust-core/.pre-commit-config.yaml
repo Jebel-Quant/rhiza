@@ -8,7 +8,7 @@
 # hard-codes `.pre-commit-config.yaml`, so the two language layers are alternatives
 # rather than files that could coexist.
 #
-# The neutral hooks (markdownlint, actionlint, schema validation, secret scanning,
+# The neutral hooks (markdownlint, arbitre, schema validation, secret scanning,
 # the rhiza hooks) are identical in both. What differs: ruff/bandit/interrogate and
 # the uv lock check are replaced by rustfmt, clippy and a Cargo.lock check.
 #
@@ -84,10 +84,17 @@ repos:
         args: ["--verbose"]
         groups: ["fast"]
 
-  - repo: https://github.com/rhysd/actionlint
-    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+  # Checks workflows, actions and dependabot.yml: what actionlint checks, and more. Settings are
+  # in .github/arbitre.yaml. It publishes no hook, so this one is local.
+  - repo: local
     hooks:
-      - id: actionlint
+      - id: arbitre
+        name: arbitre
+        language: python
+        additional_dependencies: ["arbitre==3.3.0"]
+        entry: arbitre
+        files: (^|/)(\.github/(workflows/[^/]+\.ya?ml|dependabot\.ya?ml)|action\.ya?ml)$
+        require_serial: true
         groups: ["lint", "fast"]
 
   - repo: https://github.com/betterleaks/betterleaks

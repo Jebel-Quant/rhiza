@@ -1,0 +1,37 @@
+# arbitre configuration for the mother repo (https://arbitre.jdx.dev/config).
+#
+# Read by the `arbitre` hook in the root .pre-commit-config.yaml, which checks the live workflows
+# and the copies in bundles/, so a new finding fails the required `CI gate`. Consumers get
+# bundles/github/.github/arbitre.yaml instead, with the milder `correctness` profile: `default`
+# would fail the workflows they wrote themselves.
+#
+# Each exception below says why it is not a defect in this repository. Prefer fixing a
+# finding to adding an entry.
+profile: default
+
+rules:
+  unpinned-uses:
+    level: error
+    policies:
+      # Bundle stubs call this repository's reusable workflows by release tag. The tag is
+      # created on the merged release commit, so no SHA exists when the stub is written.
+      jebel-quant/rhiza: ref-pin
+
+paths:
+  bundles/*/.github/workflows/*.yml:
+    ignore:
+      # The stubs only call reusable workflows, which set `concurrency:` themselves; arbitre
+      # cannot see that offline. A second group in the stub deadlocked the run, so
+      # tests/api/test_workflow_hygiene.py forbids it there and requires it in the callee.
+      - concurrency-limits
+  .github/workflows/rhiza_book.yml:
+    ignore:
+      # Cancelling is deliberate, and test_workflow_hygiene.py requires it. Pages swaps in a
+      # whole site at once, so a cancelled deployment leaves the previous one up, and the
+      # newer run deploys right after.
+      - concurrency-cancels-release
+  "**/rhiza_release.yml":
+    ignore:
+      # Replacing ncipollo/release-action with `gh release create` would change the release
+      # behaviour of every consumer. Same exception as in zizmor.yml.
+      - superfluous-actions

@@ -208,6 +208,7 @@ jobs:
       - name: Check for a colliding paper/* branch
         if: ${{ steps.check_tex.outputs.tex_present == 'true' && github.event_name != 'pull_request' }}
         run: |
+          set -o pipefail
           colliding=$(git ls-remote --heads origin 'paper/*' | awk '{print $2}')
           if [ -n "$colliding" ]; then
             msg="The compiled PDF is published on the 'paper' branch, and this repository has"

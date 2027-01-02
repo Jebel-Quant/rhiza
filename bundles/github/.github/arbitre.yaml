@@ -1,0 +1,13 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
+#
+# This file is part of the jebel-quant/rhiza repository
+# (https://github.com/jebel-quant/rhiza).
+#
+# Settings of arbitre, the hook that checks the GitHub workflows (https://arbitre.jdx.dev).
+#
+# `correctness` finds workflows that are broken. The synced rhiza_*.yml workflows are checked
+# upstream against the stricter `default` profile, which adds security and policy rules. To hold
+# this repository's own workflows to it too, list this file under `exclude:` in
+# .rhiza/template.yml and change the profile here.
+profile: correctness

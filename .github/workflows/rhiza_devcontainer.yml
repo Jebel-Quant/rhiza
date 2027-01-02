@@ -8,7 +8,7 @@
 #   files are changed. This workflow does NOT publish/push the image to any registry.
 #
 # Trigger Conditions:
-#   - Push to any branch when files in .devcontainer/ change
+#   - Push to main/master when files in .devcontainer/ change
 #   - Pull requests to main/master when files in .devcontainer/ change
 #   - Changes to this workflow file itself
 #
@@ -36,8 +36,7 @@ name: (RHIZA) DEVCONTAINER
 
 on:
   push:
-    branches:
-      - '**'
+    branches: [ main, master ]
     paths:
       - ".devcontainer/**"
       - ".github/workflows/rhiza_devcontainer.yml"

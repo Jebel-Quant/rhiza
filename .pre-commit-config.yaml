@@ -59,10 +59,18 @@ repos:
         files: ^\.rhiza/template-bundles\.yml$
         args: ["--schemafile", ".rhiza/template-bundles.schema.json", "--verbose"]
 
-  - repo: https://github.com/rhysd/actionlint
-    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca  # frozen: v1.7.12
+  # Checks workflows, actions and dependabot configs: what actionlint checks, and more. Covers
+  # the live .github/ and bundles/; settings and exceptions are in .github/arbitre.yaml. It
+  # publishes no hook, so this one is local. Renovate reads the pin.
+  - repo: local
     hooks:
-      - id: actionlint
+      - id: arbitre
+        name: arbitre
+        language: python
+        additional_dependencies: ["arbitre==3.3.0"]
+        entry: arbitre
+        files: (^|/)(\.github/(workflows/[^/]+\.ya?ml|dependabot\.ya?ml)|action\.ya?ml)$
+        require_serial: true
 
   # Security audit of workflows, actions, dependabot and pre-commit configs, in the live
   # .github/ and in bundles/ (what consumers receive). Mother repo only; exceptions and

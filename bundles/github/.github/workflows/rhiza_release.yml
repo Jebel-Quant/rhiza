@@ -242,6 +242,7 @@ jobs:
           # highest version already released. A diverged branch with a stale pyproject.toml
           # can otherwise publish an older version (e.g. v0.3.3 after v0.4.0). The bump
           # tooling enforces the same rule; this guards manually-pushed tags too.
+          set -o pipefail
           git tag -l 'v*' | uv run --with packaging==26.4 --no-project python3 -c '
           import sys
           from packaging.version import Version, InvalidVersion

@@ -14,7 +14,7 @@ pipeline behaviour is unchanged:
 
 | Check | Workflow / target | Notes |
 |-------|-------------------|-------|
-| Format, lint, hooks | `make fmt` | ruff, markdownlint, bandit, actionlint, shellcheck, jsonschema, uv-lock. |
+| Format, lint, hooks | `make fmt` | ruff, markdownlint, bandit, arbitre, shellcheck, jsonschema, uv-lock. |
 | Type checking | `make typecheck` | `ty` + `mypy --strict` over the project's Python source (set `TYPECHECKER=ty` or `TYPECHECKER=mypy` to run only one). |
 | Tests | `make test`, `make rhiza-test` | Full suites; `rhiza-test` runs the rhiza repository checks, installed from `pytest-rhiza` and selected per bundle through `RHIZA_CHECKS`. |
 | Dependency hygiene | `make deps` | Unused/missing dependency scan. |
