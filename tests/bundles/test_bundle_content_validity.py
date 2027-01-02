@@ -281,11 +281,11 @@ class TestLayerPreCommitConfig:
         """A repo shared by two layers must be pinned to one rev in both.
 
         The layers differ by design in *which* hooks they run — ruff/bandit versus
-        rustfmt/clippy. The neutral half (markdownlint, actionlint, schema checks,
+        rustfmt/clippy. The neutral half (markdownlint, schema checks,
         secret scanning, the rhiza hooks) is the same set of upstream repos, and
         nothing keeps them in step: Renovate bumps each config file separately, so
         the two layers drift apart one PR at a time until a Rust project is running
-        a year-old actionlint. This fails the moment they diverge.
+        a year-old markdownlint. This fails the moment they diverge.
         """
         revs: dict[str, dict[str, str]] = {}
         for layer in LAYER_BUNDLES:

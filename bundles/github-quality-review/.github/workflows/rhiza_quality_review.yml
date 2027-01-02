@@ -29,7 +29,6 @@ name: "(RHIZA) QUALITY REVIEW"
 
 permissions:
   contents: read
-  pull-requests: write
 
 on:
   pull_request:
@@ -38,6 +37,9 @@ on:
 jobs:
   quality-review:
     uses: jebel-quant/rhiza/.github/workflows/rhiza_quality_review.yml@v1.19.0
+    permissions:
+      contents: read
+      pull-requests: write   # post the review as a PR comment
     # Forwarded explicitly: `secrets: inherit` only reaches a reusable workflow in the
     # caller's own organisation or enterprise (#1689). A secret this repository has not
     # defined arrives empty and the review no-ops, as the Setup notes above say.

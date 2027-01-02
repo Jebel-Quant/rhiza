@@ -39,6 +39,12 @@ _RULESET = Path("rulesets") / "main-branch-protection.json"
 # TestDependabotDivergence holds the shared part identical.
 _DEPENDABOT = Path("dependabot.yml")
 
+# The third: same profile, but rhiza also excuses findings in bundles/ and in its own live
+# workflows, which consumers do not have. tests/api/test_arbitre_gate.py checks both copies.
+_ARBITRE = Path("arbitre.yaml")
+
+_DIFFERS_BY_DESIGN = frozenset({_RULESET, _DEPENDABOT, _ARBITRE})
+
 # The stub that produces the prefix downstream. Its job id is the prefix.
 _CI_STUB = _ROOT / "bundles" / "github-tests" / ".github" / "workflows" / "rhiza_ci.yml"
 
@@ -60,10 +66,8 @@ def _github_dogfood_pairs() -> list[tuple[str, Path, Path]]:
         relative = bundle_file.relative_to(bundle_github)
         if relative.parts and relative.parts[0] == "workflows":
             continue  # live mother-repo workflows differ from bundle stubs by design
-        if relative == _RULESET:
-            continue  # required-check names differ by design — see TestRequiredStatusCheckContexts
-        if relative == _DEPENDABOT:
-            continue  # mother repo adds github-actions by design — see TestDependabotDivergence
+        if relative in _DIFFERS_BY_DESIGN:
+            continue
         root_file = _ROOT / ".github" / relative
         if not root_file.exists():
             continue  # bundle-only file (e.g. CONFIG.md) — not dogfooded here

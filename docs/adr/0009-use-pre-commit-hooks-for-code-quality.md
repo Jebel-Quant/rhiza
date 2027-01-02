@@ -40,7 +40,7 @@ on every commit, enforcing standards at the point of authorship.
    - `ruff-format` — Python formatting
    - `markdownlint` — Markdown style enforcement
    - `check-jsonschema` — schema validation for configuration files
-   - `actionlint` — GitHub Actions workflow syntax validation
+   - `arbitre` — GitHub Actions workflow validation (`actionlint` until January 2027)
    - `validate-pyproject` — `pyproject.toml` schema validation
    - `bandit` — Python security scanning
    - `uv-lock` — ensures `uv.lock` is up-to-date

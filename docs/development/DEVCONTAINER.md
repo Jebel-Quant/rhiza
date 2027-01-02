@@ -67,7 +67,7 @@ The repository includes workflows for building and publishing devcontainer image
 The **DEVCONTAINER** workflow automatically validates that your devcontainer builds successfully:
 - Triggers on changes to `.devcontainer/**` files or the workflow itself
 - Builds the image without publishing (`push: never`)
-- Works on pushes to any branch and pull requests
+- Works on pushes to `main`/`master` and on pull requests to them
 - Gracefully skips if no `.devcontainer/devcontainer.json` exists
 
 ## VS Code Dev Container SSH Agent Forwarding

@@ -1,0 +1,32 @@
+# Copyright (c) 2025 Jebel Quant Research
+# SPDX-License-Identifier: MIT
+#
+# This file is part of the jebel-quant/rhiza repository
+# (https://github.com/jebel-quant/rhiza).
+#
+# Settings of arbitre, the hook that checks the GitHub workflows (https://arbitre.jdx.dev).
+#
+# Every workflow in this repository is held to the `default` profile, the ones you wrote
+# yourself included: actions pinned to a commit, a timeout on every job, narrow permissions.
+# `uvx arbitre --explain <rule>` says what a rule is for and how to fix a finding. The
+# exceptions below only cover the synced rhiza_*.yml workflows.
+profile: default
+
+rules:
+  unpinned-uses:
+    level: error
+    policies:
+      # The synced workflows call rhiza's reusable workflows by release tag, and the sync
+      # moves the tag. Everything else has to be pinned to a commit.
+      jebel-quant/rhiza: ref-pin
+
+paths:
+  .github/workflows/rhiza_*.yml:
+    ignore:
+      # The reusable workflows they call set `concurrency:` themselves, which arbitre cannot
+      # see offline. A second group in the caller would deadlock the run.
+      - concurrency-limits
+  .github/workflows/rhiza_release.yml:
+    ignore:
+      # ncipollo/release-action stays until rhiza changes how every project releases.
+      - superfluous-actions

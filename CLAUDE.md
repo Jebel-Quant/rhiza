@@ -18,7 +18,7 @@ Downstream projects adopt Rhiza by adding a `.rhiza/template.yml` that lists whi
 ```bash
 make install      # Full setup: installs uv, Python from .python-version, creates .venv, installs deps
 make test         # Run all tests with the coverage gate
-make fmt          # Run all hooks via prek (ruff, markdownlint, bandit, actionlint, interrogate, ...)
+make fmt          # Run all hooks via prek (ruff, markdownlint, bandit, arbitre, interrogate, ...)
 make deps         # Check for unused/missing dependencies (deptry)
 make docs-coverage  # Docstring coverage with interrogate (100% required)
 make typecheck    # ty and mypy --strict over utils/ and the shipped scripts
@@ -310,6 +310,11 @@ Rust or Go from checksum-verified downloads. `release:build` then runs
 - `rhiza_paper.yml` runs rhiza-task's `paper` task with `--strict`, using a pinned static
   tectonic binary. `rhiza_book.yml` installs the same engine when a `*.tex` exists (the
   `book` task builds the paper) and runs `book-nav` after the build.
+- [arbitre](https://arbitre.jdx.dev) checks workflows and dependabot configs, as a local hook in the
+  root config and in every language layer, all on one version (`tests/api/test_arbitre_gate.py`).
+  The root `.github/arbitre.yaml` holds the live and the bundle files to the `default` profile; an
+  exception goes there with its reason. Consumers get the `github` bundle's file: the same
+  profile, for the workflows they wrote themselves too, with exceptions for `rhiza_*.yml` only.
 - [zizmor](https://docs.zizmor.sh) audits the live and bundle workflows, actions, dependabot
   and pre-commit configs as a root `.pre-commit-config.yaml` hook, so a finding fails
   `CI gate`. Fix findings at the source; an exception goes in `.github/zizmor.yml` with

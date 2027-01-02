@@ -61,7 +61,6 @@ jobs:
     timeout-minutes: 5
     runs-on: ubuntu-latest
     outputs:
-      profile: ${{ steps.profile.outputs.profile }}
       run: ${{ steps.profile.outputs.run }}
     steps:
       - name: Harden the runner (Audit all outbound calls)

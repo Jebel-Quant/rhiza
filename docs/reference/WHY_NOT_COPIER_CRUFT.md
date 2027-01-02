@@ -40,10 +40,10 @@ that build, test, and release Rhiza itself.
 This is the single most consequential difference:
 
 - **Templates are tested by execution, not by render-then-test.** A `ci.yml.jinja` cannot be
-  fed to actionlint; a `Makefile.jinja` cannot be run. Every Jinja template needs a rendering
+  fed to arbitre; a `Makefile.jinja` cannot be run. Every Jinja template needs a rendering
   harness before any tool can validate it, and template bugs (a misplaced `{% endif %}`, an
   undefined variable in a rarely-taken branch) surface only in downstream projects. Rhiza's own
-  CI runs actionlint, shellcheck, yamllint-style checks, and the full test suite against the
+  CI runs arbitre, shellcheck, yamllint-style checks, and the full test suite against the
   literal files that ship.
 - **Diffs are plain diffs.** A downstream project comparing its synced files against upstream
   sees an ordinary file diff — no mental rendering step, no answers to substitute. Sync PRs are

@@ -68,7 +68,6 @@ jobs:
     timeout-minutes: 5
     runs-on: ubuntu-latest
     outputs:
-      profile: ${{ steps.profile.outputs.profile }}
       run: ${{ steps.profile.outputs.run }}
       languages: ${{ steps.profile.outputs.languages }}
     steps:

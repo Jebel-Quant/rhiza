@@ -332,6 +332,7 @@ froms = "froms"  # the FROM lines of a Dockerfile (tests/bundles/test_docker_bui
 withs = "withs"  # rhiza-task's `withs=` parameter (tests/integration/test_docs_targets.py)
 
 [tool.typos.default.extend-words]
+arbitre = "arbitre"            # the workflow linter, https://arbitre.jdx.dev
 intoto = "intoto"              # in-toto provenance files, `*.intoto.jsonl`
 vulnerabilit = "vulnerabilit"  # a prefix matching vulnerability/vulnerabilities
 ba = "ba"                      # regex alternation `(?:ba|da|z)?sh` for bash/dash/zsh

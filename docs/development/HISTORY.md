@@ -671,7 +671,7 @@ default for `mkdocs-extra-packages`, which this repo's `pyproject.toml` now mere
 - **Ruff** (`ruff.toml`): see `ruff.toml` for the authoritative and current enabled rule set (rule-prefix reference: https://docs.astral.sh/ruff/rules/)
 - **Docstring coverage**: 100% (interrogate) — all public functions, classes, and modules require docstrings
 - **Test coverage**: 90% minimum
-- **Hooks**: `make fmt` runs ruff, markdownlint, bandit, actionlint, interrogate, jsonschema, and uv-lock validation
+- **Hooks**: `make fmt` runs ruff, markdownlint, bandit, arbitre, interrogate, jsonschema, and uv-lock validation
 
 > **The hook runner is [prek](https://github.com/j178/prek), not pre-commit.** It reads the
 > same `.pre-commit-config.yaml` — all four of them are unchanged, and Renovate still

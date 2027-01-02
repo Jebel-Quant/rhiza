@@ -9,7 +9,7 @@
 # Purpose: Validates that the devcontainer image builds successfully when
 #          devcontainer-related files change. Does not push the image.
 #
-# Trigger: On push to any branch or pull_request when .devcontainer/** changes.
+# Trigger: On push to main/master or pull_request when .devcontainer/** changes.
 
 name: (RHIZA) DEVCONTAINER
 
@@ -18,8 +18,7 @@ permissions:
 
 on:
   push:
-    branches:
-      - '**'
+    branches: [ main, master ]
     paths:
       - ".devcontainer/**"
       - ".github/workflows/rhiza_devcontainer.yml"
